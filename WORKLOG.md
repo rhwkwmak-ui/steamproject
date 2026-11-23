@@ -34,3 +34,21 @@
   - [ ] M1 Unity import·컴파일·입력/한국어/배율·취소·카메라/선택을 실제 검증하고 Windows 빌드/실행을 확인한다. 현재는 모두 미검증이다.
   - [ ] 이후 테크트리·AI·저장/이전·Steam 연동 경계를 검토한다. 정식 수치·추가 기능·시각 방향은 임의 확정하지 않는다.
   - [ ] 외부 에셋/코드 또는 AI 콘텐츠를 새로 쓰면 ASSET_LICENSES의 출처·권리·표기·실제 사용처를 갱신한다.
+
+## 2026-11-23 [GPT]
+- 한 일: Unity CLI 지침을 통합하고 설치된 Editor 6000.6.10f1·공식 CLI 1.0.1·Pipeline 1.0.1·Test Framework 1.8.0을 실제 연결했다. (UNITY-CLI-20261123-GPT)
+  기존 프로젝트의 컴파일/UI 콜백·장면 파싱·버튼 대비를 수정하고 코어 10/10, EditMode 3/3, PlayMode 1/1, 최종 Compile/Windows 빌드를 통과했다. CLI Play/Stop·한국어 화면/오류 0개를 확인했다.
+  요청한 문서 진입점과 자동화·라이선스 기록을 만들고, 사용자 Git 작성자로 첫 로컬 복구 커밋 5657f92를 생성했다. 이전 Claude 자료·WORKLOG를 보존했다. 원격/푸시는 없다.
+- 바꾼/만든 파일:
+  - README.md, GAME_DESIGN.md, ARCHITECTURE.md, SYSTEMS.md, DEVELOPMENT_ROADMAP.md, TECHNICAL_DECISIONS.md, UI_UX_GUIDE.md, ART_STYLE_GUIDE.md, CHANGELOG.md
+  - AGENTS.md, CLAUDE.md, .gitignore, docs\03~10 현행 기획/설계, docs\12_테스트계획.md, docs\17_개발원칙.md, docs\18_협업절차.md, docs\19_현재상태.md, docs\ASSET_LICENSES.md
+  - docs\25_Unity_CLI_개발지침_SOURCE-002.txt, docs\26_Unity_환경과_자동화_ENV-000.md, docs\27_시스템목록_SYSTEMS-000.md, docs\_archive\UNITY-CLI-20261123-GPT\ (변경 전 사본)
+  - tools\inspect-unity.ps1, tools\install-unity-cli.ps1, tools\unity-cli.ps1, tools\unity-check.ps1, tools\unity-prototype.ps1, tools\test-core.ps1, tools\check_workspace.ps1, tools\third-party-notices\, tools\unity_setup_20261123.json
+  - game\README.md, game\Packages\manifest.json·packages-lock.json, game\ProjectSettings\, game\Assets\Game\Editor\PrototypeBuild.cs, Presentation\PrototypeHud.cs, Scenes\Prototype.unity, Tests\ (.meta 포함)
+  - WORKLOG.md (이 항목만 끝에 추가). 상세 소스 목록은 Git 5657f92, 검증 경로·해시는 tools\unity_setup_20261123.json 참조.
+- 결정한 것: 사용자가 설치된 6000.6.10f1을 사용하도록 선택했다. 최신 지침의 픽셀 아트 방향과 환경 → 지도/유닛 조작·시간/저장 → 경제/기초 전투 → 장기 확장 순서를 반영했다. 본편 미정 수치/권한/투영은 확정하지 않았다. 기존 경제 계획은 3단계로 연결한다.
+- 다음 할 일:
+  - [ ] 사람이 현재 배치/카메라/UI 입력·포커스·배율을 검사하고 builds\windows\LivingNationPrototype.exe를 직접 실행해 확인한다. 자동 초기화/빌드 통과는 사람 플레이·성능 통과가 아니다.
+  - [ ] 2단계 유닛 생성·선택·이동·기초 격자 경로와 단일 시계를 작은 실험으로 구현한다.
+  - [ ] Input System 입력 경계·UI 컴포넌트·정지/실험 배속·최소 안전 저장/로드를 연결한다. Input System/URP는 아직 설치하지 않았다.
+  - [ ] 이후 경제/기초 전투와 장기 AI·종족·외교를 사용자와 순차 설계한다. 실제 부하를 측정하고 필요한 부분만 최적화한다.

@@ -57,5 +57,7 @@
       "path": "tools\\unity-check.ps1",
       "sha256": "5BB336468A4198ECF1BA5FAA592C380FC4055328842C849938EA6383AE6A97EC"
     }
-  ]
+  ],
+  "compile": "artifacts/unity/20261123-215954-f501d262-Compile/summary.json",
+  "first_source_commit": "5657f92"
 }
