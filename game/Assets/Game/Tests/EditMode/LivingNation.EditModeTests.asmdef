@@ -1,0 +1,6 @@
+{
+  "name": "LivingNation.EditModeTests",
+  "references": ["LivingNation.Core", "LivingNation.Presentation"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -1,0 +1,12 @@
+{
+  "width": 32,
+  "height": 20,
+  "moveSpeed": 12.0,
+  "initialZoom": 12.0,
+  "minimumZoom": 4.0,
+  "maximumZoom": 18.0,
+  "buildings": [
+    {"id": "proto.single", "name": "작은 도형", "footprint": [{"x": 0, "y": 0}]},
+    {"id": "proto.corner", "name": "L자 도형", "footprint": [{"x": 0, "y": 0}, {"x": 1, "y": 0}, {"x": 0, "y": 1}]}
+  ]
+}

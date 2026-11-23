@@ -1,0 +1,32 @@
+{
+  "task_id": "TASK-0001",
+  "date": "2026-11-19",
+  "source_sha256": "6479B8D13BD8B37A1EDF2B7845C3A21545167EDB710F0FEC7AA421701D3EA07E",
+  "documents": [
+    {
+      "file": "ARCH-000.md",
+      "before_sha256": "42993840DA907DDA9B3D700C52375B9B5B6401000DAEF9FD184DEF807C5D37F3",
+      "before_bytes": 26492
+    },
+    {
+      "file": "IDEA-000.md",
+      "before_sha256": "FA25A199FF745A9E5B3D9A8E5EB9D7A65DBBBEB51BE3B65DC3E85DD0216DBA51",
+      "before_bytes": 17864
+    },
+    {
+      "file": "DEC-000.md",
+      "before_sha256": "3F942837E22B2E8402EFC9603584FE833873CCFD16A958C0101768BA000FFE5E",
+      "before_bytes": 15517
+    },
+    {
+      "file": "REVIEW-000.md",
+      "before_sha256": "EDE88AE4AE06BDCE6E713E628372B95F2B28B58A068C27F38A44B968DF68B339",
+      "before_bytes": 25612
+    },
+    {
+      "file": "GDD-000.md",
+      "before_sha256": "115F802E92AE74A8EB25BA21AE47BCCCE15ED763CACDB812FEFC64DAF55F400B",
+      "before_bytes": 25634
+    }
+  ]
+}

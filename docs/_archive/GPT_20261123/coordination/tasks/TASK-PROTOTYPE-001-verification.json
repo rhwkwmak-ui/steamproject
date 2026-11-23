@@ -1,0 +1,242 @@
+{
+  "task": "TASK-PROTOTYPE-001",
+  "verified_at_utc": "2026-11-23T12:13:39.7264653Z",
+  "selected_engine": "Unity + C#",
+  "editor_pin": "6000.3.29f1",
+  "editor_installed": false,
+  "core_compiled": true,
+  "core_tests_passed": 10,
+  "core_tests_total": 10,
+  "compiler_path": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+  "core_checks": [
+    "irregular_footprint_preserves_gap",
+    "partial_outside_is_atomic",
+    "partial_overlap_preserves_existing",
+    "preview_does_not_mutate",
+    "cancel_clears_tool_without_placement",
+    "double_confirm_does_not_duplicate",
+    "coordinate_overflow_rejected",
+    "duplicate_cells_rejected",
+    "definitions_copy_source_data",
+    "failed_command_does_not_consume_id"
+  ],
+  "powershell_parse_errors": 0,
+  "json_and_asmdef_files_parsed": 5,
+  "active_markdown_checked": 29,
+  "required_files_checked": 31,
+  "entry_policies_identical": true,
+  "metadata_files": 17,
+  "metadata_guids_unique": true,
+  "scene_script_guid_verified": true,
+  "asset_files_with_metadata": 11,
+  "snapshot_files_verified": 16,
+  "unity_imported": false,
+  "unity_adapter_compiled": false,
+  "ui_playtested": false,
+  "windows_player_built": false,
+  "windows_player_run": false,
+  "game_performance_measured": false,
+  "git_commit_created": false,
+  "current_files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "6FF8A885DC9BA61F1246C12FAEB7ED6B927C232DBF92C2F70CEB3C1ECE8E99B9"
+    },
+    {
+      "path": "CLAUDE.md",
+      "sha256": "3C64E660284795382FAA739520C953A67754A1BEE718F9129FB2333D7A985B7F"
+    },
+    {
+      "path": "GDD-000.md",
+      "sha256": "53BC95C977A6DAB2FDA5BC882F32C0096FEF5BE623A80B201424C42D65D096FC"
+    },
+    {
+      "path": "ARCH-000.md",
+      "sha256": "7184BFA0CF8E0ABC9065AE9BB5BC75054BA9A3532164270FBEE1222498398EF3"
+    },
+    {
+      "path": "DEC-000.md",
+      "sha256": "D9E3C41898A9A95E42E87738B8CF6312F2A196306970070CC3F9774B16238134"
+    },
+    {
+      "path": "STATE-000.md",
+      "sha256": "9F3406FD8F3E61444C01D1297D5D802DDD79C348E299A2B5B945DBAF02FF6381"
+    },
+    {
+      "path": "PLAN-000.md",
+      "sha256": "E00EA6B308C21E48B101923562974A1307E7CB0720A16FF9859C3C13B68A9CCE"
+    },
+    {
+      "path": "README.md",
+      "sha256": "A8EF1DC168062143700423FD2F0A1CAB328FEF7B3BEC2DDB8C3B3F7BC2D49C5B"
+    },
+    {
+      "path": "RULES-000.md",
+      "sha256": "66C3F4E837298A7BF4FFBF8225D2E86D3D09FE6234B67FCEE44C5692450292A0"
+    },
+    {
+      "path": "docs\\README.md",
+      "sha256": "2E9A2F5A1FD59F83AEC32968DDA3B5F7B8DAB7ABEC3CC22459E72D71C62AA0BB"
+    },
+    {
+      "path": "docs\\ENGINE-001.md",
+      "sha256": "F8A8F7591122F274CC81F8EC713DD4870D2F016CC0BD3871A74B99B2A194EE67"
+    },
+    {
+      "path": "docs\\02_SystemDesign\\PROTO-001.md",
+      "sha256": "61EB21D6518012509EA95674098C282C22F793C87980C14A1C3DA50F4D73C869"
+    },
+    {
+      "path": "docs\\UIUX-001.md",
+      "sha256": "5E1AB40B0F02B53101BCCE8AFEA5FBCEA3C899924FE1B365747B276364CC61E0"
+    },
+    {
+      "path": "docs\\DEBT-001.md",
+      "sha256": "8152B88BD6BDC0286A2A2FA7A706F3DD0EA054B02DC1E6E2DC2E16207EBF0224"
+    },
+    {
+      "path": "docs\\TEST-001.md",
+      "sha256": "227F25C2A86EFB9C90A1260EF78689FA257C993566E7BADAD943CDF72AAC320B"
+    },
+    {
+      "path": "scripts\\check-docs.ps1",
+      "sha256": "75E0F0A0885A15523ADE525FBCA17980A40A83510DDB5EC6D2BDD7ACF91D7807"
+    },
+    {
+      "path": "scripts\\test-core.ps1",
+      "sha256": "479562EE3D31BE9C44A57141731E7587659E73F7D626A5B856BCFC8D25999D72"
+    },
+    {
+      "path": "scripts\\unity-prototype.ps1",
+      "sha256": "AED79D0E042F932772F2A1624F90E8F7186DFBDD247515C7064535624CE87334"
+    },
+    {
+      "path": "tests\\Core\\PlacementTests.cs",
+      "sha256": "2474A57D701C152AA7E41F7CE7128CEF704872EB32864CAA0CCACB652EB0B1D0"
+    },
+    {
+      "path": "game\\README.md",
+      "sha256": "7287B2C52EA38A82EB3FE36FA18A130D9EBF4EDE3E73BD81F8248930C946F425"
+    },
+    {
+      "path": "game\\Assets\\Game.meta",
+      "sha256": "CA1F35A7A070DFBC394ADD3FFCD4CBBC12A7BACEF3DD5693AB661CEE02AD14F8"
+    },
+    {
+      "path": "game\\Assets\\Game\\Core.meta",
+      "sha256": "0ADD85BE759AC67BDAAE3D5F9015376F7B8B470500003DDD55614635AE3AA00D"
+    },
+    {
+      "path": "game\\Assets\\Game\\Editor.meta",
+      "sha256": "9EF9F8D3564C780342AF784D43D710BF0FADD965995EE4D98FE64E7A0F4FC787"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation.meta",
+      "sha256": "C04E4DE72C875DACA3CF8E35A35A7FA1D33A174C2E50302E1F1B493A4B5F2D2D"
+    },
+    {
+      "path": "game\\Assets\\Game\\Resources.meta",
+      "sha256": "C3422F75B35BBF8215A8A15A3C7E1155FF752309242763672FD876AB5371C641"
+    },
+    {
+      "path": "game\\Assets\\Game\\Scenes.meta",
+      "sha256": "07E7556E9B695C62186316205218C4E97E0149A878D4EF00E7581A1AA27EE468"
+    },
+    {
+      "path": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef",
+      "sha256": "42F90B5251D744515073FC19A67901E2EBF65FEBEF07B12C7951A9E7609493B0"
+    },
+    {
+      "path": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef.meta",
+      "sha256": "4778577BA8DB59E76CA7F401D9951896BD6D0F37A20DA9F83ED4E4D87D8A139B"
+    },
+    {
+      "path": "game\\Assets\\Game\\Core\\PlacementWorld.cs",
+      "sha256": "59091D6A4184256E10D7D2F75D0FFB5C7C71CC8D9889ED90FFE6D40A3C66D036"
+    },
+    {
+      "path": "game\\Assets\\Game\\Core\\PlacementWorld.cs.meta",
+      "sha256": "3C459CADC71963697FD1F21D25B1F51D25224F553A2BCD7902DF5219B58D2374"
+    },
+    {
+      "path": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef",
+      "sha256": "F21B7A4C1F0D7788A99B526147E8415AB8E62EFD3648CBE35D2525025A739AE3"
+    },
+    {
+      "path": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef.meta",
+      "sha256": "9205EC36E3A8BE9305D7DF1A89FEC9F87490F01290D36DEF075BBD2B9E9EA79F"
+    },
+    {
+      "path": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs",
+      "sha256": "A89F27186B2C6ECF3347568D0E31F69C52E69D8331B0EA7F24B4616C0B544CBE"
+    },
+    {
+      "path": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs.meta",
+      "sha256": "7C6E14CEDD401504C6B91BB88103A5DA849F1CDB0DE44CFE221B7DF13A9C9B28"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef",
+      "sha256": "C757263CC188DB33D57A4A2F28E80BC2962C41021DC1C8BC28D77E16B2CCBFD2"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef.meta",
+      "sha256": "22FE81B711DE38F36DB290DC86F7F6E85937383BF8F1A899A4E3F17E4946779D"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs",
+      "sha256": "884FB3A713C6E48E60A374A0855E9E98A0E0C8B08B8D95B37708549767546564"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs.meta",
+      "sha256": "5544A11590DF9CE24F9A51601C08E1DDD832FFA8C4DCA1051ACE8F3BE5063C21"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs",
+      "sha256": "723EE47243D8F4D2E00ADAF18CD0ECBADF0B524EA1802B86F564A6364E724D33"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs.meta",
+      "sha256": "E313AAAD419877D26ACC0B0BA612EE82C17CFB7F9839128E7FE6B7AC2CF8B29B"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs",
+      "sha256": "99CA50ABB6890C295A21397994AC75AC38C8D37B68F030DBC2996493867C1411"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs.meta",
+      "sha256": "1693C6B1BCA9DF039FEB46E520F1BD5EFB63F36AC029D11B22A3F5E9847FC4E1"
+    },
+    {
+      "path": "game\\Assets\\Game\\Resources\\PrototypeConfig.json",
+      "sha256": "E9A13C1D21D12739B0D8DB6B0567F55AF28350F7E7852C47A8762C8934F317FD"
+    },
+    {
+      "path": "game\\Assets\\Game\\Resources\\PrototypeConfig.json.meta",
+      "sha256": "6B99FE1F1662FE698CF6C2C4B43C5551C515A829AE55E414D1D15BA7CF8FB8AF"
+    },
+    {
+      "path": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss",
+      "sha256": "341561A31FCBB6F0C53C2CA99C2C311E2904369EFB470004DD3AE9701B8CB433"
+    },
+    {
+      "path": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss.meta",
+      "sha256": "AF04A409320D380F20176C6267A3795C05B244C867E541063C2699BE53BC60EB"
+    },
+    {
+      "path": "game\\Assets\\Game\\Scenes\\Prototype.unity",
+      "sha256": "3902C4A5D49925CC1B1EDAA7A76A108051ABEAAD6C5A0127F8AA68D1BF91626A"
+    },
+    {
+      "path": "game\\Assets\\Game\\Scenes\\Prototype.unity.meta",
+      "sha256": "4E4D0ECC566009C3A143FB3F21B45CB716F212F2102608C8463E7B362CD059A7"
+    },
+    {
+      "path": "game\\Packages\\manifest.json",
+      "sha256": "B7C390A0F3A38B7DA572721B4CF4D73BA35A2C2F6FDDAB70A010277B6D5D18B2"
+    },
+    {
+      "path": "game\\ProjectSettings\\ProjectVersion.txt",
+      "sha256": "B701F42A0D2E15D0BA2CF74082B518D3B5B722A5424E18C25C6FE22AAF25DF7E"
+    }
+  ]
+}

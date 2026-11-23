@@ -1,0 +1,8 @@
+* text=auto
+*.md text eol=lf
+*.ps1 text eol=lf
+*.json text eol=lf
+# Keep appended log, original user text and frozen source bytes.
+WORKLOG.md -text
+docs/*.txt -text
+docs/_archive/** -text

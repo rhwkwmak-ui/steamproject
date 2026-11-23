@@ -1,0 +1,29 @@
+# Local coordination leases are live state, never versioned.
+/coordination/locks/*.json
+# Local secrets and saves
+.env
+.env.*
+/secrets/
+/saves/
+# Generated output
+/builds/
+/artifacts/
+/logs/
+# Unity generated directories; keep Assets, Packages, ProjectSettings and .meta files.
+/game/[Ll]ibrary/
+/game/[Tt]emp/
+/game/[Oo]bj/
+/game/[Bb]uild/
+/game/[Bb]uilds/
+/game/[Ll]ogs/
+/game/[Uu]ser[Ss]ettings/
+# Godot generated cache; keep source scenes, resources and import settings.
+/game/.godot/
+/game/.mono/
+# Local IDE and .NET generated output
+.vs/
+/game/.vs/
+/game/bin/
+/game/obj/
+/tests/bin/
+/tests/obj/

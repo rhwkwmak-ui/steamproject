@@ -1,0 +1,56 @@
+[
+  {
+    "package": "com.unity.ext.nunit",
+    "version": "2.1.0",
+    "notice": "tools/third-party-notices/com.unity.ext.nunit-2.1.0-LICENSE.txt",
+    "sha256": "3622D79BB4DE21087D36BA91BCC84816E6FC2ACE098E17EB431B9E1DFB6DDE32"
+  },
+  {
+    "package": "com.unity.ext.nunit",
+    "version": "2.1.0",
+    "notice": "tools/third-party-notices/com.unity.ext.nunit-2.1.0-Third_Party_Notices.txt",
+    "sha256": "EF37B1CCBAE5E9B641482CBD77A74EE96193A39D232CC8D856B9044F37DB9244"
+  },
+  {
+    "package": "com.unity.nuget.mono-cecil",
+    "version": "1.11.6",
+    "notice": "tools/third-party-notices/com.unity.nuget.mono-cecil-1.11.6-LICENSE.txt",
+    "sha256": "76101254034FBEA9AFC4169E98CE15382B0F130E3BF15E7DA1CA599D940E1CDA"
+  },
+  {
+    "package": "com.unity.nuget.mono-cecil",
+    "version": "1.11.6",
+    "notice": "tools/third-party-notices/com.unity.nuget.mono-cecil-1.11.6-Third_Party_Notices.txt",
+    "sha256": "99966D24B32096A2A1963D9CCEC993CF1C729FAFD359179EE727762B2DD2B4BA"
+  },
+  {
+    "package": "com.unity.nuget.newtonsoft-json",
+    "version": "3.2.2",
+    "notice": "tools/third-party-notices/com.unity.nuget.newtonsoft-json-3.2.2-LICENSE.txt",
+    "sha256": "A5177BFECFEA04D225E4A26A631DB86721A03B4080350867847E71DC26B44F85"
+  },
+  {
+    "package": "com.unity.nuget.newtonsoft-json",
+    "version": "3.2.2",
+    "notice": "tools/third-party-notices/com.unity.nuget.newtonsoft-json-3.2.2-Third_Party_Notices.txt",
+    "sha256": "F07D2EA4AF53FD1C9800B345BB4FBFA3AB0181D8C87625D6C265CD65142DF097"
+  },
+  {
+    "package": "com.unity.pipeline",
+    "version": "1.0.1",
+    "notice": "tools/third-party-notices/com.unity.pipeline-1.0.1-LICENSE.txt",
+    "sha256": "290E974B1825AB83FEAFD9B045B0B25C33168B4091B64C09638C0AFC66B6AEB9"
+  },
+  {
+    "package": "com.unity.pipeline",
+    "version": "1.0.1",
+    "notice": "tools/third-party-notices/com.unity.pipeline-1.0.1-Third_Party_Notices.txt",
+    "sha256": "EDB1F62B93337299B1C1F94282026D36B7DA976F3201588BD772E6B0E7F2B3DD"
+  },
+  {
+    "package": "com.unity.test-framework",
+    "version": "1.8.0",
+    "notice": "tools/third-party-notices/com.unity.test-framework-1.8.0-LICENSE.txt",
+    "sha256": "D3B09E9683AFBC8D468A83000308F18E7133EAF7879AF870747000A66E3C0693"
+  }
+]

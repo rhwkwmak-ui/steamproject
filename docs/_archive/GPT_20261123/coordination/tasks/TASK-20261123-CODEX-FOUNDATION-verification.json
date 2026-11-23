@@ -1,0 +1,121 @@
+{
+  "task_id": "TASK-20261123-CODEX-FOUNDATION",
+  "verified_at_utc": "2026-11-23T11:47:09.2237395Z",
+  "active_markdown_files": 27,
+  "required_files": 30,
+  "entry_policies_identical": true,
+  "powershell_parse_errors": 0,
+  "nested_broken_link_probe": "rejected_as_expected",
+  "invalid_utf8_probe": "rejected_as_expected",
+  "temporary_probe_removed": true,
+  "snapshot_files": 12,
+  "snapshot_hashes_valid": true,
+  "source_000_matches_attachment": true,
+  "source_001_matches_attachment": true,
+  "git_generated_files_ignored": true,
+  "git_engine_source_metadata_retained": true,
+  "git_initialized": true,
+  "git_first_commit": false,
+  "git_author_configured": false,
+  "git_remote_configured": false,
+  "game_implemented": false,
+  "gameplay_or_performance_tested": false,
+  "current_files": [
+    {
+      "path": "GDD-000.md",
+      "sha256": "A27BD46FAB32F9FADB952C9C9CA0CFC022A64EEF0B6BFB642949C9157FECC59A"
+    },
+    {
+      "path": "ARCH-000.md",
+      "sha256": "21ADA02332125BAEF553CA109EE13F08D9D3F4E98CA8853108F3337186D38942"
+    },
+    {
+      "path": "DEC-000.md",
+      "sha256": "36AB1C85C556DCAE0FBFAF655B070E04DB7471D9CCCA3A3A1469794E34563838"
+    },
+    {
+      "path": "RULES-000.md",
+      "sha256": "92872BD51E19446860FE210D10ADB1B6FAEC9024AF507E248CB4971B837C6F95"
+    },
+    {
+      "path": "WORKFLOW-000.md",
+      "sha256": "D3801D1CD6DFB47F0E40BB6EE73E234FB41CF6EC4E2998874B2D380EBA919C7D"
+    },
+    {
+      "path": "STATE-000.md",
+      "sha256": "94DE4727510513C2AE3B1A7D44D1CBA5CC1BC8C1C462F3BAC9AD388FD5015813"
+    },
+    {
+      "path": "PLAN-000.md",
+      "sha256": "0CB9FA217CB963688A68538D40AE8A694611A29DA183FD68D55354DE16F02DB6"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "45343651B65D60EB9336419CBD725DE693D6DDAFE5C89855A83FCC40F9F307E4"
+    },
+    {
+      "path": "CLAUDE.md",
+      "sha256": "3AD745D436E758186549CD9A015227ED9F79D6CDAF01EEF2AA3475A4C04FBAAC"
+    },
+    {
+      "path": "README.md",
+      "sha256": "BAD15CC1B00FB913EDA3CD7E9CD77FD9DB7ABD4E4E257C2DCAF4DA32D7362BEA"
+    },
+    {
+      "path": "templates\\TASK.md",
+      "sha256": "34CD1B0DEF2BD6759E77853C5E33AFBFE39CD016157DC37DD5CB32AED5524844"
+    },
+    {
+      "path": "scripts\\check-docs.ps1",
+      "sha256": "E17694AF3D0728527F453D415291FFEC0873CC6EA9914D2A8C9FBFB7C3EDCB66"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "3522F58D8E61BBB0497FDAE94CE900C9C90B95A68B8124C30071DF70EEBD3984"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "814FDD3B676B37DC68322E652174113B054D85E78842E374443E70D8F1DE2AFB"
+    },
+    {
+      "path": "SOURCE-001.txt",
+      "sha256": "CD7BB8FB35D00A545EF1D06BD7328E83F41E8813DB627B533C811FC34C9E58A5"
+    },
+    {
+      "path": "docs\\ART-001.md",
+      "sha256": "9E3E9341B2F52D9B97279B7DE04BD883448F1E8700B0EB3B1C1EDF4D7974AA26"
+    },
+    {
+      "path": "docs\\ASSET-001.md",
+      "sha256": "6E94FFD67AEFA2A0424C2727B5713B0AB40DC682FF0225AD0B6F1394762D4245"
+    },
+    {
+      "path": "docs\\AUDIO-001.md",
+      "sha256": "6FBBA3ED31E68CCC728043EFE851C129C940378850DC45F39AEDC3F14E63AEA1"
+    },
+    {
+      "path": "docs\\DEBT-001.md",
+      "sha256": "49DB55CC0F29DA7F940246CE5A84ECD64974D08B1B72E74BDA79A0A9465C9C80"
+    },
+    {
+      "path": "docs\\ENGINE-001.md",
+      "sha256": "5CF9828E2A74FC0101C7A264D7B532BA34DB0C2EC61E90C50214847AB3AA893D"
+    },
+    {
+      "path": "docs\\README.md",
+      "sha256": "0D6B6593763951047E485AFFCEF239BB3FB002E7DA728E252E7A09E44E4ACB02"
+    },
+    {
+      "path": "docs\\TEST-001.md",
+      "sha256": "E860A1581F813D87935CBACC0A582F0ACBECDCB93D41269C39ACC4F541137379"
+    },
+    {
+      "path": "docs\\UIUX-001.md",
+      "sha256": "74AF1E61CFF072D24E2B458F83DAB3996B3F86FFC2D75CBCF21F98EEB207E35E"
+    },
+    {
+      "path": "docs\\02_SystemDesign\\PROTO-001.md",
+      "sha256": "7A5F1EAEA4A903FD97CC18C7D8E943E343E70ADB097A099E54B35C3EA3423B55"
+    }
+  ]
+}
