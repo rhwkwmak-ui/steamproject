@@ -57,3 +57,13 @@ AI 생성 그림 파일·음원 파일·스토리/지도자 대사는 현재 없
 취득 근거는 실제 packages-lock.json과 해석된 package.json/라이선스다. [원문 고지 manifest](../tools/third-party-notices/manifest.json)에 파일·패키지·버전·SHA-256을 기록하고 LICENSE/Third Party Notices를 원문 그대로 보존했다. 표의 요약은 전체 고지를 대신하지 않는다. 출시 전 실제 플레이어에 포함된 의존성의 고지·상업 사용 조건을 재대조한다. 내장 모듈은 Unity 라이선스와 함께 관리한다.
 
 2026-11-23 [GPT] 수정 이력: 실제 도입된 CLI·Pipeline·테스트 패키지와 전이 의존성을 등록했다. 계정 로그인/라이선스 활성화 명령은 대신 실행하지 않았다. 새 AI 미디어는 없고 UI 콜백 수정은 기존 AI 콘텐츠의 출처를 바꾸지 않는다.
+## SOURCE-004 통합 콘텐츠 — 2026-11-24
+
+| ID·종류 | 도구·출처/날짜 | 실제 파일·사용처 | 권리/표기·상태 |
+|---|---|---|---|
+| AI-TEXT-003: 협상·실패/수락·시장·저장 안내, 임시 지도자/기업/시설 명칭 | GPT(Codex), 2026-11-23~24, 사용자 대화/SOURCE-004 기반. 공개 URL 없음. 정확한 생성 모델/서비스 플랜 미기록 | Core/Sim/IntegratedWorld.cs, Presentation/IntegratedOverlay.cs·IntegratedPersistence.cs·PrototypeBootstrap.cs·GameText.cs, Resources/IntegratedWorld.json·PrototypeConfig.json. Prototype.unity의 정치/시장/도시 화면과 사건 | AI 작성 문구가 개발 플레이어에 포함됨. 필요 표기 문구 미확정, 최종 편집/생성 서비스 조건·출시 설문 대조 대기. 정식 배포 승인 아님 |
+| AI-VIS-003: 절차 픽셀 건물·지도자 초상 | GPT(Codex), 같은 날짜. 외부 참조 이미지/다운로드 없음. 기존 Claude의 코드 스프라이트 체계 확장 | Presentation/SpriteFactory.cs의 Structure, IntegratedOverlay.cs의 Portrait. 종족별 성/대표 식량 시설 및 정치 화면의 임시 초상. 런타임 Texture2D 생성·캐시·해제 | 이미지 생성 모델 호출은 없지만 AI 작성 코드가 만든 플레이어 노출 그림으로 유래를 보수적으로 기록. 별도 외부 에셋 라이선스/URL·표기 문구 없음. 최종 미술/서비스 조건 검토 대기 |
+
+기존 Claude의 채집/조작 코드·최적화는 보존했다. 신규 외부 패키지·이미지·음원·폰트·복사 코드는 추가하지 않았다. Unity 내장 Painter2D/JsonUtility 등 기존 엔진 API 사용은 위 DEP-UNITY에 속한다. 게임 UI에 실시간 외부 LLM 서비스는 연결하지 않았다. 코드 작성 보조와 플레이어에게 표시하는 AI 콘텐츠를 구분해 출시 목록을 대조한다.
+
+2026-11-24 [GPT] 수정 이력: ASSET_LICENSES v1.2. 실제 게임 내 문구·절차 그림의 사용 파일과 개발 플레이어 포함 상태를 등록했다. 새 권리 승인/라이선스 재검증을 했다고 표시하지 않는다.

@@ -1,0 +1,330 @@
+{
+  "seed": 7031,
+  "treatyRiskMultiplier": 0.85,
+  "marketIntervalTicks": 50,
+  "aiIntervalTicks": 30,
+  "treatyCooldownTicks": 600,
+  "feeBasisPoints": 100,
+  "maxOrder": 100,
+  "liquidityPerInterval": 20,
+  "exchangeGold": 500000,
+  "foodPerCitizenSecond": 0.05,
+  "races": [
+    {
+      "id": "human",
+      "name": "인간",
+      "castle": "human_castle",
+      "worker": "human_worker",
+      "foodBonus": 1.0,
+      "forestBonus": 0,
+      "lakeBonus": 0,
+      "diversityBonus": 0.15,
+      "maxBonus": 2,
+      "gatherBonus": 1,
+      "buildBonus": 1,
+      "automaticLabor": false,
+      "consumeBuilder": false,
+      "selfConstruction": false,
+      "buildable": [
+        "house",
+        "storage",
+        "human_field",
+        "human_pigs"
+      ]
+    },
+    {
+      "id": "elf",
+      "name": "엘프",
+      "castle": "elf_castle",
+      "worker": "elf_worker",
+      "foodBonus": 1.0,
+      "forestBonus": 0.15,
+      "lakeBonus": 0.1,
+      "diversityBonus": 0,
+      "maxBonus": 2,
+      "gatherBonus": 1,
+      "buildBonus": 1,
+      "automaticLabor": true,
+      "consumeBuilder": false,
+      "selfConstruction": true,
+      "buildable": [
+        "house",
+        "storage",
+        "elf_pool",
+        "elf_orchard"
+      ]
+    },
+    {
+      "id": "druid",
+      "name": "드루이드",
+      "castle": "druid_castle",
+      "worker": "druid_worker",
+      "foodBonus": 1.0,
+      "forestBonus": 0,
+      "lakeBonus": 0,
+      "diversityBonus": 0,
+      "maxBonus": 2,
+      "gatherBonus": 1.35,
+      "buildBonus": 1,
+      "automaticLabor": false,
+      "consumeBuilder": false,
+      "selfConstruction": false,
+      "buildable": [
+        "house",
+        "storage",
+        "druid_tree"
+      ]
+    },
+    {
+      "id": "zerg",
+      "name": "저그",
+      "castle": "zerg_castle",
+      "worker": "zerg_worker",
+      "foodBonus": 1.0,
+      "forestBonus": 0,
+      "lakeBonus": 0,
+      "diversityBonus": 0,
+      "maxBonus": 2,
+      "gatherBonus": 1,
+      "buildBonus": 2,
+      "automaticLabor": false,
+      "consumeBuilder": true,
+      "selfConstruction": true,
+      "buildable": [
+        "house",
+        "storage",
+        "zerg_nutrient"
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "building": "human_field",
+      "race": "human",
+      "minimumWorkers": 1,
+      "maximumWorkers": 3,
+      "output": 20,
+      "seconds": 8
+    },
+    {
+      "building": "human_pigs",
+      "race": "human",
+      "minimumWorkers": 1,
+      "maximumWorkers": 2,
+      "output": 24,
+      "seconds": 10
+    },
+    {
+      "building": "elf_pool",
+      "race": "elf",
+      "minimumWorkers": 0,
+      "maximumWorkers": 2,
+      "output": 18,
+      "seconds": 8
+    },
+    {
+      "building": "elf_orchard",
+      "race": "elf",
+      "minimumWorkers": 0,
+      "maximumWorkers": 2,
+      "output": 22,
+      "seconds": 10
+    },
+    {
+      "building": "druid_tree",
+      "race": "druid",
+      "minimumWorkers": 1,
+      "maximumWorkers": 2,
+      "output": 26,
+      "seconds": 8
+    },
+    {
+      "building": "zerg_nutrient",
+      "race": "zerg",
+      "minimumWorkers": 1,
+      "maximumWorkers": 3,
+      "output": 24,
+      "seconds": 6
+    }
+  ],
+  "leaders": [
+    {
+      "id": "human.m",
+      "name": "인간 지도자 남 (임시)",
+      "race": "human",
+      "gender": "m",
+      "personality": "pragmatic",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "human.f",
+      "name": "인간 지도자 여 (임시)",
+      "race": "human",
+      "gender": "f",
+      "personality": "merchant",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "elf.m",
+      "name": "엘프 지도자 남 (임시)",
+      "race": "elf",
+      "gender": "m",
+      "personality": "peaceful",
+      "startFood": 20,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "elf.f",
+      "name": "엘프 지도자 여 (임시)",
+      "race": "elf",
+      "gender": "f",
+      "personality": "military",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "druid.m",
+      "name": "드루이드 지도자 남 (임시)",
+      "race": "druid",
+      "gender": "m",
+      "personality": "pragmatic",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "druid.f",
+      "name": "드루이드 지도자 여 (임시)",
+      "race": "druid",
+      "gender": "f",
+      "personality": "merchant",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "zerg.m",
+      "name": "저그 지도자 남 (임시)",
+      "race": "zerg",
+      "gender": "m",
+      "personality": "peaceful",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    },
+    {
+      "id": "zerg.f",
+      "name": "저그 지도자 여 (임시)",
+      "race": "zerg",
+      "gender": "f",
+      "personality": "military",
+      "startFood": 120,
+      "startIron": 120,
+      "startGold": 1000
+    }
+  ],
+  "companies": [
+    {
+      "id": "human.m.guild",
+      "name": "인간 식량 길드 (임시)",
+      "nation": "human.m",
+      "industry": "식량 생산",
+      "initialPrice": 20,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0.3,
+      "tradeSensitivity": 0.05,
+      "riskSensitivity": 10
+    },
+    {
+      "id": "human.f.guild",
+      "name": "인간 교역 길드 (임시)",
+      "nation": "human.f",
+      "industry": "국제 교역",
+      "initialPrice": 23,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0,
+      "tradeSensitivity": 0.5,
+      "riskSensitivity": 11
+    },
+    {
+      "id": "elf.m.guild",
+      "name": "엘프 식량 길드 (임시)",
+      "nation": "elf.m",
+      "industry": "식량 생산",
+      "initialPrice": 26,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0.3,
+      "tradeSensitivity": 0.05,
+      "riskSensitivity": 12
+    },
+    {
+      "id": "elf.f.guild",
+      "name": "엘프 교역 길드 (임시)",
+      "nation": "elf.f",
+      "industry": "국제 교역",
+      "initialPrice": 29,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0,
+      "tradeSensitivity": 0.5,
+      "riskSensitivity": 13
+    },
+    {
+      "id": "druid.m.guild",
+      "name": "드루이드 식량 길드 (임시)",
+      "nation": "druid.m",
+      "industry": "식량 생산",
+      "initialPrice": 32,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0.3,
+      "tradeSensitivity": 0.05,
+      "riskSensitivity": 14
+    },
+    {
+      "id": "druid.f.guild",
+      "name": "드루이드 교역 길드 (임시)",
+      "nation": "druid.f",
+      "industry": "국제 교역",
+      "initialPrice": 35,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0,
+      "tradeSensitivity": 0.5,
+      "riskSensitivity": 15
+    },
+    {
+      "id": "zerg.m.guild",
+      "name": "저그 식량 길드 (임시)",
+      "nation": "zerg.m",
+      "industry": "식량 생산",
+      "initialPrice": 38,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0.3,
+      "tradeSensitivity": 0.05,
+      "riskSensitivity": 16
+    },
+    {
+      "id": "zerg.f.guild",
+      "name": "저그 교역 길드 (임시)",
+      "nation": "zerg.f",
+      "industry": "국제 교역",
+      "initialPrice": 41,
+      "shares": 1000,
+      "floatShares": 500,
+      "productionSensitivity": 0,
+      "tradeSensitivity": 0.5,
+      "riskSensitivity": 17
+    }
+  ]
+}

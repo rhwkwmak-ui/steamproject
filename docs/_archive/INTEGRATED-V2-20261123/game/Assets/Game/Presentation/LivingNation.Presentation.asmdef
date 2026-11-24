@@ -1,0 +1,5 @@
+{
+  "name": "LivingNation.Presentation",
+  "rootNamespace": "LivingNation.Presentation",
+  "references": ["LivingNation.Core"]
+}

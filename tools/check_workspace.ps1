@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -20,7 +20,8 @@ foreach($document in $documents){
  }
 }
 foreach($document in @(Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Filter '*.md' -File)){
- if($document.Name -ne 'ASSET_LICENSES.md' -and $document.Name -notmatch '^\d{2}_'){$issues.Add('Unnumbered current doc: '+$document.Name)}
+ # Named ledgers required by user source documents (ASSET_LICENSES: shared rules, OPEN_SOURCE_DEPENDENCIES: SOURCE-003).
+ if($document.Name -ne 'ASSET_LICENSES.md' -and $document.Name -ne 'OPEN_SOURCE_DEPENDENCIES.md' -and $document.Name -notmatch '^\d{2}_'){$issues.Add('Unnumbered current doc: '+$document.Name)}
 }
 $entryBodies=@{}
 foreach($entryName in @('AGENTS.md','CLAUDE.md')){

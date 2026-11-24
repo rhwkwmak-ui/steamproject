@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "task": "UNITY-CLI-20261123-GPT",
+  "date": "2026-11-23",
+  "root": "C:\\STAEM_MAKER",
+  "unity": "6000.6.10f1",
+  "cli": "1.0.1",
+  "pipeline": "1.0.1",
+  "test_framework": "1.8.0",
+  "editor_version_choice": "user confirmed installed 6000.6.10f1",
+  "core_tests": {
+    "total": 10,
+    "passed": 10
+  },
+  "edit_mode": {
+    "passed": 3,
+    "total": 3,
+    "results": "artifacts/unity/20261123-214605-1422aef0-EditMode/results.xml"
+  },
+  "play_mode": {
+    "passed": 1,
+    "total": 1,
+    "results": "artifacts/unity/20261123-215350-ceda57bb-PlayMode/results.xml"
+  },
+  "build": "artifacts/unity/20261123-215747-4585da68-Build/summary.json",
+  "live_capture": "artifacts/unity/live-editor/prototype-final.png",
+  "human_input_test": "not run",
+  "windows_player_launch": "not run",
+  "performance": "not measured",
+  "source_hash": "B603E0F70316282DC625827FF23D1524CE381C7CD297E431579A4185B5A28075",
+  "file_hashes": [
+    {
+      "path": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs",
+      "sha256": "BADEF5F7A092DD89A4B081C58A5259668AA4031B52AB255CBF71D51B9D4BF385"
+    },
+    {
+      "path": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs",
+      "sha256": "7167EEFDE515E89C6C2BEF56308D8434224F29EE6E73BF9AA2F906FF2C5803D3"
+    },
+    {
+      "path": "game\\Assets\\Game\\Scenes\\Prototype.unity",
+      "sha256": "E4BD5D69336E8C4AB5A0C06BEAD9E99E1483F61D81FFC79FC12339E442C53AB3"
+    },
+    {
+      "path": "game\\Packages\\manifest.json",
+      "sha256": "CB96E218D8258FDE61A6DC0349156E51FF1A9812EB29E43FD368A41CB5C2313A"
+    },
+    {
+      "path": "game\\Packages\\packages-lock.json",
+      "sha256": "43DEB02BE462BB7FB9CCA9CAC9E0BB3632D23460B021A2538AB5F6D3BEAED816"
+    },
+    {
+      "path": "game\\ProjectSettings\\ProjectVersion.txt",
+      "sha256": "506DE9A75CCE597F4B897DEACE2DE3E4A1958BC71B788BEC3630D82620D996C3"
+    },
+    {
+      "path": "tools\\unity-check.ps1",
+      "sha256": "5BB336468A4198ECF1BA5FAA592C380FC4055328842C849938EA6383AE6A97EC"
+    }
+  ],
+  "compile": "artifacts/unity/20261123-215954-f501d262-Compile/summary.json",
+  "first_source_commit": "5657f92"
+}

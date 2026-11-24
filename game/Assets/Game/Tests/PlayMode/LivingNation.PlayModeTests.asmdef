@@ -1,5 +1,5 @@
 {
   "name": "LivingNation.PlayModeTests",
-  "references": ["LivingNation.Presentation"],
+  "references": ["LivingNation.Presentation", "LivingNation.Core"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

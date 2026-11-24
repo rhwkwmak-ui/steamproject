@@ -1,0 +1,845 @@
+{
+  "status": "completed",
+  "date": "2026-11-23",
+  "source": "C:\\Users\\찬빛\\Documents\\CivilizationGameDesign",
+  "destination": "C:\\STAEM_MAKER",
+  "archive": "docs\\_archive\\GPT_20261123",
+  "preserved": [
+    {
+      "path": "WORKLOG.md",
+      "sha256": "11F35C127B7C69B9B88DE49AABE4B4981EE0EC6D92EF7A7C7ADABA4982A142B4",
+      "length": 935
+    },
+    {
+      "path": "docs\\01_개발도구_오픈소스_조사.md",
+      "sha256": "B256360360E345AF03015C0FD63C6D6B6C1F8FB9F5E81E7763FE4EDA1033939A",
+      "length": 9038
+    },
+    {
+      "path": "docs\\02_음악_디자인_제작계획.md",
+      "sha256": "EED2829C04EE823764EFD8C23112E77BCB9D7C80C924B8DCCB77D95E3CFFD3A2",
+      "length": 9849
+    },
+    {
+      "path": "tools\\install_tools.ps1",
+      "sha256": "77687125F1C23F17AD574676B22D40225D2D727995452BC6596B340987F89C39",
+      "length": 2982
+    }
+  ],
+  "archive_files": [
+    {
+      "source": ".gitattributes",
+      "archive": "_source_gitattributes.txt",
+      "sha256": "814FDD3B676B37DC68322E652174113B054D85E78842E374443E70D8F1DE2AFB"
+    },
+    {
+      "source": ".gitignore",
+      "archive": "_source_gitignore.txt",
+      "sha256": "3522F58D8E61BBB0497FDAE94CE900C9C90B95A68B8124C30071DF70EEBD3984"
+    },
+    {
+      "source": "AGENTS.md",
+      "archive": "AGENTS.md",
+      "sha256": "6FF8A885DC9BA61F1246C12FAEB7ED6B927C232DBF92C2F70CEB3C1ECE8E99B9"
+    },
+    {
+      "source": "ARCH-000.md",
+      "archive": "ARCH-000.md",
+      "sha256": "7184BFA0CF8E0ABC9065AE9BB5BC75054BA9A3532164270FBEE1222498398EF3"
+    },
+    {
+      "source": "CLAUDE.md",
+      "archive": "CLAUDE.md",
+      "sha256": "3C64E660284795382FAA739520C953A67754A1BEE718F9129FB2333D7A985B7F"
+    },
+    {
+      "source": "DEC-000.md",
+      "archive": "DEC-000.md",
+      "sha256": "D9E3C41898A9A95E42E87738B8CF6312F2A196306970070CC3F9774B16238134"
+    },
+    {
+      "source": "GDD-000.md",
+      "archive": "GDD-000.md",
+      "sha256": "53BC95C977A6DAB2FDA5BC882F32C0096FEF5BE623A80B201424C42D65D096FC"
+    },
+    {
+      "source": "IDEA-000.md",
+      "archive": "IDEA-000.md",
+      "sha256": "8A6E48D197E934B8CC8D65D1600E2DFD88C396EC908C89CA36E02726CF802BFE"
+    },
+    {
+      "source": "PLAN-000.md",
+      "archive": "PLAN-000.md",
+      "sha256": "E00EA6B308C21E48B101923562974A1307E7CB0720A16FF9859C3C13B68A9CCE"
+    },
+    {
+      "source": "README.md",
+      "archive": "README.md",
+      "sha256": "A8EF1DC168062143700423FD2F0A1CAB328FEF7B3BEC2DDB8C3B3F7BC2D49C5B"
+    },
+    {
+      "source": "REVIEW-000.md",
+      "archive": "REVIEW-000.md",
+      "sha256": "EFD60D2C0554F6C071860DA8DE95627B5F3423E476960677CFD0D3685381D50F"
+    },
+    {
+      "source": "RULES-000.md",
+      "archive": "RULES-000.md",
+      "sha256": "66C3F4E837298A7BF4FFBF8225D2E86D3D09FE6234B67FCEE44C5692450292A0"
+    },
+    {
+      "source": "SOURCE-000.txt",
+      "archive": "SOURCE-000.txt",
+      "sha256": "6479B8D13BD8B37A1EDF2B7845C3A21545167EDB710F0FEC7AA421701D3EA07E"
+    },
+    {
+      "source": "SOURCE-001.txt",
+      "archive": "SOURCE-001.txt",
+      "sha256": "CD7BB8FB35D00A545EF1D06BD7328E83F41E8813DB627B533C811FC34C9E58A5"
+    },
+    {
+      "source": "STATE-000.md",
+      "archive": "STATE-000.md",
+      "sha256": "9F3406FD8F3E61444C01D1297D5D802DDD79C348E299A2B5B945DBAF02FF6381"
+    },
+    {
+      "source": "WORKFLOW-000.md",
+      "archive": "WORKFLOW-000.md",
+      "sha256": "D3801D1CD6DFB47F0E40BB6EE73E234FB41CF6EC4E2998874B2D380EBA919C7D"
+    },
+    {
+      "source": "coordination\\README.md",
+      "archive": "coordination\\README.md",
+      "sha256": "D104D575442C25DF21F3CA6CE1191D8DA761C03D18317532C75397997CAAB8FE"
+    },
+    {
+      "source": "coordination\\tasks\\TASK-0001.md",
+      "archive": "coordination\\tasks\\TASK-0001.md",
+      "sha256": "CA8DC76FE9F08CBEA9AF2BCCF7DDB4D16610F4C3E73D8FC214F30E16DF7CFB6D"
+    },
+    {
+      "source": "coordination\\tasks\\TASK-20261123-CODEX-FOUNDATION-verification.json",
+      "archive": "coordination\\tasks\\TASK-20261123-CODEX-FOUNDATION-verification.json",
+      "sha256": "435F8DB99704F15F903B090E84A711459C84FC5B273E69B5B9F3C6C6118283A5"
+    },
+    {
+      "source": "coordination\\tasks\\TASK-20261123-CODEX-FOUNDATION.md",
+      "archive": "coordination\\tasks\\TASK-20261123-CODEX-FOUNDATION.md",
+      "sha256": "1FE892FC69C2DDB1C651342C440C8D97CA2FE927021F6F77A10E565D71F436C7"
+    },
+    {
+      "source": "coordination\\tasks\\TASK-PROTOTYPE-001-verification.json",
+      "archive": "coordination\\tasks\\TASK-PROTOTYPE-001-verification.json",
+      "sha256": "57E39677A69B2332D4161B9B23C8E1116B5BEA44D97C2EAA99B975C17F711D2A"
+    },
+    {
+      "source": "coordination\\tasks\\TASK-PROTOTYPE-001.md",
+      "archive": "coordination\\tasks\\TASK-PROTOTYPE-001.md",
+      "sha256": "5FA485EAB90D8EEC1FD0EE78E072478CB550A4FE57A6B2D7AE11C1B370AE8B28"
+    },
+    {
+      "source": "docs\\ART-001.md",
+      "archive": "docs\\ART-001.md",
+      "sha256": "9E3E9341B2F52D9B97279B7DE04BD883448F1E8700B0EB3B1C1EDF4D7974AA26"
+    },
+    {
+      "source": "docs\\ASSET-001.md",
+      "archive": "docs\\ASSET-001.md",
+      "sha256": "6E94FFD67AEFA2A0424C2727B5713B0AB40DC682FF0225AD0B6F1394762D4245"
+    },
+    {
+      "source": "docs\\AUDIO-001.md",
+      "archive": "docs\\AUDIO-001.md",
+      "sha256": "6FBBA3ED31E68CCC728043EFE851C129C940378850DC45F39AEDC3F14E63AEA1"
+    },
+    {
+      "source": "docs\\DEBT-001.md",
+      "archive": "docs\\DEBT-001.md",
+      "sha256": "8152B88BD6BDC0286A2A2FA7A706F3DD0EA054B02DC1E6E2DC2E16207EBF0224"
+    },
+    {
+      "source": "docs\\ENGINE-001.md",
+      "archive": "docs\\ENGINE-001.md",
+      "sha256": "F8A8F7591122F274CC81F8EC713DD4870D2F016CC0BD3871A74B99B2A194EE67"
+    },
+    {
+      "source": "docs\\README.md",
+      "archive": "docs\\README.md",
+      "sha256": "2E9A2F5A1FD59F83AEC32968DDA3B5F7B8DAB7ABEC3CC22459E72D71C62AA0BB"
+    },
+    {
+      "source": "docs\\TEST-001.md",
+      "archive": "docs\\TEST-001.md",
+      "sha256": "227F25C2A86EFB9C90A1260EF78689FA257C993566E7BADAD943CDF72AAC320B"
+    },
+    {
+      "source": "docs\\UIUX-001.md",
+      "archive": "docs\\UIUX-001.md",
+      "sha256": "5E1AB40B0F02B53101BCCE8AFEA5FBCEA3C899924FE1B365747B276364CC61E0"
+    },
+    {
+      "source": "docs\\02_SystemDesign\\PROTO-001.md",
+      "archive": "docs\\02_SystemDesign\\PROTO-001.md",
+      "sha256": "61EB21D6518012509EA95674098C282C22F793C87980C14A1C3DA50F4D73C869"
+    },
+    {
+      "source": "game\\README.md",
+      "archive": "game\\README.md",
+      "sha256": "7287B2C52EA38A82EB3FE36FA18A130D9EBF4EDE3E73BD81F8248930C946F425"
+    },
+    {
+      "source": "game\\Assets\\Game.meta",
+      "archive": "game\\Assets\\Game.meta",
+      "sha256": "CA1F35A7A070DFBC394ADD3FFCD4CBBC12A7BACEF3DD5693AB661CEE02AD14F8"
+    },
+    {
+      "source": "game\\Assets\\Game\\Core.meta",
+      "archive": "game\\Assets\\Game\\Core.meta",
+      "sha256": "0ADD85BE759AC67BDAAE3D5F9015376F7B8B470500003DDD55614635AE3AA00D"
+    },
+    {
+      "source": "game\\Assets\\Game\\Editor.meta",
+      "archive": "game\\Assets\\Game\\Editor.meta",
+      "sha256": "9EF9F8D3564C780342AF784D43D710BF0FADD965995EE4D98FE64E7A0F4FC787"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation.meta",
+      "archive": "game\\Assets\\Game\\Presentation.meta",
+      "sha256": "C04E4DE72C875DACA3CF8E35A35A7FA1D33A174C2E50302E1F1B493A4B5F2D2D"
+    },
+    {
+      "source": "game\\Assets\\Game\\Resources.meta",
+      "archive": "game\\Assets\\Game\\Resources.meta",
+      "sha256": "C3422F75B35BBF8215A8A15A3C7E1155FF752309242763672FD876AB5371C641"
+    },
+    {
+      "source": "game\\Assets\\Game\\Scenes.meta",
+      "archive": "game\\Assets\\Game\\Scenes.meta",
+      "sha256": "07E7556E9B695C62186316205218C4E97E0149A878D4EF00E7581A1AA27EE468"
+    },
+    {
+      "source": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef",
+      "archive": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef",
+      "sha256": "42F90B5251D744515073FC19A67901E2EBF65FEBEF07B12C7951A9E7609493B0"
+    },
+    {
+      "source": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef.meta",
+      "archive": "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef.meta",
+      "sha256": "4778577BA8DB59E76CA7F401D9951896BD6D0F37A20DA9F83ED4E4D87D8A139B"
+    },
+    {
+      "source": "game\\Assets\\Game\\Core\\PlacementWorld.cs",
+      "archive": "game\\Assets\\Game\\Core\\PlacementWorld.cs",
+      "sha256": "59091D6A4184256E10D7D2F75D0FFB5C7C71CC8D9889ED90FFE6D40A3C66D036"
+    },
+    {
+      "source": "game\\Assets\\Game\\Core\\PlacementWorld.cs.meta",
+      "archive": "game\\Assets\\Game\\Core\\PlacementWorld.cs.meta",
+      "sha256": "3C459CADC71963697FD1F21D25B1F51D25224F553A2BCD7902DF5219B58D2374"
+    },
+    {
+      "source": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef",
+      "archive": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef",
+      "sha256": "F21B7A4C1F0D7788A99B526147E8415AB8E62EFD3648CBE35D2525025A739AE3"
+    },
+    {
+      "source": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef.meta",
+      "archive": "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef.meta",
+      "sha256": "9205EC36E3A8BE9305D7DF1A89FEC9F87490F01290D36DEF075BBD2B9E9EA79F"
+    },
+    {
+      "source": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs",
+      "archive": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs",
+      "sha256": "A89F27186B2C6ECF3347568D0E31F69C52E69D8331B0EA7F24B4616C0B544CBE"
+    },
+    {
+      "source": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs.meta",
+      "archive": "game\\Assets\\Game\\Editor\\PrototypeBuild.cs.meta",
+      "sha256": "7C6E14CEDD401504C6B91BB88103A5DA849F1CDB0DE44CFE221B7DF13A9C9B28"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef",
+      "archive": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef",
+      "sha256": "C757263CC188DB33D57A4A2F28E80BC2962C41021DC1C8BC28D77E16B2CCBFD2"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef.meta",
+      "archive": "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef.meta",
+      "sha256": "22FE81B711DE38F36DB290DC86F7F6E85937383BF8F1A899A4E3F17E4946779D"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs",
+      "sha256": "884FB3A713C6E48E60A374A0855E9E98A0E0C8B08B8D95B37708549767546564"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs.meta",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs.meta",
+      "sha256": "5544A11590DF9CE24F9A51601C08E1DDD832FFA8C4DCA1051ACE8F3BE5063C21"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs",
+      "sha256": "723EE47243D8F4D2E00ADAF18CD0ECBADF0B524EA1802B86F564A6364E724D33"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs.meta",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeHud.cs.meta",
+      "sha256": "E313AAAD419877D26ACC0B0BA612EE82C17CFB7F9839128E7FE6B7AC2CF8B29B"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs",
+      "sha256": "99CA50ABB6890C295A21397994AC75AC38C8D37B68F030DBC2996493867C1411"
+    },
+    {
+      "source": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs.meta",
+      "archive": "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs.meta",
+      "sha256": "1693C6B1BCA9DF039FEB46E520F1BD5EFB63F36AC029D11B22A3F5E9847FC4E1"
+    },
+    {
+      "source": "game\\Assets\\Game\\Resources\\PrototypeConfig.json",
+      "archive": "game\\Assets\\Game\\Resources\\PrototypeConfig.json",
+      "sha256": "E9A13C1D21D12739B0D8DB6B0567F55AF28350F7E7852C47A8762C8934F317FD"
+    },
+    {
+      "source": "game\\Assets\\Game\\Resources\\PrototypeConfig.json.meta",
+      "archive": "game\\Assets\\Game\\Resources\\PrototypeConfig.json.meta",
+      "sha256": "6B99FE1F1662FE698CF6C2C4B43C5551C515A829AE55E414D1D15BA7CF8FB8AF"
+    },
+    {
+      "source": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss",
+      "archive": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss",
+      "sha256": "341561A31FCBB6F0C53C2CA99C2C311E2904369EFB470004DD3AE9701B8CB433"
+    },
+    {
+      "source": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss.meta",
+      "archive": "game\\Assets\\Game\\Resources\\PrototypeTheme.tss.meta",
+      "sha256": "AF04A409320D380F20176C6267A3795C05B244C867E541063C2699BE53BC60EB"
+    },
+    {
+      "source": "game\\Assets\\Game\\Scenes\\Prototype.unity",
+      "archive": "game\\Assets\\Game\\Scenes\\Prototype.unity",
+      "sha256": "3902C4A5D49925CC1B1EDAA7A76A108051ABEAAD6C5A0127F8AA68D1BF91626A"
+    },
+    {
+      "source": "game\\Assets\\Game\\Scenes\\Prototype.unity.meta",
+      "archive": "game\\Assets\\Game\\Scenes\\Prototype.unity.meta",
+      "sha256": "4E4D0ECC566009C3A143FB3F21B45CB716F212F2102608C8463E7B362CD059A7"
+    },
+    {
+      "source": "game\\Packages\\manifest.json",
+      "archive": "game\\Packages\\manifest.json",
+      "sha256": "B7C390A0F3A38B7DA572721B4CF4D73BA35A2C2F6FDDAB70A010277B6D5D18B2"
+    },
+    {
+      "source": "game\\ProjectSettings\\ProjectVersion.txt",
+      "archive": "game\\ProjectSettings\\ProjectVersion.txt",
+      "sha256": "B701F42A0D2E15D0BA2CF74082B518D3B5B722A5424E18C25C6FE22AAF25DF7E"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\ARCH-000.md",
+      "archive": "history\\collaboration-20261119-v0.11\\ARCH-000.md",
+      "sha256": "42993840DA907DDA9B3D700C52375B9B5B6401000DAEF9FD184DEF807C5D37F3"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\DEC-000.md",
+      "archive": "history\\collaboration-20261119-v0.11\\DEC-000.md",
+      "sha256": "3F942837E22B2E8402EFC9603584FE833873CCFD16A958C0101768BA000FFE5E"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\GDD-000.md",
+      "archive": "history\\collaboration-20261119-v0.11\\GDD-000.md",
+      "sha256": "115F802E92AE74A8EB25BA21AE47BCCCE15ED763CACDB812FEFC64DAF55F400B"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\IDEA-000.md",
+      "archive": "history\\collaboration-20261119-v0.11\\IDEA-000.md",
+      "sha256": "FA25A199FF745A9E5B3D9A8E5EB9D7A65DBBBEB51BE3B65DC3E85DD0216DBA51"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\manifest.json",
+      "archive": "history\\collaboration-20261119-v0.11\\manifest.json",
+      "sha256": "2FD2FCAFC858C83ACDB2D1C8646E32DDF1A35BDF2328B9E3857127578BE5D732"
+    },
+    {
+      "source": "history\\collaboration-20261119-v0.11\\REVIEW-000.md",
+      "archive": "history\\collaboration-20261119-v0.11\\REVIEW-000.md",
+      "sha256": "EDE88AE4AE06BDCE6E713E628372B95F2B28B58A068C27F38A44B968DF68B339"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\AGENTS.md",
+      "archive": "history\\foundation-20261123-before\\AGENTS.md",
+      "sha256": "B99E71B97DC9982D8FBFD1CD094F685D378FA092A4CE6A843377FA2BC7AE55AC"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\ARCH-000.md",
+      "archive": "history\\foundation-20261123-before\\ARCH-000.md",
+      "sha256": "55ECBCF7E594F0EEDE8A8A40CB1B42BE69991EE96C68FC8C91581621B8A92D26"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\CLAUDE.md",
+      "archive": "history\\foundation-20261123-before\\CLAUDE.md",
+      "sha256": "87B860D8A929CEBA8BFC834F9302471D00DF19A1465783A6943FD87F0BB3D117"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\DEC-000.md",
+      "archive": "history\\foundation-20261123-before\\DEC-000.md",
+      "sha256": "B85646E740439ABFF5B093768FB38DC579A53C7E52195165179EE5CB084286DA"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\GDD-000.md",
+      "archive": "history\\foundation-20261123-before\\GDD-000.md",
+      "sha256": "1189CE1C41F2DC5F9A6905417D6ACF6B0DDE3FA2098D24A4721232057A22AAAC"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\manifest.json",
+      "archive": "history\\foundation-20261123-before\\manifest.json",
+      "sha256": "D26C9442CE932CF30FAAF24B6A23CBA64ABE8A476220129FE66E44EFFA55A83A"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\PLAN-000.md",
+      "archive": "history\\foundation-20261123-before\\PLAN-000.md",
+      "sha256": "85A9F67F40579A2A23F8B3BDEABA33A623F96EACEA627B29FCCADDC983B2DCE6"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\README.md",
+      "archive": "history\\foundation-20261123-before\\README.md",
+      "sha256": "05E91EE9494552A996A071B07E3D7EBB8571FF88419539069CAB6E08B59FDBAC"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\RULES-000.md",
+      "archive": "history\\foundation-20261123-before\\RULES-000.md",
+      "sha256": "8064D163F9BAA5D9AD9983BC6668783FD31F717AEE9ECD799F056F482D687C33"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\STATE-000.md",
+      "archive": "history\\foundation-20261123-before\\STATE-000.md",
+      "sha256": "14644EC809B4F16B0A07FFF3FCE2328B6326F0DCBF6DD76EAEEEDC44DE116C73"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\WORKFLOW-000.md",
+      "archive": "history\\foundation-20261123-before\\WORKFLOW-000.md",
+      "sha256": "63D980B65067B96F94F90BDA5A8C5D27C9DD3ACC46C8DBBE5BB289D1FEA1C617"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\scripts\\check-docs.ps1",
+      "archive": "history\\foundation-20261123-before\\scripts\\check-docs.ps1",
+      "sha256": "470753308CA5525C8079D3B3333120FFB344339F4707B6CB50F6369005234F1E"
+    },
+    {
+      "source": "history\\foundation-20261123-before\\templates\\TASK.md",
+      "archive": "history\\foundation-20261123-before\\templates\\TASK.md",
+      "sha256": "7B17C17F1032BF40604A304F0232B8D1BC00572CCD531F7065E2E6A076D887A7"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\AGENTS.md",
+      "archive": "history\\unity-choice-20261123-before\\AGENTS.md",
+      "sha256": "45343651B65D60EB9336419CBD725DE693D6DDAFE5C89855A83FCC40F9F307E4"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\ARCH-000.md",
+      "archive": "history\\unity-choice-20261123-before\\ARCH-000.md",
+      "sha256": "21ADA02332125BAEF553CA109EE13F08D9D3F4E98CA8853108F3337186D38942"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\CLAUDE.md",
+      "archive": "history\\unity-choice-20261123-before\\CLAUDE.md",
+      "sha256": "3AD745D436E758186549CD9A015227ED9F79D6CDAF01EEF2AA3475A4C04FBAAC"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\DEC-000.md",
+      "archive": "history\\unity-choice-20261123-before\\DEC-000.md",
+      "sha256": "36AB1C85C556DCAE0FBFAF655B070E04DB7471D9CCCA3A3A1469794E34563838"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\GDD-000.md",
+      "archive": "history\\unity-choice-20261123-before\\GDD-000.md",
+      "sha256": "A27BD46FAB32F9FADB952C9C9CA0CFC022A64EEF0B6BFB642949C9157FECC59A"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\manifest.json",
+      "archive": "history\\unity-choice-20261123-before\\manifest.json",
+      "sha256": "87DE0460E13FEDD6E0178C96949BA77EF36F4B68EC38D864E75D1A01021B66C5"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\PLAN-000.md",
+      "archive": "history\\unity-choice-20261123-before\\PLAN-000.md",
+      "sha256": "0CB9FA217CB963688A68538D40AE8A694611A29DA183FD68D55354DE16F02DB6"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\README.md",
+      "archive": "history\\unity-choice-20261123-before\\README.md",
+      "sha256": "BAD15CC1B00FB913EDA3CD7E9CD77FD9DB7ABD4E4E257C2DCAF4DA32D7362BEA"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\RULES-000.md",
+      "archive": "history\\unity-choice-20261123-before\\RULES-000.md",
+      "sha256": "92872BD51E19446860FE210D10ADB1B6FAEC9024AF507E248CB4971B837C6F95"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\STATE-000.md",
+      "archive": "history\\unity-choice-20261123-before\\STATE-000.md",
+      "sha256": "94DE4727510513C2AE3B1A7D44D1CBA5CC1BC8C1C462F3BAC9AD388FD5015813"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\DEBT-001.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\DEBT-001.md",
+      "sha256": "49DB55CC0F29DA7F940246CE5A84ECD64974D08B1B72E74BDA79A0A9465C9C80"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\ENGINE-001.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\ENGINE-001.md",
+      "sha256": "5CF9828E2A74FC0101C7A264D7B532BA34DB0C2EC61E90C50214847AB3AA893D"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\README.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\README.md",
+      "sha256": "0D6B6593763951047E485AFFCEF239BB3FB002E7DA728E252E7A09E44E4ACB02"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\TEST-001.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\TEST-001.md",
+      "sha256": "E860A1581F813D87935CBACC0A582F0ACBECDCB93D41269C39ACC4F541137379"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\UIUX-001.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\UIUX-001.md",
+      "sha256": "74AF1E61CFF072D24E2B458F83DAB3996B3F86FFC2D75CBCF21F98EEB207E35E"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\docs\\02_SystemDesign\\PROTO-001.md",
+      "archive": "history\\unity-choice-20261123-before\\docs\\02_SystemDesign\\PROTO-001.md",
+      "sha256": "7A5F1EAEA4A903FD97CC18C7D8E943E343E70ADB097A099E54B35C3EA3423B55"
+    },
+    {
+      "source": "history\\unity-choice-20261123-before\\scripts\\check-docs.ps1",
+      "archive": "history\\unity-choice-20261123-before\\scripts\\check-docs.ps1",
+      "sha256": "E17694AF3D0728527F453D415291FFEC0873CC6EA9914D2A8C9FBFB7C3EDCB66"
+    },
+    {
+      "source": "history\\v0.1\\ARCH-000.md",
+      "archive": "history\\v0.1\\ARCH-000.md",
+      "sha256": "4AFD26CB74771BB6E5427F7F78312C9985BC28F0EBF46BE9699C3487DA319856"
+    },
+    {
+      "source": "history\\v0.1\\DEC-000.md",
+      "archive": "history\\v0.1\\DEC-000.md",
+      "sha256": "DD0B76535BD076BAB4C328EABA2CEF6679F9EE6DC80D38B5AC4D819F68CAB42E"
+    },
+    {
+      "source": "history\\v0.1\\GDD-000.md",
+      "archive": "history\\v0.1\\GDD-000.md",
+      "sha256": "1AAC0C617DD27B4DA90F348E4FDA615760C0E0DE23B9FCEFA2F54CE6F138CC22"
+    },
+    {
+      "source": "history\\v0.10\\ARCH-000.md",
+      "archive": "history\\v0.10\\ARCH-000.md",
+      "sha256": "2AF336F0CB9AC5CE48D46131A523D1F0EA35ADAB5F80D1F2E451612C4EA8334A"
+    },
+    {
+      "source": "history\\v0.10\\DEC-000.md",
+      "archive": "history\\v0.10\\DEC-000.md",
+      "sha256": "E10C5E8A63B4BAC7AE80FEBDC7BE1BE3E9091BBA9344F1808D6AF181AF0E8E71"
+    },
+    {
+      "source": "history\\v0.10\\GDD-000.md",
+      "archive": "history\\v0.10\\GDD-000.md",
+      "sha256": "657D6D183BD0C4614691A2092A76E825D4DC6236790449E3382FE5CF338767B4"
+    },
+    {
+      "source": "history\\v0.10\\IDEA-000.md",
+      "archive": "history\\v0.10\\IDEA-000.md",
+      "sha256": "5F2E8D1F9538D78E1D52787B19DF43C42729F2FAE4DF15DA86A134641886E0D7"
+    },
+    {
+      "source": "history\\v0.2\\ARCH-000.md",
+      "archive": "history\\v0.2\\ARCH-000.md",
+      "sha256": "C27A0040797604CFF7AFB62ED9C90C06987E0BB264194C026F35FD4399ABCE1F"
+    },
+    {
+      "source": "history\\v0.2\\DEC-000.md",
+      "archive": "history\\v0.2\\DEC-000.md",
+      "sha256": "5852B648DAF51A1A1046FA4B9C8648BA751153CA762377C8B0C5E602DF042F80"
+    },
+    {
+      "source": "history\\v0.2\\GDD-000.md",
+      "archive": "history\\v0.2\\GDD-000.md",
+      "sha256": "EC9B85F67286D156A60FDDCEFAFB9904E2FD3765B0A20D06BD022CCA2165A706"
+    },
+    {
+      "source": "history\\v0.3\\ARCH-000.md",
+      "archive": "history\\v0.3\\ARCH-000.md",
+      "sha256": "46F5A9DFDFD3584F5BEA9C5ED33934AB1FA0773784F136992C0B47647CD39C49"
+    },
+    {
+      "source": "history\\v0.3\\DEC-000.md",
+      "archive": "history\\v0.3\\DEC-000.md",
+      "sha256": "891333631DA808B349890949CB7E44F2B229A90BCC77D54C14E3FCE6AE057A9F"
+    },
+    {
+      "source": "history\\v0.3\\GDD-000.md",
+      "archive": "history\\v0.3\\GDD-000.md",
+      "sha256": "D88798F0CA6FEEE95DD64A44FED3202B7F3B4B67AC9BA39A94FB2A5BE901EE06"
+    },
+    {
+      "source": "history\\v0.4\\ARCH-000.md",
+      "archive": "history\\v0.4\\ARCH-000.md",
+      "sha256": "34A17D49D2FA7311935726FA31B9D80642B1E356347673F1AF455C7F9F0C5517"
+    },
+    {
+      "source": "history\\v0.4\\DEC-000.md",
+      "archive": "history\\v0.4\\DEC-000.md",
+      "sha256": "60EE93E572306DD81679763D9EC18D7FAA8AD71BD755B2DFE13C5A5F42EAB69D"
+    },
+    {
+      "source": "history\\v0.4\\GDD-000.md",
+      "archive": "history\\v0.4\\GDD-000.md",
+      "sha256": "06B303951E9BAD7980D1FE598BCB8DBFC3B6C717F96D2FE20D0D4AAC50AD0580"
+    },
+    {
+      "source": "history\\v0.5\\ARCH-000.md",
+      "archive": "history\\v0.5\\ARCH-000.md",
+      "sha256": "8341B64A2D44DFE51D016AEE127E87F0F8955C37056AA27F94061AF49A88E795"
+    },
+    {
+      "source": "history\\v0.5\\DEC-000.md",
+      "archive": "history\\v0.5\\DEC-000.md",
+      "sha256": "1F4AFECE524CA7E402556906CF59D3514546778211E94367E54E5EDF1886C467"
+    },
+    {
+      "source": "history\\v0.5\\GDD-000.md",
+      "archive": "history\\v0.5\\GDD-000.md",
+      "sha256": "D5DECD0813EDDA06FB9BF24E263F47D24C0879F514B73F8ECA9961D927CE5BC4"
+    },
+    {
+      "source": "history\\v0.5\\IDEA-000.md",
+      "archive": "history\\v0.5\\IDEA-000.md",
+      "sha256": "CC08994DC7B5FEE95BDA707720A3943054D9924F2862E10AD9B94B91938A660E"
+    },
+    {
+      "source": "history\\v0.6\\ARCH-000.md",
+      "archive": "history\\v0.6\\ARCH-000.md",
+      "sha256": "CAC89157595EF44A3EAF4D926A64D3130FB4CCF69E8E94C3FA7D730993C0D6B5"
+    },
+    {
+      "source": "history\\v0.6\\DEC-000.md",
+      "archive": "history\\v0.6\\DEC-000.md",
+      "sha256": "16FE2ECA2758C1D4D104DB9D699DBBD95AA7CB63B33BD76ED0ECEDBB6BC9F8A4"
+    },
+    {
+      "source": "history\\v0.6\\GDD-000.md",
+      "archive": "history\\v0.6\\GDD-000.md",
+      "sha256": "A78A55EC28015ED8E313009FFA84D9EF133FC23F497E6EB8295C277A3C73CE18"
+    },
+    {
+      "source": "history\\v0.6\\IDEA-000.md",
+      "archive": "history\\v0.6\\IDEA-000.md",
+      "sha256": "10F696BE6DD3317FD1C09BCB58E215FF08B46E0FB7171BB41825C71E15F6268E"
+    },
+    {
+      "source": "history\\v0.7\\ARCH-000.md",
+      "archive": "history\\v0.7\\ARCH-000.md",
+      "sha256": "27D20C2257CD273BC215B8A82B687054D3FF799D3DEECD23A88D1E6BA1C137FF"
+    },
+    {
+      "source": "history\\v0.7\\DEC-000.md",
+      "archive": "history\\v0.7\\DEC-000.md",
+      "sha256": "C8F688886D0A83B10D7890C38E157A22760A5D595CFBEA9A7C4F2034AD50900E"
+    },
+    {
+      "source": "history\\v0.7\\GDD-000.md",
+      "archive": "history\\v0.7\\GDD-000.md",
+      "sha256": "388D7B167956FD2A1B4AADE043019674F0C3D5749727F2077EEB3E894AB611FB"
+    },
+    {
+      "source": "history\\v0.7\\IDEA-000.md",
+      "archive": "history\\v0.7\\IDEA-000.md",
+      "sha256": "F390B87767B51FF09A37EBC88E690EC64FE7132095DEB36B66E11CD5E07F541A"
+    },
+    {
+      "source": "history\\v0.8\\ARCH-000.md",
+      "archive": "history\\v0.8\\ARCH-000.md",
+      "sha256": "3FE3B2E91C949C5CDBCF8BE1C67A154DC2D92140BE6826E1F064BAA3E9113FA8"
+    },
+    {
+      "source": "history\\v0.8\\DEC-000.md",
+      "archive": "history\\v0.8\\DEC-000.md",
+      "sha256": "3A77C98955CCCC4A385777D968598FDBA5173FFE8D76A1E07FE29871DE7A2EF2"
+    },
+    {
+      "source": "history\\v0.8\\GDD-000.md",
+      "archive": "history\\v0.8\\GDD-000.md",
+      "sha256": "640480A0BC5F5F425B0A3C65EA5BFF72ED2B172F4531F771AFEDCE14591E6664"
+    },
+    {
+      "source": "history\\v0.8\\IDEA-000.md",
+      "archive": "history\\v0.8\\IDEA-000.md",
+      "sha256": "6042B53087A140A3D2AA735B352A94D64B0F80A8FD04F7C0806843FBB944B3E9"
+    },
+    {
+      "source": "history\\v0.9\\ARCH-000.md",
+      "archive": "history\\v0.9\\ARCH-000.md",
+      "sha256": "ADB9577C4F05CC1B010D4E815F2CD890F3DF98905921E388A30B50A38DFDB282"
+    },
+    {
+      "source": "history\\v0.9\\DEC-000.md",
+      "archive": "history\\v0.9\\DEC-000.md",
+      "sha256": "A10F8A12370B8B62DFCF541AEE76899C5731654C46BB592FFF2C09E05BA95C44"
+    },
+    {
+      "source": "history\\v0.9\\GDD-000.md",
+      "archive": "history\\v0.9\\GDD-000.md",
+      "sha256": "626F227D8D84D8764AD88FEDF4AD5EC04022EDA9883735E1221A7DE893B51C9F"
+    },
+    {
+      "source": "history\\v0.9\\IDEA-000.md",
+      "archive": "history\\v0.9\\IDEA-000.md",
+      "sha256": "CEBB25CE6E09644D2A8F4FBB0E318329D1EFC4D903C65B8B5005A8B0913F6ACA"
+    },
+    {
+      "source": "scripts\\check-docs.ps1",
+      "archive": "scripts\\check-docs.ps1",
+      "sha256": "75E0F0A0885A15523ADE525FBCA17980A40A83510DDB5EC6D2BDD7ACF91D7807"
+    },
+    {
+      "source": "scripts\\coordination.ps1",
+      "archive": "scripts\\coordination.ps1",
+      "sha256": "BEBF7B13623E44FFBE93034A55BCA1F0659E99B71E1F499996673147521F5298"
+    },
+    {
+      "source": "scripts\\test-core.ps1",
+      "archive": "scripts\\test-core.ps1",
+      "sha256": "479562EE3D31BE9C44A57141731E7587659E73F7D626A5B856BCFC8D25999D72"
+    },
+    {
+      "source": "scripts\\unity-prototype.ps1",
+      "archive": "scripts\\unity-prototype.ps1",
+      "sha256": "AED79D0E042F932772F2A1624F90E8F7186DFBDD247515C7064535624CE87334"
+    },
+    {
+      "source": "templates\\DECISION.md",
+      "archive": "templates\\DECISION.md",
+      "sha256": "A17BD686CA9A70609C43A813FDD49DD6F48378F1CD5C4F3BA9416284BFA1DCFA"
+    },
+    {
+      "source": "templates\\SYSTEM.md",
+      "archive": "templates\\SYSTEM.md",
+      "sha256": "0CA372F42142E919966D202D4828E5F329150D073A95BA43BEC0E3DFAEBE64D9"
+    },
+    {
+      "source": "templates\\TASK.md",
+      "archive": "templates\\TASK.md",
+      "sha256": "34CD1B0DEF2BD6759E77853C5E33AFBFE39CD016157DC37DD5CB32AED5524844"
+    },
+    {
+      "source": "tests\\Core\\PlacementTests.cs",
+      "archive": "tests\\Core\\PlacementTests.cs",
+      "sha256": "2474A57D701C152AA7E41F7CE7128CEF704872EB32864CAA0CCACB652EB0B1D0"
+    }
+  ],
+  "mapping": {
+    "GDD-000.md": "docs\\04_게임전체기획_GDD-000.md",
+    "ARCH-000.md": "docs\\05_시스템아키텍처_ARCH-000.md",
+    "DEC-000.md": "docs\\06_결정기록_DEC-000.md",
+    "PLAN-000.md": "docs\\07_개발로드맵_PLAN-000.md",
+    "docs\\02_SystemDesign\\PROTO-001.md": "docs\\08_초기프로토타입_PROTO-001.md",
+    "docs\\UIUX-001.md": "docs\\09_UIUX_설계.md",
+    "docs\\ART-001.md": "docs\\10_그래픽_스타일.md",
+    "docs\\AUDIO-001.md": "docs\\11_음악_사운드.md",
+    "docs\\TEST-001.md": "docs\\12_테스트계획.md",
+    "docs\\DEBT-001.md": "docs\\13_품질과제.md",
+    "docs\\ENGINE-001.md": "docs\\14_엔진비교_및_선택기록.md",
+    "REVIEW-000.md": "docs\\15_전체기획_보완검토.md",
+    "IDEA-000.md": "docs\\16_구상기록_참고.md",
+    "RULES-000.md": "docs\\17_개발원칙.md",
+    "WORKFLOW-000.md": "docs\\18_협업절차.md",
+    "STATE-000.md": "docs\\19_현재상태.md",
+    "templates\\TASK.md": "docs\\20_작업양식.md",
+    "templates\\DECISION.md": "docs\\21_결정양식.md",
+    "templates\\SYSTEM.md": "docs\\22_시스템양식.md",
+    "SOURCE-000.txt": "docs\\23_최초지침_SOURCE-000.txt",
+    "SOURCE-001.txt": "docs\\24_마스터프롬프트_SOURCE-001.txt",
+    "README.md": "docs\\03_공유작업기준_및_문서안내.md",
+    "docs\\README.md": "docs\\03_공유작업기준_및_문서안내.md",
+    "docs\\ASSET-001.md": "docs\\ASSET_LICENSES.md",
+    "AGENTS.md": "AGENTS.md",
+    "CLAUDE.md": "CLAUDE.md",
+    "scripts\\coordination.ps1": "tools\\coordination.ps1",
+    "scripts\\test-core.ps1": "tools\\test-core.ps1",
+    "scripts\\unity-prototype.ps1": "tools\\unity-prototype.ps1",
+    "scripts\\check-docs.ps1": "tools\\check_workspace.ps1"
+  },
+  "copied": [
+    "docs\\04_게임전체기획_GDD-000.md",
+    "docs\\05_시스템아키텍처_ARCH-000.md",
+    "docs\\06_결정기록_DEC-000.md",
+    "docs\\07_개발로드맵_PLAN-000.md",
+    "docs\\08_초기프로토타입_PROTO-001.md",
+    "docs\\09_UIUX_설계.md",
+    "docs\\10_그래픽_스타일.md",
+    "docs\\11_음악_사운드.md",
+    "docs\\12_테스트계획.md",
+    "docs\\13_품질과제.md",
+    "docs\\14_엔진비교_및_선택기록.md",
+    "docs\\15_전체기획_보완검토.md",
+    "docs\\16_구상기록_참고.md",
+    "docs\\19_현재상태.md",
+    "docs\\20_작업양식.md",
+    "docs\\21_결정양식.md",
+    "docs\\22_시스템양식.md",
+    "docs\\23_최초지침_SOURCE-000.txt",
+    "docs\\24_마스터프롬프트_SOURCE-001.txt",
+    "tools\\coordination.ps1",
+    "tools\\test-core.ps1",
+    "tools\\unity-prototype.ps1",
+    "game\\README.md",
+    "game\\Assets\\Game.meta",
+    "game\\Assets\\Game\\Core.meta",
+    "game\\Assets\\Game\\Editor.meta",
+    "game\\Assets\\Game\\Presentation.meta",
+    "game\\Assets\\Game\\Resources.meta",
+    "game\\Assets\\Game\\Scenes.meta",
+    "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef",
+    "game\\Assets\\Game\\Core\\LivingNation.Core.asmdef.meta",
+    "game\\Assets\\Game\\Core\\PlacementWorld.cs",
+    "game\\Assets\\Game\\Core\\PlacementWorld.cs.meta",
+    "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef",
+    "game\\Assets\\Game\\Editor\\LivingNation.Editor.asmdef.meta",
+    "game\\Assets\\Game\\Editor\\PrototypeBuild.cs",
+    "game\\Assets\\Game\\Editor\\PrototypeBuild.cs.meta",
+    "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef",
+    "game\\Assets\\Game\\Presentation\\LivingNation.Presentation.asmdef.meta",
+    "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs",
+    "game\\Assets\\Game\\Presentation\\PrototypeBootstrap.cs.meta",
+    "game\\Assets\\Game\\Presentation\\PrototypeHud.cs",
+    "game\\Assets\\Game\\Presentation\\PrototypeHud.cs.meta",
+    "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs",
+    "game\\Assets\\Game\\Presentation\\PrototypeMapView.cs.meta",
+    "game\\Assets\\Game\\Resources\\PrototypeConfig.json",
+    "game\\Assets\\Game\\Resources\\PrototypeConfig.json.meta",
+    "game\\Assets\\Game\\Resources\\PrototypeTheme.tss",
+    "game\\Assets\\Game\\Resources\\PrototypeTheme.tss.meta",
+    "game\\Assets\\Game\\Scenes\\Prototype.unity",
+    "game\\Assets\\Game\\Scenes\\Prototype.unity.meta",
+    "game\\Packages\\manifest.json",
+    "game\\ProjectSettings\\ProjectVersion.txt",
+    "tests\\Core\\PlacementTests.cs"
+  ],
+  "verified_at_utc": "2026-11-23T12:29:12.7684256Z",
+  "verification": {
+    "archive_hashes_verified": 142,
+    "existing_research_and_installer_unchanged": true,
+    "worklog_original_prefix_unchanged": true,
+    "core_tests_passed": 10,
+    "core_tests_total": 10,
+    "current_markdown_checked": 27,
+    "powershell_parsers_passed": 4,
+    "live_source_hashes_matched": 31,
+    "unity_executed": false,
+    "windows_player_built": false,
+    "source_folder_modified": false,
+    "commit_created": false,
+    "remote_push": false
+  }
+}

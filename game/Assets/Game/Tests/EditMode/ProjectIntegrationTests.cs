@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LivingNation.Core;
+using LivingNation.Core.Sim;
 using LivingNation.Presentation;
 using NUnit.Framework;
 using UnityEditor;
@@ -39,30 +40,72 @@ namespace LivingNation.Tests
         }
 
         [Test]
-        public void ResourceDefinitionsConvertToValidCoreDefinitions()
+        public void ConfigBuildsPlayableStartState()
         {
-            TextAsset asset = Resources.Load<TextAsset>("PrototypeConfig");
-            Assert.That(asset, Is.Not.Null);
-            var config = JsonUtility.FromJson<PrototypeConfig>(asset.text);
-            Assert.That(config.width, Is.GreaterThan(0));
-            Assert.That(config.height, Is.GreaterThan(0));
-            Assert.That(config.buildings, Is.Not.Null.And.Not.Empty);
-            var ids = new HashSet<string>();
-            foreach (BuildingData data in config.buildings)
+            GameSetup setup = GameDataLoader.LoadFromResources();
+            GameSimulation sim = setup.CreateSimulation();
+            Assert.That(sim.Map.Width, Is.EqualTo(32));
+            Assert.That(sim.Map.Height, Is.EqualTo(32));
+            Assert.That(sim.Units.Count, Is.EqualTo(3), "Prototype starts with three workers.");
+            Assert.That(sim.Buildings.Count, Is.EqualTo(1));
+            Assert.That(sim.Buildings[0].Def.Id, Is.EqualTo("town_center"));
+            Assert.That(sim.Buildings[0].Completed, Is.True);
+            bool wood = false, stone = false;
+            foreach (ResourceNode node in sim.Nodes)
             {
-                var footprint = new List<Cell>();
-                foreach (CellData cell in data.footprint) footprint.Add(new Cell(cell.x, cell.y));
-                var definition = new BuildingDefinition(data.id, data.name, footprint);
-                Assert.That(ids.Add(definition.Id), Is.True, "Duplicate resource definition ID.");
-                var world = new PlacementWorld(config.width, config.height);
-                Assert.That(world.Validate(definition, new Cell(0, 0)), Is.EqualTo(PlacementFailure.None));
+                if (node.Def.Id == "wood") wood = true;
+                if (node.Def.Id == "stone") stone = true;
             }
+            Assert.That(wood && stone, Is.True, "Map needs both wood and stone nodes.");
+            Assert.That(sim.PopulationCap, Is.GreaterThanOrEqualTo(sim.PopulationUsed));
+        }
+
+        [Test]
+        public void RealDataLoopGathersBuildsAndExpands()
+        {
+            GameSimulation sim = GameDataLoader.LoadFromResources().CreateSimulation();
+            var ids = new List<int>();
+            foreach (Unit unit in sim.Units) ids.Add(unit.Id);
+            int woodStart = sim.Stock.Amount("wood");
+
+            ResourceNode nearest = null;
+            int best = int.MaxValue;
+            foreach (ResourceNode node in sim.Nodes)
+            {
+                if (node.Def.Id != "wood") continue;
+                int dx = node.Cell.X - 15, dy = node.Cell.Y - 15;
+                if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; nearest = node; }
+            }
+            Assert.That(nearest, Is.Not.Null);
+            Assert.That(sim.Gather(ids, nearest.Id).Success, Is.True, "Gather command rejected.");
+            RunSeconds(sim, 90);
+            Assert.That(sim.Stock.Amount("wood"), Is.GreaterThan(woodStart), "Workers did not deliver wood.");
+
+            int capBefore = sim.PopulationCap;
+            BuildingDef house = sim.Definitions.FindBuilding("house");
+            Cell origin = default(Cell);
+            bool found = false;
+            for (int y = 11; y <= 20 && !found; y++)
+                for (int x = 18; x <= 26 && !found; x++)
+                    if (sim.ValidatePlacement(house, new Cell(x, y)) == CommandError.None) { origin = new Cell(x, y); found = true; }
+            Assert.That(found, Is.True, "No free spot for a house near the town centre.");
+            CommandResult placed = sim.PlaceBuilding("house", origin, ids);
+            Assert.That(placed.Success, Is.True, "House placement failed: " + placed.Error);
+            RunSeconds(sim, 60);
+            Assert.That(sim.FindBuilding(placed.Value).Completed, Is.True, "House was not completed.");
+            Assert.That(sim.PopulationCap, Is.EqualTo(capBefore + house.PopulationCapacity));
         }
 
         [Test]
         public void RuntimeThemeIsImportedAsThemeStyleSheet()
         {
             Assert.That(Resources.Load<ThemeStyleSheet>("PrototypeTheme"), Is.Not.Null);
+        }
+
+        private static void RunSeconds(GameSimulation sim, double seconds)
+        {
+            int ticks = (int)System.Math.Round(seconds / sim.TickSeconds);
+            for (int i = 0; i < ticks; i++) sim.Tick();
         }
     }
 }

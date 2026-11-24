@@ -39,6 +39,8 @@ namespace LivingNation.Editor
             if (bootstraps != 1) throw new InvalidOperationException("Expected exactly one PrototypeBootstrap.");
             if (Resources.Load<TextAsset>("PrototypeConfig") == null)
                 throw new InvalidOperationException("PrototypeConfig missing.");
+            // Parses the data and builds the start state; throws with a clear message if invalid.
+            LivingNation.Presentation.GameDataLoader.LoadFromResources();
             Debug.Log("LIVING_NATION_VALIDATION_PASSED");
         }
         [MenuItem("Living Nation/Open Prototype")]

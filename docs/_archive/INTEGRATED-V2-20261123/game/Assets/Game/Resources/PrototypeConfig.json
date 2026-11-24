@@ -1,0 +1,216 @@
+{
+  "_comment": "1차 프로토타입 데이터. 숫자는 실험용 임시값이며 본편 밸런스가 아니다. map.rows[y]는 y=0부터, 문자 하나가 칸 하나다.",
+  "rules": {
+    "ticksPerSecond": 10,
+    "maxTicksPerFrame": 40,
+    "secondsPerDay": 240.0,
+    "startHour": 6.0,
+    "searchRadius": 12,
+    "maxTrainQueue": 5
+  },
+  "camera": {
+    "panSpeed": 10.0,
+    "initialZoom": 6.0,
+    "minZoom": 2.5,
+    "maxZoom": 11.0
+  },
+  "terrains": [
+    {
+      "id": "grass",
+      "name": "평지",
+      "symbol": ".",
+      "passable": true,
+      "color": "#5E8C4A",
+      "heightPx": 0
+    },
+    {
+      "id": "water",
+      "name": "물",
+      "symbol": "~",
+      "passable": false,
+      "color": "#3C6E9E",
+      "heightPx": 0
+    },
+    {
+      "id": "rock",
+      "name": "바위 지대",
+      "symbol": "#",
+      "passable": false,
+      "color": "#7A6E62",
+      "heightPx": 10
+    }
+  ],
+  "resources": [
+    {
+      "id": "wood",
+      "name": "나무",
+      "symbol": "T",
+      "nodeAmount": 40,
+      "color": "#3E7D3A",
+      "shape": "tree"
+    },
+    {
+      "id": "stone",
+      "name": "돌",
+      "symbol": "S",
+      "nodeAmount": 120,
+      "color": "#A8A8B0",
+      "shape": "rock"
+    }
+  ],
+  "units": [
+    {
+      "id": "worker",
+      "name": "일꾼",
+      "moveSpeed": 2.5,
+      "gatherPerSecond": 1.0,
+      "carryCapacity": 10,
+      "buildPerSecond": 1.0,
+      "populationCost": 1,
+      "trainSeconds": 12.0,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 25
+        }
+      ],
+      "color": "#F2D27A"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "town_center",
+      "name": "마을회관",
+      "description": "기본 거점 · 자원 저장 · 일꾼 생산",
+      "size": 3,
+      "cost": [],
+      "buildSeconds": 60.0,
+      "populationCapacity": 5,
+      "storageCapacity": 200,
+      "dropOff": true,
+      "playerBuildable": false,
+      "trainsUnit": "worker",
+      "hotkey": "",
+      "color": "#C9A26B",
+      "heightPx": 30
+    },
+    {
+      "id": "house",
+      "name": "집",
+      "description": "인구 수용 한도 +5",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 40
+        }
+      ],
+      "buildSeconds": 15.0,
+      "populationCapacity": 5,
+      "storageCapacity": 0,
+      "dropOff": false,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "Z",
+      "color": "#D98C5F",
+      "heightPx": 18
+    },
+    {
+      "id": "storage",
+      "name": "창고",
+      "description": "저장 한도 +200 · 자원 반납 장소",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 50
+        },
+        {
+          "resource": "stone",
+          "amount": 20
+        }
+      ],
+      "buildSeconds": 20.0,
+      "populationCapacity": 0,
+      "storageCapacity": 200,
+      "dropOff": true,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "X",
+      "color": "#8FA3B8",
+      "heightPx": 16
+    }
+  ],
+  "map": {
+    "width": 32,
+    "height": 32,
+    "rows": [
+      "##.............................#",
+      "#.................~.............",
+      "................~~~~~...........",
+      "...............~~~~~~~..........",
+      ".........SS.....~~~~~...........",
+      "..........SS......~.............",
+      ".........................SS.....",
+      ".........................SSS....",
+      "..........................S.....",
+      "................................",
+      "...TTTTT............TT..........",
+      "..TTTTT.T............TT.........",
+      "...................#T...........",
+      "..TTT.TTT..........#............",
+      "..TT.TTTT..........#............",
+      "...................#............",
+      "...TTTTT........................",
+      "..TTTTT.T.......................",
+      "...................#............",
+      "..TTT.TTT..........#............",
+      "..TT.TTTT..........#............",
+      "..........######...#............",
+      "...TTTTT..............TT.TT.T...",
+      "..TTTTT.T.............TT.T..T...",
+      "......................T..TT.....",
+      ".............SS.......TT..T.T...",
+      "..............S........T.TT.T...",
+      "......................TT.TT.T...",
+      "......................TT.T..T...",
+      "......................T..TT.....",
+      "...............................#",
+      "#.............................##"
+    ],
+    "buildings": [
+      {
+        "id": "town_center",
+        "x": 14,
+        "y": 14
+      }
+    ],
+    "units": [
+      {
+        "id": "worker",
+        "x": 13,
+        "y": 17
+      },
+      {
+        "id": "worker",
+        "x": 15,
+        "y": 17
+      },
+      {
+        "id": "worker",
+        "x": 17,
+        "y": 15
+      }
+    ],
+    "startResources": [
+      {
+        "resource": "wood",
+        "amount": 60
+      },
+      {
+        "resource": "stone",
+        "amount": 20
+      }
+    ]
+  }
+}

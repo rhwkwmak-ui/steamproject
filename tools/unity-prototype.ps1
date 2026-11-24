@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([ValidateSet('Open','Build')][string]$Action='Open',[string]$UnityPath)
 $ErrorActionPreference='Stop'
 if($Action -eq 'Build'){

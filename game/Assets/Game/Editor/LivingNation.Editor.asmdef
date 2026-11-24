@@ -1,5 +1,5 @@
 {
   "name": "LivingNation.Editor",
-  "references": ["LivingNation.Presentation"],
+  "references": ["LivingNation.Presentation", "LivingNation.Core"],
   "includePlatforms": ["Editor"]
 }
