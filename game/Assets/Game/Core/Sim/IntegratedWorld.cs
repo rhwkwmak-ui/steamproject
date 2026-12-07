@@ -15,18 +15,23 @@ namespace LivingNation.Core.Sim
         internal double consumptionRemainder;
         internal NationState(LeaderDefinition leader,RaceRule race,GameSimulation city) { Leader=leader;Race=race;City=city; }
     }
+    // Player-facing view of one player↔AI pair. The values live only in DiplomacyState (single owner);
+    // Friendship/Trust are the AI's feelings toward the player.
     public sealed class DiplomaticRelationship
     {
         public readonly string Other;
-        public int Friendship { get; internal set; }
-        public int Trust { get; internal set; }
-        public int Tension { get; internal set; }
-        public bool TradeTreaty { get; internal set; }
-        public long LastTreatyChange { get; internal set; }
-        public long TradeVolume { get; internal set; }
-        public string LastReason { get; internal set; }
-        public bool PendingFoodRequest { get; internal set; }
-        internal DiplomaticRelationship(string other) { Other=other;Friendship=40;Trust=60;LastTreatyChange=-1000000;LastReason="아직 협상하지 않았습니다."; }
+        public readonly int OtherIndex, PlayerIndex;
+        private readonly DiplomacyState state;
+        private NationPair Pair { get { return state.Pair(PlayerIndex,OtherIndex); } }
+        public int Friendship { get { return state.Opinion(OtherIndex,PlayerIndex); } }
+        public int Trust { get { return state.Trust(OtherIndex,PlayerIndex); } }
+        public int Tension { get { return Pair.Tension; } }
+        public bool TradeTreaty { get { return Pair.Has(TreatyFlags.Trade); } }
+        public long LastTreatyChange { get { return Pair.LastChange(TreatyKind.Trade); } }
+        public long TradeVolume { get { return Pair.TradeVolume; } }
+        public string LastReason { get { return Pair.LastReason; } internal set { Pair.LastReason=value; } }
+        public bool PendingFoodRequest { get { return Pair.PendingFoodRequest; } internal set { Pair.PendingFoodRequest=value; } }
+        internal DiplomaticRelationship(string other,int otherIndex,int playerIndex,DiplomacyState state) { Other=other;OtherIndex=otherIndex;PlayerIndex=playerIndex;this.state=state; }
     }
     public sealed class CompanyState
     {
@@ -52,7 +57,7 @@ namespace LivingNation.Core.Sim
         internal CompanyState(CompanyDefinition def) { historyView=history.AsReadOnly();Definition=def;Price=def.initialPrice;Fundamental=Price;Available=def.floatShares;history.Add(Price); }
     }
     [Serializable] public sealed class WorldEvent
-    { public long id,tick;public string kind,nation,cause;public int amount; }
+    { public long id,tick;public string kind,nation,cause;public int amount;public string target; }
     [Serializable] public sealed class InvestmentTrade
     { public long tick;public string company;public bool buy;public int quantity,price,fee;public long realized; }
 
@@ -69,6 +74,8 @@ namespace LivingNation.Core.Sim
         private readonly List<InvestmentTrade> trades = new List<InvestmentTrade>();
         public readonly int PlayerIndex;
         public NationState Player { get { return Nations[PlayerIndex]; } }
+        public DiplomacyState Diplomacy { get; private set; }
+        private readonly Dictionary<string,int> nationIndex = new Dictionary<string,int>();
         public long TickCount { get; private set; }
         public long ExchangeGold { get; private set; }
         public long FeesCollected { get; private set; }
@@ -95,13 +102,16 @@ namespace LivingNation.Core.Sim
                 var city=new GameSimulation(definitions,new MapDef(map.Width,map.Height,map.Rows,buildings,units,starting));city.RacialRules=race;
                 if(leader.id!=definition.leaders[playerIndex].id)
                     foreach(var recipe in definition.recipes)if(recipe.race==race.id){city.SeedBuilding(recipe.building);break;}
-                nations.Add(new NationState(leader,race,city));
-                if(leader.id!=definition.leaders[playerIndex].id)relations.Add(new DiplomaticRelationship(leader.id));
+                nationIndex.Add(leader.id,nations.Count);nations.Add(new NationState(leader,race,city));
             }
             foreach(var c in definition.companies)companies.Add(new CompanyState(c));
-            Nations=nations.AsReadOnly();Relationships=relations.AsReadOnly();Companies=companies.AsReadOnly();News=news.AsReadOnly();Trades=trades.AsReadOnly();
+            Nations=nations.AsReadOnly();
+            Diplomacy=new DiplomacyState(nations.Count,definition.diplomacy,definition.seed);DiplomacyEngine.ComputePower(this);
+            for(int i=0;i<nations.Count;i++)if(i!=playerIndex)relations.Add(new DiplomaticRelationship(nations[i].Leader.id,i,playerIndex,Diplomacy));
+            Relationships=relations.AsReadOnly();Companies=companies.AsReadOnly();News=news.AsReadOnly();Trades=trades.AsReadOnly();
         }
-        public NationState Nation(string id){foreach(var n in Nations)if(n.Leader.id==id)return n;return null;}
+        public NationState Nation(string id){int i;return id!=null&&nationIndex.TryGetValue(id,out i)?Nations[i]:null;}
+        public int IndexOf(string id){int i;return id!=null&&nationIndex.TryGetValue(id,out i)?i:-1;}
         public DiplomaticRelationship Relation(string id){foreach(var r in Relationships)if(r.Other==id)return r;return null;}
         public CompanyState Company(string id){foreach(var c in Companies)if(c.Definition.id==id)return c;return null;}
         public void Tick()
@@ -109,11 +119,15 @@ namespace LivingNation.Core.Sim
             foreach(var n in Nations){n.City.Tick();ProductionSystem.Update(this,n);}
             TickCount++;
             if(AiEnabled && TickCount%Definition.aiIntervalTicks==0)LeaderDecisionSystem.Update(this);
-            if(TickCount%Definition.marketIntervalTicks==0)StockMarketSystem.Update(this);
+            // Diplomacy runs before the market so company risk sees this interval's wars and sanctions.
+            if(TickCount%Definition.diplomacy.intervalTicks==0){DiplomacySystem.Update(this);if(AiEnabled)DiplomacyAI.Update(this);}
+            if(TickCount%Definition.marketIntervalTicks==0){StockMarketSystem.Update(this);DistributeCharterIncome();}
+            TickDirector();
         }
-        internal void Event(string kind,string nation,string cause,int amount)
+        internal void Event(string kind,string nation,string cause,int amount){Event(kind,nation,cause,amount,null);}
+        internal void Event(string kind,string nation,string cause,int amount,string target)
         {
-            news.Add(new WorldEvent{id=nextEvent++,tick=TickCount,kind=kind,nation=nation,cause=cause,amount=amount});
+            news.Add(new WorldEvent{id=nextEvent++,tick=TickCount,kind=kind,nation=nation,cause=cause,amount=amount,target=target});
             if(news.Count>64)news.RemoveAt(0);
         }
         internal int Noise(){random^=random<<13;random^=random>>17;random^=random<<5;return (int)(random%3)-1;}
@@ -128,7 +142,7 @@ namespace LivingNation.Core.Sim
             if(delta==1)
             {
                 if(assigned>=recipe.maximumWorkers)return "최대 일꾼 수입니다.";
-                foreach(var unit in city.Units)if(unit.State==UnitState.Idle && unit.CarryAmount==0 && unit.ProductionBuildingId==0)
+                foreach(var unit in city.Units)if(unit.Def.CanGather && unit.State==UnitState.Idle && unit.CarryAmount==0 && unit.ProductionBuildingId==0)
                 {unit.ClearTask();unit.ProductionBuildingId=buildingId;unit.State=UnitState.ProductionAssigned;return "일꾼 배정 완료";}
                 return "대기 중인 여분 일꾼이 없습니다. 기존 작업을 먼저 중지하세요.";
             }
@@ -143,38 +157,41 @@ namespace LivingNation.Core.Sim
             if(forest)multiplier+=n.Race.forestBonus;if(lake)multiplier+=n.Race.lakeBonus;
             var types=new HashSet<string>();foreach(var other in n.City.Buildings)if(other.Completed&&Definition.Recipe(other.Def.Id)!=null)types.Add(other.Def.Id);
             if(types.Count>1)multiplier+=n.Race.diversityBonus;
-            return Math.Min(n.Race.maxBonus,multiplier);
+            return Math.Min(n.Race.maxBonus,multiplier)*DirectorBuildingYieldMultiplier(n,b);
         }
         public bool CanBuild(string id){var r=Definition.Recipe(id);if(r!=null)return r.race==Player.Race.id;foreach(var race in Definition.races)if(race.castle==id)return false;return true;}
+        // Existing trade-treaty command, now one case of the shared treaty rules (DiplomacyEngine).
         public bool NegotiateTreaty(string other,bool enable,out string reason)
         {
-            var n=Nation(other);var r=Relation(other);
-            if(n==null||r==null){reason="협상 상대가 없습니다.";return false;}
+            int o=IndexOf(other);var r=Relation(other);
+            if(o<0||r==null){reason="협상 상대가 없습니다.";return false;}
             if(r.TradeTreaty==enable){reason="이미 같은 상태입니다.";return false;}
             if(TickCount-r.LastTreatyChange<Definition.treatyCooldownTicks){reason="협정 변경 대기 중입니다.";return false;}
-            if(enable && (r.Trust<35||r.Tension>65)){reason="신뢰 부족 또는 군사 긴장 때문에 거절합니다.";r.LastReason=reason;return false;}
-            r.TradeTreaty=enable;r.LastTreatyChange=TickCount;
-            if(!enable){r.Trust=Math.Max(0,r.Trust-12);r.Tension=Math.Min(100,r.Tension+8);}
-            reason=enable?"상호 교역 기회를 인정해 협정을 수락했습니다. 실제 거래가 기업 실적을 만듭니다.":"협정이 종료되어 신뢰가 감소했습니다.";
-            r.LastReason=reason;Event(enable?"TreatyCreated":"TreatyCancelled",other,reason,0);return true;
+            if(enable)
+            {
+                if(!DiplomacyEngine.Evaluate(this,o,PlayerIndex,TreatyKind.Trade,out reason)){r.LastReason=reason;return false;}
+                DiplomacyEngine.Sign(this,PlayerIndex,o,TreatyKind.Trade,false);
+            }
+            else{int penalty=DiplomacyEngine.Break(this,PlayerIndex,o,TreatyKind.Trade,true,null);reason="협정이 종료되어 신뢰가 감소했습니다."+(penalty>0?" (대외신인도 -"+penalty+")":"");r.LastReason=reason;Event("TreatyCancelled",other,reason,0,Player.Leader.id);return true;}
+            r.LastReason=reason;Event("TreatyCreated",other,reason,0,Player.Leader.id);return true;
         }
         public bool Trade(string other,string give,int giveAmount,string receive,int receiveAmount,out string reason)
         {
-            var target=Nation(other);var rel=Relation(other);var a=Player.City.Stock;var b=target==null?null:target.City.Stock;
-            if(target==null||rel==null||give==receive||giveAmount<=0||receiveAmount<=0||giveAmount>10000||receiveAmount>10000||Player.City.Definitions.FindResource(give)==null||Player.City.Definitions.FindResource(receive)==null){reason="잘못된 거래입니다.";return false;}
-            double offered=Value(target,give)*giveAmount,requested=Value(target,receive)*receiveAmount;
-            double threshold=target.Leader.personality=="merchant"?1.05:target.Leader.personality=="peaceful"?0.90:1.0;
-            threshold+=rel.Tension/250.0;threshold-=rel.TradeTreaty?0.08:0;
-            if(rel.Trust<20||offered<requested*threshold){reason="거절: 국가의 부족 자원·경제적 가치·성격을 고려하면 조건이 불리합니다.";rel.LastReason=reason;return false;}
-            if(a.Amount(give)<giveAmount||b.Amount(receive)<receiveAmount||b.Capacity(give)-b.Amount(give)<giveAmount||a.Capacity(receive)-a.Amount(receive)<receiveAmount){reason="재고 또는 수신 저장 공간이 부족합니다.";return false;}
-            string missing;a.TrySpend(new[]{new ResourceAmount(give,giveAmount)},out missing);b.TrySpend(new[]{new ResourceAmount(receive,receiveAmount)},out missing);b.Deposit(give,giveAmount);a.Deposit(receive,receiveAmount);
-            rel.TradeVolume+=giveAmount+receiveAmount;rel.Friendship=Math.Min(100,rel.Friendship+1);rel.PendingFoodRequest=false;
-            reason="수락: 필요한 자원과 거래 가치가 국가의 이익에 부합합니다.";rel.LastReason=reason;Event("TradeExecuted",other,give+" → "+receive,giveAmount+receiveAmount);return true;
+            int o=IndexOf(other);
+            if(o<0||o==PlayerIndex||give==receive||giveAmount<=0||receiveAmount<=0||giveAmount>10000||receiveAmount>10000||Player.City.Definitions.FindResource(give)==null||Player.City.Definitions.FindResource(receive)==null){reason="잘못된 거래입니다.";return false;}
+            if(!DiplomacyEngine.Exchange(this,PlayerIndex,o,give,giveAmount,receive,receiveAmount,out reason))return false;
+            if(!HasCouncil)Event("TradeExecuted",other,give+" → "+receive,giveAmount+receiveAmount,Player.Leader.id);
+            return true;
         }
-        private double Value(NationState n,string resource)
-        {double basis=resource=="gold"?1:resource=="iron"?3:resource=="food"?0.6:0.8;return basis*(resource=="food"&&n.City.Stock.Amount("food")<40?2:1);}
+        // Food below DiplomacyRules.foodShortage counts as a shortage (doubles its value, triggers AI requests).
+        internal double Value(NationState n,string resource)
+        {double basis=resource=="gold"?1:resource=="iron"?3:resource=="food"?0.6:0.8;return basis*(resource=="food"&&n.City.Stock.Amount("food")<Definition.diplomacy.foodShortage?2:1);}
         public string Greet(string other)
-        {var r=Relation(other);if(r==null)return "상대가 없습니다.";return r.LastReason+" · "+(r.PendingFoodRequest?"식량이 부족합니다. 식량 20과 철 5를 교환하고 싶습니다.":"현재 자국의 자원과 장기 이익을 고려해 협상하겠습니다.");}
+        {
+            var r=Relation(other);if(r==null)return "상대가 없습니다.";
+            string context=DiplomacyText.Mood(this,r.OtherIndex);
+            return r.LastReason+" · "+(context??(r.PendingFoodRequest?"식량이 부족합니다. 식량 20과 철 5를 교환하고 싶습니다.":"현재 자국의 자원과 장기 이익을 고려해 협상하겠습니다."));
+        }
         public bool Invest(string companyId,bool buy,int quantity,out string reason)
         {
             var c=Company(companyId);if(c==null||quantity<=0||quantity>Definition.maxOrder){reason="잘못된 주문 수량입니다.";return false;}
@@ -199,6 +216,7 @@ namespace LivingNation.Core.Sim
             reason=(buy?"매수":"매도")+" 완료 · 수수료 "+fee;Event("ShareTrade",c.Definition.nation,reason,quantity);return true;
         }
         internal void AddNews(string kind,string nation,string cause,int amount){Event(kind,nation,cause,amount);}
+        internal void AddNews(string kind,string nation,string cause,int amount,string target){Event(kind,nation,cause,amount,target);}
     }
     internal static class ProductionSystem
     {
@@ -213,9 +231,12 @@ namespace LivingNation.Core.Sim
                 if(workers<recipe.minimumWorkers||workers==0)continue;
                 b.ProductionProgress+=city.TickSeconds;
                 if(b.ProductionProgress+1e-9<recipe.seconds)continue;
-                b.ProductionProgress-=recipe.seconds;
+                // The 1e-9 tolerance above can fire at 7.9999999999 → clamp so progress never turns slightly negative
+                // (a negative value made saves fail validation as "Invalid saved building").
+                b.ProductionProgress=Math.Max(0,b.ProductionProgress-recipe.seconds);
                 double labor=Math.Min(1.5,1+(workers-recipe.minimumWorkers)*0.15);
                 int output=(int)Math.Floor(recipe.output*Math.Min(n.Race.maxBonus,labor*world.ProductionMultiplier(n,b)));
+                output+=world.AgricultureLevel(world.IndexOf(n.Leader.id));
                 int added=city.Stock.Deposit("food",output);n.FoodProduced+=added;b.FoodProduced+=added;
             }
             n.consumptionRemainder+=city.Units.Count*world.Definition.foodPerCitizenSecond*city.TickSeconds;
@@ -230,9 +251,12 @@ namespace LivingNation.Core.Sim
             foreach(var relation in world.Relationships)
             {
                 var n=world.Nation(relation.Other);
-                if(n.City.Stock.Amount("food")>=40&&relation.PendingFoodRequest)
+                int shortage=world.Definition.diplomacy.foodShortage;
+                if(n.City.Stock.Amount("food")>=shortage&&relation.PendingFoodRequest)
                 {relation.PendingFoodRequest=false;relation.LastReason="식량 사정이 나아져 이전 긴급 교환 요청을 철회했습니다.";world.AddNews("AidWithdrawn",n.Leader.id,relation.LastReason,0);}
-                if(n.City.Stock.Amount("food")<40&&!relation.PendingFoodRequest)
+                // 전쟁·금수 중인 상대에게는 식량을 요청하지 않는다.
+                string blocked;bool canAsk=!DiplomacyEngine.TradeBlocked(world,relation.OtherIndex,relation.PlayerIndex,out blocked);
+                if(canAsk&&n.City.Stock.Amount("food")<shortage&&!relation.PendingFoodRequest)
                 {relation.PendingFoodRequest=true;relation.LastReason="식량 부족으로 철을 제공하는 교환을 요청했습니다.";world.AddNews("AidRequested",n.Leader.id,relation.LastReason,20);}
                 // AI citizens use the same workforce assignment/state as the player's citizens.
                 foreach(var b in n.City.Buildings)
@@ -250,11 +274,13 @@ namespace LivingNation.Core.Sim
         {
             foreach(var c in world.Companies)
             {
-                var nation=world.Nation(c.Definition.nation);var relation=world.Relation(nation.Leader.id);
-                int production=nation.FoodProduced-c.productionAtLastUpdate;long volume=relation==null?0:relation.TradeVolume;
+                var nation=world.Nation(c.Definition.nation);var relation=world.Relation(nation.Leader.id);int index=world.IndexOf(nation.Leader.id);
+                // Trade volume counts every partner (player and AI-to-AI), so sanctions and wars that block trade show up here.
+                int production=nation.FoodProduced-c.productionAtLastUpdate;long volume=world.Diplomacy.TradeVolume(index);
                 long trade=volume-c.tradeAtLastUpdate;c.productionAtLastUpdate=nation.FoodProduced;c.tradeAtLastUpdate=volume;
                 c.PoliticalRisk=relation==null?0:(relation.Tension+(100-relation.Trust)*0.5)/100.0;
                 if(relation!=null && relation.TradeTreaty)c.PoliticalRisk*=world.Definition.treatyRiskMultiplier;
+                c.PoliticalRisk+=world.Diplomacy.NationRisk(index,world.Definition.diplomacy);
                 c.Sales=production+trade;c.Costs=(long)Math.Ceiling(production*0.35);
                 double target=c.Definition.initialPrice+production*c.Definition.productionSensitivity+trade*c.Definition.tradeSensitivity-c.PoliticalRisk*c.Definition.riskSensitivity;
                 c.Fundamental=Math.Max(1,Math.Min(100000,target));

@@ -133,6 +133,7 @@ namespace LivingNation.Core.Sim
 
         public void Tick()
         {
+            DispatchCrews();
             double dt = TickSeconds;
             for (int i = 0; i < units.Count; i++) behavior.Update(units[i], dt);
             for (int i = 0; i < buildings.Count; i++) UpdateTraining(buildings[i], dt);
@@ -381,6 +382,153 @@ namespace LivingNation.Core.Sim
             return CommandResult.Ok(building.QueuedUnits);
         }
 
+        private readonly List<Cell> crewRing = new List<Cell>();
+
+        // Nearest idle, empty-handed builder (straight line, ties by list order) standing in the
+        // same connected region as a side of the footprint. Busy units are never drafted: any
+        // order, cargo or a production post (IntegratedWorld.AssignWorkers' spare-worker rule).
+        private Unit AvailableCrew(Cell origin, int size)
+        {
+            Map.CollectRing(origin, size, crewRing);
+            Unit best = null;
+            long distance = long.MaxValue;
+            foreach (Unit unit in units)
+            {
+                if (unit.State != UnitState.Idle || !unit.Def.CanBuild || unit.CarryAmount != 0 || unit.ProductionBuildingId != 0) continue;
+                int region = Map.RegionOf(unit.Cell);
+                if (region == 0) continue;
+                foreach (Cell cell in crewRing)
+                {
+                    if (Map.RegionOf(cell) != region) continue;
+                    long dx = unit.Cell.X - cell.X, dy = unit.Cell.Y - cell.Y;
+                    long candidate = dx * dx + dy * dy;
+                    if (candidate < distance || (candidate == distance && best != null && unit.Id < best.Id))
+                    { distance = candidate; best = unit; }
+                }
+            }
+            return best;
+        }
+
+        public bool HasCrew(int site)
+        {
+            foreach (Unit unit in units)
+                if (unit.ConstructionId == site && (unit.State == UnitState.Building || unit.State == UnitState.MovingToBuild)) return true;
+            return false;
+        }
+
+        // Display query for an unfinished site: racial self-construction, waiting for a builder,
+        // a builder on the way, or being built. Same crew definition as HasCrew/DispatchCrews.
+        public ConstructionStatus SiteStatus(int buildingId)
+        {
+            Building site = FindBuilding(buildingId);
+            if (site == null || site.Completed) return ConstructionStatus.None;
+            if (RacialRules != null && RacialRules.selfConstruction) return ConstructionStatus.SelfBuilding;
+            bool moving = false;
+            foreach (Unit unit in units)
+            {
+                if (unit.ConstructionId != site.Id) continue;
+                if (unit.State == UnitState.Building) return ConstructionStatus.Constructing;
+                if (unit.State == UnitState.MovingToBuild) moving = true;
+            }
+            return moving ? ConstructionStatus.CrewMoving : ConstructionStatus.Waiting;
+        }
+
+        // Saves from before automatic construction stored unfinished player sites without the auto
+        // flag (the old UI could leave a site with no builder). Such a site with nobody on it would
+        // wait forever under the indirect-command UI, so on world restore it joins the automatic
+        // queue. Sites with a crew keep their manual assignment; self-building races are untouched.
+        internal void AdoptUnstaffedSites()
+        {
+            if (RacialRules != null && RacialRules.selfConstruction) return;
+            foreach (Building site in buildings)
+                if (!site.Completed && !site.AutoCrew && !HasCrew(site.Id)) site.AutoCrew = true;
+        }
+
+        // Auto sites, in registration (list) order, each get at most one reachable idle builder.
+        // A site no idle builder can reach is skipped without holding up later sites. Racial
+        // self-construction never uses workers.
+        private void DispatchCrews()
+        {
+            if (RacialRules != null && RacialRules.selfConstruction) return;
+            foreach (Building site in buildings)
+            {
+                if (site.Completed || !site.AutoCrew || HasCrew(site.Id)) continue;
+                Unit worker = AvailableCrew(site.Origin, site.Def.Size);
+                if (worker != null) behavior.GoToConstruction(worker, site);
+            }
+        }
+
+        // True when some builder could ever walk to a side of the footprint: a builder unit (busy or
+        // not) in the same region as a ring cell, or a completed building that trains builders whose
+        // own ring shares that region (new workers appear there). Regions are 4-connected passable
+        // areas, the same test AvailableCrew and the pathfinder rely on.
+        public bool CrewCanReach(Cell origin, int size)
+        {
+            // Out-of-map origins (extreme ints) would overflow the ring arithmetic; nothing there is reachable.
+            if (size < 1 || !Map.InBounds(origin)) return false;
+            Map.CollectRing(origin, size, crewRing);
+            for (int i = 0; i < units.Count; i++)
+                if (units[i].Def.CanBuild && SharesRegion(Map.RegionOf(units[i].Cell))) return true;
+            for (int b = 0; b < buildings.Count; b++)
+            {
+                Building trainer = buildings[b];
+                UnitDef trained = trainer.Completed ? Definitions.FindUnit(trainer.Def.TrainsUnitId) : null;
+                if (trained == null || !trained.CanBuild) continue;
+                Map.CollectRing(trainer.Origin, trainer.Def.Size, ScratchCells);
+                for (int i = 0; i < ScratchCells.Count; i++)
+                    if (SharesRegion(Map.RegionOf(ScratchCells[i]))) return true;
+            }
+            return false;
+        }
+
+        private bool SharesRegion(int region)
+        {
+            if (region == 0) return false;
+            for (int i = 0; i < crewRing.Count; i++)
+                if (Map.RegionOf(crewRing[i]) == region) return true;
+            return false;
+        }
+
+        // Every check PlaceBuildingAuto makes before spending: footprint, racial building list, a
+        // spare idle worker for consuming races, and (prototype rule R02) that a builder can reach
+        // the site at all, so an unreachable site is refused instead of taking the cost and waiting
+        // forever. The placement preview uses the same query.
+        public CommandError ValidateAutoPlacement(BuildingDef def, Cell origin)
+        {
+            if (def == null) return CommandError.UnknownDefinition;
+            if (!def.PlayerBuildable) return CommandError.NotBuildable;
+            CommandError error = ValidatePlacement(def, origin);
+            if (error != CommandError.None) return error;
+            if (RacialRules == null) return CrewCanReach(origin, def.Size) ? CommandError.None : CommandError.Unreachable;
+            if (RacialRules.buildable != null && Array.IndexOf(RacialRules.buildable, def.Id) < 0) return CommandError.NotBuildable;
+            if (RacialRules.consumeBuilder) return AvailableCrew(origin, def.Size) != null ? CommandError.None : CommandError.NoUnits;
+            if (RacialRules.selfConstruction) return CommandError.None;
+            return CrewCanReach(origin, def.Size) ? CommandError.None : CommandError.Unreachable;
+        }
+
+        // Places a site from building type and position only (no unit selection) and returns its
+        // building id like PlaceBuilding. Consuming races spend the nearest reachable idle worker;
+        // self-building races need no worker; other sites wait in DispatchCrews' queue.
+        public CommandResult PlaceBuildingAuto(string id, Cell origin)
+        {
+            BuildingDef def = Definitions.FindBuilding(id);
+            CommandError refused = ValidateAutoPlacement(def, origin);
+            if (refused != CommandError.None) return CommandResult.Fail(refused, id);
+            IList<int> crew = null;
+            if (def != null && RacialRules != null && RacialRules.consumeBuilder)
+            {
+                Unit unit = AvailableCrew(origin, def.Size);
+                if (unit != null) crew = new int[] { unit.Id };
+            }
+            CommandResult result = PlaceBuilding(id, origin, crew);
+            if (result.Success && (RacialRules == null || !RacialRules.selfConstruction))
+            {
+                FindBuilding(result.Value).AutoCrew = true;
+                DispatchCrews();
+            }
+            return result;
+        }
+
         public CommandResult PlaceBuilding(string buildingId, Cell origin, IList<int> builderIds)
         {
             BuildingDef def = Definitions.FindBuilding(buildingId);
@@ -405,6 +553,9 @@ namespace LivingNation.Core.Sim
             Building site = FindBuilding(buildingId);
             if (site == null) return CommandResult.Fail(CommandError.BuildingMissing, null);
             if (site.Completed) return CommandResult.Fail(CommandError.AlreadyComplete, site.Def.Id);
+            // Racial self-construction (elf magic, consumed builders) never takes worker labour;
+            // workers would otherwise add progress on top of ProductionSystem's magic progress.
+            if (RacialRules != null && RacialRules.selfConstruction) return CommandResult.Fail(CommandError.SelfConstruction, site.Def.Id);
             List<Unit> selected = Resolve(unitIds, false, true);
             if (selected.Count == 0) return CommandResult.Fail(CommandError.NoUnits, null);
             int accepted = 0;
@@ -430,7 +581,7 @@ namespace LivingNation.Core.Sim
             if (building == null) return CommandResult.Fail(CommandError.BuildingMissing, null);
             if (!building.Completed) return CommandResult.Fail(CommandError.BuildingNotReady, building.Def.Id);
             UnitDef unitDef = Definitions.FindUnit(building.Def.TrainsUnitId);
-            if (unitDef == null) return CommandResult.Fail(CommandError.CannotTrain, building.Def.Id);
+            if (unitDef == null || unitDef.IsLeaderHero) return CommandResult.Fail(CommandError.CannotTrain, building.Def.Id);
             if (building.QueuedUnits >= Definitions.Rules.MaxTrainQueue) return CommandResult.Fail(CommandError.QueueFull, unitDef.Id);
             if (PopulationUsed + unitDef.PopulationCost > PopulationCap) return CommandResult.Fail(CommandError.PopulationFull, unitDef.Id);
             string missing;
@@ -443,6 +594,7 @@ namespace LivingNation.Core.Sim
         {
             Unit unit = FindUnit(unitId);
             if (unit == null) return CommandResult.Fail(CommandError.NoUnits, null);
+            if (unit.Def.IsLeaderHero) return CommandResult.Fail(CommandError.ProtectedUnit, unit.Def.Id);
             units.Remove(unit);
             unitById.Remove(unit.Id);
             Emit(new GameEvent(GameEventKind.UnitRemoved, unit.Id, unit.Def.Id, 0));
@@ -526,6 +678,7 @@ namespace LivingNation.Core.Sim
 
         private Unit SpawnUnit(UnitDef def, Cell cell)
         {
+            if (def.IsLeaderHero && LeaderHero != null) throw new InvalidOperationException("Only one leader hero is allowed per city.");
             var unit = new Unit(nextId++, def, cell);
             units.Add(unit);
             unitById.Add(unit.Id, unit);

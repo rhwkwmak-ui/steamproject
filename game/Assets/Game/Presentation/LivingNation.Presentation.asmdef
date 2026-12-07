@@ -1,5 +1,9 @@
 {
   "name": "LivingNation.Presentation",
   "rootNamespace": "LivingNation.Presentation",
-  "references": ["LivingNation.Core"]
+  "references": [
+    "LivingNation.Core",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ]
 }

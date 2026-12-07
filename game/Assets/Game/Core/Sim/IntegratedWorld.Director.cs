@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using LivingNation.Core;
+using LivingNation.ZeldaDirector;
+
+namespace LivingNation.Core.Sim
+{
+    public sealed class StockpileLedgerAdapter : IResourceLedger
+    {
+        private readonly Stockpile stockpile;
+
+        public StockpileLedgerAdapter(Stockpile stockpile)
+        {
+            if (stockpile == null) throw new ArgumentNullException("stockpile");
+            this.stockpile = stockpile;
+        }
+
+        public int Amount(string resourceId)
+        {
+            return stockpile.Amount(resourceId);
+        }
+
+        public int Capacity(string resourceId)
+        {
+            return stockpile.Capacity(resourceId);
+        }
+
+        public bool CanAfford(IList<LedgerCost> costs, out string missingResourceId)
+        {
+            missingResourceId = null;
+            if (costs == null || costs.Count == 0) return true;
+            var converted = new ResourceAmount[costs.Count];
+            for (int i = 0; i < costs.Count; i++)
+                converted[i] = new ResourceAmount(costs[i].ResourceId, costs[i].Amount);
+            return stockpile.CanAfford(converted, out missingResourceId);
+        }
+
+        public bool TrySpend(IList<LedgerCost> costs, out string missingResourceId)
+        {
+            missingResourceId = null;
+            if (costs == null || costs.Count == 0) return true;
+            var converted = new ResourceAmount[costs.Count];
+            for (int i = 0; i < costs.Count; i++)
+                converted[i] = new ResourceAmount(costs[i].ResourceId, costs[i].Amount);
+            return stockpile.TrySpend(converted, out missingResourceId);
+        }
+
+        public int Deposit(string resourceId, int amount)
+        {
+            return stockpile.Deposit(resourceId, amount);
+        }
+    }
+
+    public sealed partial class IntegratedWorld
+    {
+        private DirectorWorldCoordinator director;
+        private DirectorRules directorRules;
+        private StockpileLedgerAdapter playerDirectorLedger;
+
+        public bool HasDirector { get { return director != null; } }
+        public DirectorWorldCoordinator Director { get { return director; } }
+        public IResourceLedger PlayerDirectorLedger { get { return playerDirectorLedger; } }
+
+        public void StartDirector(int seed)
+        {
+            if (HasDirector) throw new InvalidOperationException("Director systems already initialized.");
+            directorRules = DirectorRules.CreateDefaultExperimental();
+            GameSimulation city = Player.City;
+            playerDirectorLedger = new StockpileLedgerAdapter(city.Stock);
+
+            GridCoord castle = FindCastleGridCoord(city, Player.Race.castle);
+            director = new DirectorWorldCoordinator(
+                directorRules,
+                city.Map.Width,
+                city.Map.Height,
+                castle,
+                PlayerIndex,
+                (uint)(seed == 0 ? 20261207 : Math.Abs(seed)));
+
+            SyncDirectorTopology();
+            SeedInitialDirectorWorld(city, castle);
+        }
+
+        internal DirectorWorldSnapshot CaptureDirector()
+        {
+            return HasDirector ? director.Capture() : null;
+        }
+
+        internal void RestoreDirector(DirectorWorldSnapshot snapshot)
+        {
+            if (snapshot == null) return;
+            directorRules = DirectorRules.CreateDefaultExperimental();
+            playerDirectorLedger = new StockpileLedgerAdapter(Player.City.Stock);
+            director = DirectorWorldCoordinator.Restore(directorRules, snapshot);
+        }
+
+        private static GridCoord FindCastleGridCoord(GameSimulation city, string castleId)
+        {
+            for (int i = 0; i < city.Buildings.Count; i++)
+            {
+                Building b = city.Buildings[i];
+                if (b.Def.Id == castleId || b.Def.Id == "town_center")
+                    return new GridCoord(b.Origin.X + b.Def.Size / 2, b.Origin.Y + b.Def.Size / 2);
+            }
+            return new GridCoord(city.Map.Width / 2, city.Map.Height / 2);
+        }
+
+        private void SeedInitialDirectorWorld(GameSimulation city, GridCoord castle)
+        {
+            int castleRegion = FindNearPassableRegion(city, castle);
+
+            // Spawn 2 royal guards flanking the castle courtyard (left/right in 2:1 iso view, distinct from workers).
+            CombatUnitDef guardDef = directorRules.FindCombatUnitForRace(Player.Race.id);
+            GridCoord guardSpot1 = FindReachableCellNear(city, new GridCoord(castle.X - 4, castle.Y - 1), castleRegion, castle, 2);
+            GridCoord guardSpot2 = FindReachableCellNear(city, new GridCoord(castle.X - 1, castle.Y - 4), castleRegion, castle, 2);
+            CombatUnit g1 = director.Tactical.SpawnCombatUnit(PlayerIndex, guardDef.Id, guardSpot1, guardSpot1);
+            CombatUnit g2 = director.Tactical.SpawnCombatUnit(PlayerIndex, guardDef.Id, guardSpot2, guardSpot2);
+            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g1.Id }, guardSpot1, 4, null, 0);
+            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g2.Id }, guardSpot2, 4, null, 0);
+
+            // Place 3 Zelda-style field curiosity landmarks on reachable outer sectors of the map.
+            GridCoord ruinCell = FindReachableCellNear(city, new GridCoord(5, Math.Max(4, city.Map.Height - 7)), castleRegion, castle, 6);
+            GridCoord shrineCell = FindReachableCellNear(city, new GridCoord(Math.Max(4, city.Map.Width - 7), 6), castleRegion, castle, 6);
+            GridCoord dragonCell = FindReachableCellNear(city, new GridCoord(Math.Max(5, city.Map.Width - 6), Math.Max(5, city.Map.Height - 6)), castleRegion, castle, 8);
+
+            director.Hero.AddLandmark("ruin_ancient_forge", ruinCell);
+            director.Hero.AddLandmark("shrine_wind_crest", shrineCell);
+            director.Hero.AddLandmark("boss_ember_dragon", dragonCell);
+
+            // Place 2 strategic frontier capture zones guarded by hostile raiders (distance >= 8 from castle).
+            GridCoord westZone = FindReachableCellNear(city, new GridCoord(6, 7), castleRegion, castle, 7);
+            GridCoord eastZone = FindReachableCellNear(city, new GridCoord(Math.Max(6, city.Map.Width - 7), Math.Max(6, city.Map.Height / 2 + 4)), castleRegion, castle, 7);
+
+            director.Tactical.AddCaptureZone("서북 광맥 요충지", westZone, 2, -1);
+            director.Tactical.AddCaptureZone("동부 변경 봉화대", eastZone, 2, -1);
+
+            int hostileFaction = (PlayerIndex + 1) % Nations.Count;
+            CombatUnit r1 = director.Tactical.SpawnCombatUnit(hostileFaction, "raider_hostile", westZone, westZone);
+            r1.Policy = RetreatPolicy.HoldToLast;
+            director.Tactical.IssueDefendPost(hostileFaction, new int[] { r1.Id }, westZone, 2, null, 0);
+
+            CombatUnit r2 = director.Tactical.SpawnCombatUnit(hostileFaction, "raider_hostile", eastZone, eastZone);
+            r2.Policy = RetreatPolicy.HoldToLast;
+            director.Tactical.IssueDefendPost(hostileFaction, new int[] { r2.Id }, eastZone, 2, null, 0);
+        }
+
+        private static int FindNearPassableRegion(GameSimulation city, GridCoord anchor)
+        {
+            for (int r = 0; r <= 6; r++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        Cell c = new Cell(anchor.X + dx, anchor.Y + dy);
+                        if (city.Map.IsPassable(c))
+                        {
+                            int reg = city.Map.RegionOf(c);
+                            if (reg != 0) return reg;
+                        }
+                    }
+                }
+            }
+            return 0;
+        }
+
+        public GridCoord FindSpawnNearCastle()
+        {
+            GameSimulation city = Player.City;
+            GridCoord castle = director != null ? director.Hero.CastleCell : FindCastleGridCoord(city, Player.Race.castle);
+            int region = FindNearPassableRegion(city, castle);
+            return FindReachableCellNear(city, new GridCoord(castle.X, castle.Y + 2), region, castle, 1);
+        }
+
+        private static GridCoord ClampToMap(GameSimulation city, GridCoord c)
+        {
+            int x = Math.Max(0, Math.Min(city.Map.Width - 1, c.X));
+            int y = Math.Max(0, Math.Min(city.Map.Height - 1, c.Y));
+            return new GridCoord(x, y);
+        }
+
+        private static GridCoord FindReachableCellNear(GameSimulation city, GridCoord preferred, int requiredRegion, GridCoord avoidCenter, int minDistFromAvoid)
+        {
+            preferred = ClampToMap(city, preferred);
+            int adaptiveMinDist = Math.Min(minDistFromAvoid, Math.Max(1, Math.Min(city.Map.Width, city.Map.Height) / 4));
+            int minSq = adaptiveMinDist * adaptiveMinDist;
+            GridCoord firstPassableFallback = preferred;
+            bool hasFallback = false;
+
+            for (int radius = 0; radius < Math.Max(city.Map.Width, city.Map.Height); radius++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (Math.Abs(dx) != radius && Math.Abs(dy) != radius) continue;
+                        Cell candidate = new Cell(preferred.X + dx, preferred.Y + dy);
+                        if (!city.Map.IsPassable(candidate)) continue;
+                        if (requiredRegion != 0 && city.Map.RegionOf(candidate) != requiredRegion) continue;
+                        GridCoord gc = new GridCoord(candidate.X, candidate.Y);
+                        if (!hasFallback) { firstPassableFallback = gc; hasFallback = true; }
+                        if (gc.DistanceSquared(avoidCenter) < minSq) continue;
+                        return gc;
+                    }
+                }
+            }
+            return hasFallback ? firstPassableFallback : ClampToMap(city, avoidCenter);
+        }
+
+        public void SyncDirectorTopology()
+        {
+            if (!HasDirector) return;
+            GameSimulation city = Player.City;
+            string castleId = Player.Race.castle;
+
+            for (int i = 0; i < city.Nodes.Count; i++)
+            {
+                ResourceNode node = city.Nodes[i];
+                if (node.Def.Id == "wood" && node.Remaining > 0)
+                    director.Chemistry.SetFlammable(new GridCoord(node.Cell.X, node.Cell.Y), true);
+            }
+
+            for (int i = 0; i < city.Buildings.Count; i++)
+            {
+                Building b = city.Buildings[i];
+                if (!b.Completed) continue;
+                bool isCastle = b.Def.Id == castleId || b.Def.Id == "town_center";
+                director.Civic.RegisterOrGetStructure(b.Id, b.Def.DisplayName, isCastle, isCastle ? 500 : 120, isCastle ? 0 : 1);
+                for (int y = 0; y < b.Def.Size; y++)
+                    for (int x = 0; x < b.Def.Size; x++)
+                        director.Chemistry.SetFlammable(new GridCoord(b.Origin.X + x, b.Origin.Y + y), !isCastle);
+            }
+
+            Unit hero = city.LeaderHero;
+            if (hero != null)
+            {
+                if (director.Hero.IsRecovering)
+                {
+                    // Keep recovering hero safely at the castle entrance.
+                    GridCoord spawn = FindSpawnNearCastle();
+                    director.Hero.SetPosition(spawn.X + 0.5, spawn.Y + 0.5);
+                }
+                else
+                {
+                    director.Hero.SetPosition(hero.X, hero.Y);
+                }
+            }
+        }
+
+        internal void TickDirector()
+        {
+            if (!HasDirector) return;
+            SyncDirectorTopology();
+            GameSimulation city = Player.City;
+            double hour = city.MinuteOfDay / 60.0;
+            int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
+            director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger);
+        }
+
+        internal double DirectorBuildingYieldMultiplier(NationState nation, Building building)
+        {
+            if (!HasDirector || nation != Player || building == null) return 1.0;
+            double chem = director.Chemistry.GetCropYieldMultiplier(new GridCoord(building.Origin.X, building.Origin.Y), building.Def.Size);
+            double civic = director.Civic.ProductivityFactor;
+            return chem * civic;
+        }
+    }
+}

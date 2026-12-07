@@ -26,7 +26,7 @@ internal static class WorldTests
             foreach(string gender in new[]{"m","f"})
             {string leader=id+"."+gender;leaders.Add(new LeaderDefinition{id=leader,name=leader,race=id,gender=gender,personality=gender=="m"?"merchant":"peaceful",startFood=120,startGold=1000,startIron=100});companies.Add(new CompanyDefinition{id=leader+".co",name=leader+" company",nation=leader,industry=gender=="m"?"food":"trade",initialPrice=20,shares=1000,floatShares=500,productionSensitivity=gender=="m"?1:0,tradeSensitivity=gender=="f"?1:0,riskSensitivity=10});}
         }
-        return new WorldDefinition{seed=42,marketIntervalTicks=10,aiIntervalTicks=10,treatyCooldownTicks=30,feeBasisPoints=100,maxOrder=100,liquidityPerInterval=30,exchangeGold=10000,foodPerCitizenSecond=0.1,races=races.ToArray(),recipes=recipes.ToArray(),leaders=leaders.ToArray(),companies=companies.ToArray()};
+        return new WorldDefinition{seed=42,marketIntervalTicks=10,aiIntervalTicks=10,treatyCooldownTicks=30,feeBasisPoints=100,maxOrder=100,liquidityPerInterval=30,exchangeGold=10000,foodPerCitizenSecond=0.1,races=races.ToArray(),recipes=recipes.ToArray(),leaders=leaders.ToArray(),companies=companies.ToArray(),diplomacy=DiplomacyFixture.Rules()};
     }
     private static IntegratedWorld World(int player=0){return new IntegratedWorld(Rules(),Definitions(),Map(),player);}
     private static void Ticks(IntegratedWorld w,int ticks){for(int i=0;i<ticks;i++)w.Tick();}
@@ -49,6 +49,7 @@ internal static class WorldTests
         Test("future_save_rejected_current_world_unchanged",delegate{var w=World();var snapshot=w.Capture();snapshot.version=99;int food=w.Player.City.Stock.Amount("food");bool rejected=false;try{IntegratedWorld.Restore(w.Definition,w.Player.City.Definitions,Map(),snapshot);}catch(ArgumentException){rejected=true;}Check(rejected&&w.Player.City.Stock.Amount("food")==food,"Invalid load changed world");});
         Test("ai_requests_food_after_real_shortage",delegate{var w=World();w.Nation("elf.m").City.Stock.SetStartingAmount("food",0);Ticks(w,10);Check(w.Relation("elf.m").PendingFoodRequest,"AI ignored shortage");});
         Test("pause_and_five_speed_same_market_ticks",delegate{var a=World();var b=World();var ca=new SimClock(10,100);var cb=new SimClock(10,100);cb.SetSpeed(5);for(int i=0;i<50;i++){int count=ca.Advance(0.1);for(int k=0;k<count;k++)a.Tick();}for(int i=0;i<10;i++){int count=cb.Advance(0.1);for(int k=0;k<count;k++)b.Tick();}Check(a.TickCount==b.TickCount&&a.Companies[0].Price==b.Companies[0].Price,"Speed changed market");cb.SetPaused(true);Check(cb.Advance(10)==0,"Pause advanced");});
+        Test("production_progress_never_negative_every_tick_restores",delegate{var w=World(2);Farm(w);for(int t=0;t<200;t++){w.Tick();foreach(var n in w.Nations)foreach(var b in n.City.Buildings)Check(b.ProductionProgress>=0,"Negative production progress at tick "+w.TickCount);IntegratedWorld.Restore(w.Definition,w.Player.City.Definitions,Map(),w.Capture());}});
         Console.WriteLine((total-failures)+"/"+total+" world tests passed.");return failures==0?0:1;
     }
 }

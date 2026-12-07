@@ -13,14 +13,17 @@ $coreSources=@(Get-ChildItem -LiteralPath (Join-Path $taskRoot 'game\Assets\Game
 # Each test program has its own Main, so each is compiled into a separate executable
 # together with every Core source file (engine-independent, C# 5, warnings as errors).
 $suites=@(
-    @{ Name='PlacementTests'; Source='tests\Core\PlacementTests.cs' },
-    @{ Name='SimulationTests'; Source='tests\Core\SimulationTests.cs' },
-    @{ Name='WorldTests'; Source='tests\Core\WorldTests.cs' },
-    @{ Name='ControlTests'; Source='tests\Core\ControlTests.cs' }
+    @{ Name='PlacementTests'; Source=@('tests\Core\PlacementTests.cs') },
+    @{ Name='SimulationTests'; Source=@('tests\Core\SimulationTests.cs') },
+    @{ Name='WorldTests'; Source=@('tests\Core\WorldTests.cs','tests\Core\DiplomacyFixture.cs') },
+    @{ Name='ControlTests'; Source=@('tests\Core\ControlTests.cs') },
+    @{ Name='CourtTests'; Source=@('tests\Core\CourtTests.cs','tests\Core\DiplomacyFixture.cs') },
+    @{ Name='DiplomacyTests'; Source=@('tests\Core\DiplomacyTests.cs','tests\Core\DiplomacyFixture.cs') },
+    @{ Name='DirectorCoreTests'; Source=@('tests\Core\DirectorCoreTests.cs','tests\Core\DiplomacyFixture.cs') }
 )
 foreach($suite in $suites){
     $assembly=Join-Path $outputRoot ($suite.Name+'.exe')
-    $sources=$coreSources+@(Join-Path $taskRoot $suite.Source)
+    $sources=$coreSources+@($suite.Source|ForEach-Object { Join-Path $taskRoot $_ })
     & $CompilerPath /nologo /warnaserror /codepage:65001 /target:exe ('/out:'+$assembly) $sources
     if($LASTEXITCODE -ne 0){throw ($suite.Name+': Core compilation failed.')}
     & $assembly
@@ -35,6 +38,11 @@ if($Benchmark){
     if($LASTEXITCODE -ne 0){throw 'SimulationBench: compilation failed.'}
     $benchLines=@(& $benchExe)
     if($LASTEXITCODE -ne 0){throw 'SimulationBench failed.'}
+    $worldBenchExe=Join-Path $outputRoot 'WorldBench.exe'
+    & $CompilerPath /nologo /warnaserror /optimize+ /codepage:65001 /target:exe ('/out:'+$worldBenchExe) ($coreSources+@((Join-Path $taskRoot 'tests\Core\WorldBench.cs'),(Join-Path $taskRoot 'tests\Core\DiplomacyFixture.cs')))
+    if($LASTEXITCODE -ne 0){throw 'WorldBench: compilation failed.'}
+    $benchLines+=@(& $worldBenchExe)
+    if($LASTEXITCODE -ne 0){throw 'WorldBench failed.'}
     $benchLines|Set-Content -LiteralPath (Join-Path $benchRoot ((Get-Date -Format 'yyyyMMdd-HHmmss')+'.txt')) -Encoding UTF8
     $benchLines
 }

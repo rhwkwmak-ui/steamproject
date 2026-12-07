@@ -1,5 +1,12 @@
 {
   "name": "LivingNation.Editor",
-  "references": ["LivingNation.Presentation", "LivingNation.Core"],
-  "includePlatforms": ["Editor"]
+  "references": [
+    "LivingNation.Presentation",
+    "LivingNation.Core",
+    "Unity.RenderPipelines.Core.Runtime",
+    "Unity.RenderPipelines.Universal.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
 }

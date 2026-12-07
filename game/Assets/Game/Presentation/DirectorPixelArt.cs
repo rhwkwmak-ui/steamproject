@@ -1,0 +1,495 @@
+using System;
+using System.Collections.Generic;
+using LivingNation.ZeldaDirector;
+using UnityEngine;
+
+namespace LivingNation.Presentation
+{
+    // Original procedural HD-2D pixel art sprites for R06 (Hero, 4 racial combat squads, raiders,
+    // Ancient Ruin, Spirit Shrine, Flame Dragon Boss Altar, Capture Banners, and Chemistry FX).
+    // Point-filtered, crisp dark outlines, 32 PPU, disposed cleanly with PrototypeMapView.
+    internal sealed class DirectorPixelArt : IDisposable
+    {
+        private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
+        private readonly Dictionary<string, Sprite[]> heroFrames = new Dictionary<string, Sprite[]>();
+        private readonly Dictionary<string, Sprite[]> unitFrames = new Dictionary<string, Sprite[]>();
+        private readonly Dictionary<int, Sprite> landmarks = new Dictionary<int, Sprite>();
+        private readonly Sprite[] banners = new Sprite[3];
+        private readonly Sprite[] fireFx = new Sprite[3];
+        private readonly Sprite[] waterFx = new Sprite[2];
+        private readonly Sprite[] steamFx = new Sprite[2];
+        private readonly Sprite[] shockFx = new Sprite[2];
+        private readonly Sprite sanctuaryFx;
+        private readonly Sprite manaFx;
+        public readonly Sprite ParticleDot;
+        public readonly Sprite RainStreak;
+
+        public DirectorPixelArt()
+        {
+            banners[0] = BuildBanner(0xa8a090, 0x70685c); // Neutral
+            banners[1] = BuildBanner(0x3a82d8, 0xf6c94c); // Player royal blue & gold
+            banners[2] = BuildBanner(0xc83c32, 0x421818); // Hostile crimson
+
+            for (int f = 0; f < 3; f++) fireFx[f] = BuildFireEffect(f);
+            for (int f = 0; f < 2; f++) waterFx[f] = BuildWaterEffect(f);
+            for (int f = 0; f < 2; f++) steamFx[f] = BuildSteamEffect(f);
+            for (int f = 0; f < 2; f++) shockFx[f] = BuildShockEffect(f);
+            sanctuaryFx = BuildHaloEffect(0xffd86b, 0xfff3b8);
+            manaFx = BuildHaloEffect(0x52f2d2, 0xb8fff0);
+            ParticleDot = BuildSimpleParticle(3, 3, 0xfff2a6);
+            RainStreak = BuildRainParticle();
+        }
+
+        public Sprite Hero(string raceId, int frame)
+        {
+            string key = string.IsNullOrEmpty(raceId) ? "human" : raceId;
+            Sprite[] arr;
+            if (!heroFrames.TryGetValue(key, out arr))
+            {
+                arr = new Sprite[4];
+                for (int i = 0; i < 4; i++) arr[i] = BuildHeroSprite(key, i);
+                heroFrames.Add(key, arr);
+            }
+            return arr[(frame & 0x7fffffff) % arr.Length];
+        }
+
+        public Sprite Soldier(string defId, int frame)
+        {
+            string key = string.IsNullOrEmpty(defId) ? "human_footman" : defId;
+            Sprite[] arr;
+            if (!unitFrames.TryGetValue(key, out arr))
+            {
+                arr = new Sprite[4];
+                for (int i = 0; i < 4; i++) arr[i] = BuildSoldierSprite(key, i);
+                unitFrames.Add(key, arr);
+            }
+            return arr[(frame & 0x7fffffff) % arr.Length];
+        }
+
+        public Sprite Landmark(LandmarkKind kind, bool cleared)
+        {
+            int key = ((int)kind) * 2 + (cleared ? 1 : 0);
+            Sprite sp;
+            if (!landmarks.TryGetValue(key, out sp))
+            {
+                sp = BuildLandmarkSprite(kind, cleared);
+                landmarks.Add(key, sp);
+            }
+            return sp;
+        }
+
+        public Sprite Banner(int stateIndex)
+        {
+            return banners[Mathf.Clamp(stateIndex, 0, 2)];
+        }
+
+        public Sprite ChemistryEffect(CellElementFlags flags, int tickFrame)
+        {
+            if ((flags & CellElementFlags.Shocked) != 0) return shockFx[tickFrame % shockFx.Length];
+            if ((flags & CellElementFlags.Burning) != 0) return fireFx[tickFrame % fireFx.Length];
+            if ((flags & CellElementFlags.Steam) != 0) return steamFx[tickFrame % steamFx.Length];
+            if ((flags & CellElementFlags.SanctuaryLit) != 0) return sanctuaryFx;
+            if ((flags & CellElementFlags.Wet) != 0) return waterFx[tickFrame % waterFx.Length];
+            return manaFx;
+        }
+
+        // ---- Pixel Canvas Helper (y = 0 at top) ------------------------------------------------
+
+        private sealed class Canvas
+        {
+            public readonly int W;
+            public readonly int H;
+            public readonly Color32[] Pixels;
+
+            public Canvas(int w, int h)
+            {
+                W = w;
+                H = h;
+                Pixels = new Color32[w * h];
+            }
+
+            public void Dot(int x, int y, int rgb, byte a = 255)
+            {
+                if (x < 0 || y < 0 || x >= W || y >= H) return;
+                Pixels[(H - 1 - y) * W + x] = new Color32(
+                    (byte)((rgb >> 16) & 0xff),
+                    (byte)((rgb >> 8) & 0xff),
+                    (byte)(rgb & 0xff),
+                    a);
+            }
+
+            public void Rect(int x, int y, int w, int h, int rgb, byte a = 255)
+            {
+                for (int j = y; j < y + h; j++)
+                    for (int i = x; i < x + w; i++)
+                        Dot(i, j, rgb, a);
+            }
+
+            public void Oval(int cx, int cy, int rx, int ry, int rgb, byte a = 255)
+            {
+                if (rx <= 0 || ry <= 0) { Dot(cx, cy, rgb, a); return; }
+                for (int dy = -ry; dy <= ry; dy++)
+                {
+                    double t = 1.0 - (dy * dy) / (double)(ry * ry);
+                    int span = t > 0 ? (int)Math.Round(rx * Math.Sqrt(t)) : 0;
+                    Rect(cx - span, cy + dy, span * 2 + 1, 1, rgb, a);
+                }
+            }
+
+            public void Outline(int rgb)
+            {
+                var solid = new bool[Pixels.Length];
+                for (int i = 0; i < Pixels.Length; i++) solid[i] = Pixels[i].a > 180;
+                Color32 edge = new Color32(
+                    (byte)((rgb >> 16) & 0xff),
+                    (byte)((rgb >> 8) & 0xff),
+                    (byte)(rgb & 0xff),
+                    255);
+                for (int y = 0; y < H; y++)
+                {
+                    for (int x = 0; x < W; x++)
+                    {
+                        int idx = y * W + x;
+                        if (Pixels[idx].a > 0) continue;
+                        bool touch = (x > 0 && solid[idx - 1]) || (x + 1 < W && solid[idx + 1]) ||
+                                     (y > 0 && solid[idx - W]) || (y + 1 < H && solid[idx + W]);
+                        if (touch) Pixels[idx] = edge;
+                    }
+                }
+            }
+        }
+
+        private Sprite ToSprite(Canvas c, string name, float pivotY)
+        {
+            var tex = new Texture2D(c.W, c.H, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            tex.SetPixels32(c.Pixels);
+            tex.Apply(false, false);
+            var sp = Sprite.Create(tex, new Rect(0, 0, c.W, c.H), new Vector2(0.5f, pivotY), IsoProjection.PixelsPerUnit);
+            sp.name = name;
+            owned.Add(tex);
+            owned.Add(sp);
+            return sp;
+        }
+
+        // ---- 1. Royal Leader Hero (HD-2D Hero with crown, flowing cape, armor & gleaming sword) -
+
+        private Sprite BuildHeroSprite(string raceId, int frame)
+        {
+            var c = new Canvas(26, 30);
+            int bob = (frame == 1 || frame == 3) ? -1 : 0;
+            int stepL = frame == 1 ? -1 : (frame == 3 ? 1 : 0);
+            int stepR = -stepL;
+
+            int capeMain = 0xc62b38, capeShade = 0x841824, armor = 0xdbe6f2, armorTrim = 0xf6c648, hair = 0x5c3c24;
+            if (raceId == "elf") { capeMain = 0x2ca89a; capeShade = 0x196966; armor = 0xe8f6ec; hair = 0xf2e49c; }
+            else if (raceId == "druid") { capeMain = 0x3f8f3e; capeShade = 0x245929; armor = 0xc8a46e; hair = 0xe8f2d8; }
+            else if (raceId == "zerg") { capeMain = 0x8e3ab8; capeShade = 0x521d73; armor = 0xb99ad4; armorTrim = 0xff9d3b; hair = 0x3b1c4a; }
+
+            // Flowing royal cape behind body
+            c.Rect(7, 13 + bob, 12, 11, capeShade);
+            c.Rect(8, 13 + bob, 9, 10, capeMain);
+            if (frame == 1) c.Rect(6, 18 + bob, 2, 5, capeMain);
+            if (frame == 3) c.Rect(18, 18 + bob, 2, 5, capeMain);
+
+            // Boots
+            c.Rect(9, 24 + stepL, 3, 3, 0x3d281c);
+            c.Rect(14, 24 + stepR, 3, 3, 0x3d281c);
+
+            // Royal cuirass & belt
+            c.Rect(9, 14 + bob, 8, 9, armor);
+            c.Rect(10, 15 + bob, 6, 4, 0xffffff);
+            c.Rect(9, 20 + bob, 8, 2, armorTrim);
+            c.Rect(12, 16 + bob, 2, 4, armorTrim);
+
+            // Head & expressive pixel face
+            c.Rect(9, 6 + bob, 8, 8, hair);
+            c.Rect(10, 8 + bob, 6, 6, raceId == "zerg" ? 0xd5c0e8 : 0xfce0c2);
+            c.Dot(11, 10 + bob, 0x1c1824);
+            c.Dot(14, 10 + bob, 0x1c1824);
+            c.Dot(10, 11 + bob, 0xf2a694);
+            c.Dot(15, 11 + bob, 0xf2a694);
+
+            // Golden 3-point royal crown with ruby
+            c.Rect(9, 4 + bob, 8, 3, 0xffd23f);
+            c.Dot(9, 3 + bob, 0xffe97d);
+            c.Dot(12, 2 + bob, 0xffe97d);
+            c.Dot(13, 2 + bob, 0xffe97d);
+            c.Dot(16, 3 + bob, 0xffe97d);
+            c.Dot(12, 5 + bob, 0xe83845);
+
+            // Gleaming longsword (right hand) & heraldic buckler (left hand)
+            c.Rect(18, 8 + bob, 2, 10, 0xe8f4ff);
+            c.Dot(18, 7 + bob, 0xffffff);
+            c.Rect(17, 17 + bob, 4, 2, armorTrim);
+            c.Rect(6, 15 + bob, 3, 6, armorTrim);
+            c.Rect(7, 16 + bob, 2, 4, capeMain);
+
+            c.Outline(0x1b1218);
+            return ToSprite(c, "Hero_" + raceId + "_" + frame, 0.08f);
+        }
+
+        // ---- 2. Racial Combat Squads & Frontier Raiders ----------------------------------------
+
+        private Sprite BuildSoldierSprite(string defId, int frame)
+        {
+            var c = new Canvas(22, 24);
+            int bob = (frame == 1 || frame == 3) ? -1 : 0;
+            int stepL = frame == 1 ? -1 : (frame == 3 ? 1 : 0);
+
+            if (defId == "elf_ranger")
+            {
+                c.Rect(8, 19 + stepL, 2, 3, 0x3b2a1a);
+                c.Rect(12, 19 - stepL, 2, 3, 0x3b2a1a);
+                c.Rect(7, 11 + bob, 8, 8, 0x2d7d5e);
+                c.Rect(9, 12 + bob, 4, 6, 0x56b88a);
+                c.Rect(7, 5 + bob, 8, 6, 0x25694e);
+                c.Rect(9, 7 + bob, 4, 4, 0xfce0c2);
+                c.Dot(10, 8 + bob, 0x182026);
+                c.Dot(12, 8 + bob, 0x182026);
+                // Curved silver bow & glowing cyan spirit arrow
+                c.Rect(16, 7 + bob, 1, 10, 0xd8e8f2);
+                c.Dot(15, 6 + bob, 0xd8e8f2);
+                c.Dot(15, 17 + bob, 0xd8e8f2);
+                c.Rect(14, 11 + bob, 5, 1, 0x66fff0);
+            }
+            else if (defId == "druid_guardian")
+            {
+                c.Rect(7, 19 + stepL, 3, 3, 0x42301f);
+                c.Rect(12, 19 - stepL, 3, 3, 0x42301f);
+                c.Rect(6, 10 + bob, 10, 9, 0x6b4c2f);
+                c.Rect(8, 11 + bob, 6, 7, 0x4f8f3c);
+                c.Rect(7, 5 + bob, 8, 6, 0x7c5a38);
+                // Stag antlers
+                c.Rect(5, 2 + bob, 2, 4, 0xdfd2b2);
+                c.Rect(15, 2 + bob, 2, 4, 0xdfd2b2);
+                c.Dot(9, 8 + bob, 0xffd24c);
+                c.Dot(12, 8 + bob, 0xffd24c);
+                // Living oak shield
+                c.Rect(4, 11 + bob, 3, 7, 0x3b6e2c);
+            }
+            else if (defId == "zerg_stalker")
+            {
+                c.Rect(6, 18 + stepL, 3, 4, 0x4b245e);
+                c.Rect(13, 18 - stepL, 3, 4, 0x4b245e);
+                c.Oval(11, 13 + bob, 5, 5, 0x7c3ba1);
+                c.Oval(11, 8 + bob, 4, 3, 0x9b52c4);
+                c.Dot(9, 8 + bob, 0xffae34);
+                c.Dot(13, 8 + bob, 0xffae34);
+                // Scythe bio-claws
+                c.Rect(3, 10 + bob, 3, 6, 0xe88a38);
+                c.Rect(16, 10 + bob, 3, 6, 0xe88a38);
+            }
+            else if (defId == "raider_hostile")
+            {
+                c.Rect(8, 19 + stepL, 2, 3, 0x261c1c);
+                c.Rect(12, 19 - stepL, 2, 3, 0x261c1c);
+                c.Rect(7, 11 + bob, 8, 8, 0x4a3b3b);
+                c.Rect(8, 12 + bob, 6, 3, 0xa82828);
+                c.Rect(7, 5 + bob, 8, 6, 0x3b3840);
+                c.Dot(6, 4 + bob, 0xd8cfc0);
+                c.Dot(15, 4 + bob, 0xd8cfc0);
+                c.Rect(9, 8 + bob, 4, 3, 0xd8a88a);
+                c.Dot(10, 8 + bob, 0xff3b30);
+                c.Dot(12, 8 + bob, 0xff3b30);
+                // Heavy iron battleaxe
+                c.Rect(16, 7 + bob, 1, 11, 0x6e4e32);
+                c.Rect(15, 7 + bob, 4, 4, 0xb8c0c8);
+            }
+            else // human_footman
+            {
+                c.Rect(8, 19 + stepL, 2, 3, 0x38281e);
+                c.Rect(12, 19 - stepL, 2, 3, 0x38281e);
+                c.Rect(7, 11 + bob, 8, 8, 0x3264a8);
+                c.Rect(8, 12 + bob, 6, 5, 0xc8d4e0);
+                // Steel helm + plume
+                c.Rect(7, 5 + bob, 8, 5, 0xb8c6d4);
+                c.Rect(9, 3 + bob, 4, 2, 0xd84038);
+                c.Rect(9, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(10, 9 + bob, 0x1c1c26);
+                c.Dot(12, 9 + bob, 0x1c1c26);
+                // Kite shield & upright spear
+                c.Rect(5, 12 + bob, 3, 7, 0xf2c64b);
+                c.Rect(6, 13 + bob, 2, 5, 0x2c5aa0);
+                c.Rect(16, 4 + bob, 1, 15, 0x7c5836);
+                c.Rect(16, 2 + bob, 2, 3, 0xe8f2fa);
+            }
+
+            c.Outline(0x181216);
+            return ToSprite(c, "Soldier_" + defId + "_" + frame, 0.08f);
+        }
+
+        // ---- 3. Field Landmarks (Ancient Ruin, Spirit Shrine, Flame Dragon Boss Altar) ---------
+
+        private Sprite BuildLandmarkSprite(LandmarkKind kind, bool cleared)
+        {
+            if (kind == LandmarkKind.AncientRuin)
+            {
+                var c = new Canvas(44, 42);
+                c.Oval(22, 34, 18, 6, 0x5b6358);
+                c.Oval(22, 33, 15, 5, 0x8b897a);
+                // Twin broken dwarven pillars & runic anvil
+                c.Rect(9, 14, 7, 19, 0x9b9889);
+                c.Rect(10, 14, 3, 19, 0xc4c0ae);
+                c.Rect(28, 18, 7, 15, 0x8c897a);
+                c.Rect(29, 18, 3, 15, 0xb8b4a2);
+                c.Rect(17, 25, 10, 7, 0x4c525c);
+                c.Rect(15, 23, 14, 3, 0x727c8a);
+                int runeColor = cleared ? 0xf6c94c : 0x52f2e8;
+                c.Rect(20, 26, 4, 3, runeColor);
+                c.Dot(12, 20, runeColor);
+                c.Dot(31, 23, runeColor);
+                c.Outline(0x22201d);
+                return ToSprite(c, "Landmark_Ruin_" + cleared, 0.12f);
+            }
+
+            if (kind == LandmarkKind.SpiritShrine)
+            {
+                var c = new Canvas(42, 46);
+                c.Oval(21, 38, 16, 5, 0x628070);
+                c.Rect(11, 31, 20, 6, 0xd8dfd6);
+                c.Rect(14, 16, 14, 16, 0xeef5ec);
+                c.Rect(12, 13, 18, 4, 0x428a7c);
+                c.Rect(15, 10, 12, 3, 0x66b8a6);
+                // Sacred spirit flame inside shrine alcove
+                c.Rect(18, 21, 6, 9, 0x2c4240);
+                int flame = cleared ? 0xffe066 : 0x5effe8;
+                c.Oval(21, 25, 3, 4, flame);
+                c.Dot(21, 23, 0xffffff);
+                c.Outline(0x1f2b28);
+                return ToSprite(c, "Landmark_Shrine_" + cleared, 0.12f);
+            }
+
+            // BossLair: Flame Dragon Altar!
+            var b = new Canvas(56, 54);
+            b.Oval(28, 44, 23, 7, 0x3b2322);
+            b.Oval(28, 42, 19, 5, cleared ? 0x8a7c5c : 0x5e2822);
+
+            if (cleared)
+            {
+                // Golden Dragon-Slayer Victory Monument
+                b.Rect(22, 20, 12, 22, 0xd8c89e);
+                b.Rect(25, 10, 6, 12, 0xffd658);
+                b.Rect(21, 14, 14, 3, 0xffe88a);
+                b.Outline(0x241c14);
+                return ToSprite(b, "Landmark_DragonCleared", 0.12f);
+            }
+
+            // Molten magma cracks on altar
+            b.Rect(18, 41, 20, 2, 0xff7b24);
+            // Menacing Pixel Flame Dragon perched atop the obsidian altar!
+            // Spread crimson wings
+            b.Rect(6, 14, 14, 14, 0x8f1d24);
+            b.Rect(8, 16, 10, 10, 0xc9342b);
+            b.Rect(36, 14, 14, 14, 0x8f1d24);
+            b.Rect(38, 16, 10, 10, 0xc9342b);
+            // Dragon torso & glowing magma belly
+            b.Oval(28, 28, 8, 11, 0xa82424);
+            b.Oval(28, 29, 5, 8, 0xff9e38);
+            b.Oval(28, 29, 3, 5, 0xffe270);
+            // Horned dragon head & blazing eyes
+            b.Rect(23, 11, 10, 8, 0xb82828);
+            b.Rect(21, 8, 3, 4, 0xe8d8b0);
+            b.Rect(32, 8, 3, 4, 0xe8d8b0);
+            b.Rect(25, 14, 2, 2, 0xfff066);
+            b.Rect(29, 14, 2, 2, 0xfff066);
+            b.Outline(0x1c0d10);
+            return ToSprite(b, "Landmark_FlameDragon", 0.12f);
+        }
+
+        // ---- 4. Capture Banners & Chemistry Tile Effects ---------------------------------------
+
+        private Sprite BuildBanner(int clothColor, int trimColor)
+        {
+            var c = new Canvas(20, 34);
+            c.Oval(10, 30, 5, 2, 0x4c443c);
+            c.Rect(9, 4, 2, 27, 0xd8c8a8);
+            c.Dot(9, 3, 0xffd858);
+            c.Dot(10, 3, 0xffd858);
+            c.Rect(11, 6, 8, 11, clothColor);
+            c.Rect(11, 6, 8, 2, trimColor);
+            c.Rect(11, 15, 8, 2, trimColor);
+            c.Rect(13, 9, 4, 4, trimColor);
+            c.Outline(0x1c1612);
+            return ToSprite(c, "CaptureBanner_" + clothColor, 0.08f);
+        }
+
+        private Sprite BuildFireEffect(int frame)
+        {
+            var c = new Canvas(22, 22);
+            int shift = frame == 1 ? -1 : (frame == 2 ? 1 : 0);
+            c.Oval(11 + shift, 14, 6, 5, 0xe8481d, 225);
+            c.Oval(11, 15, 4, 4, 0xff9e2c, 240);
+            c.Oval(11 - shift, 16, 2, 3, 0xfff280, 255);
+            c.Dot(8 + shift, 8, 0xffb838, 220);
+            c.Dot(14 + shift, 7, 0xff6820, 210);
+            return ToSprite(c, "Fx_Fire_" + frame, 0.15f);
+        }
+
+        private Sprite BuildWaterEffect(int frame)
+        {
+            var c = new Canvas(28, 14);
+            c.Oval(14, 7, frame == 0 ? 11 : 12, 4, 0x3b9eff, 130);
+            c.Oval(14, 7, 7, 2, 0x9ce2ff, 160);
+            return ToSprite(c, "Fx_Wet_" + frame, 0.5f);
+        }
+
+        private Sprite BuildSteamEffect(int frame)
+        {
+            var c = new Canvas(24, 24);
+            int lift = frame * 2;
+            c.Oval(10, 14 - lift, 6, 4, 0xdceeff, 145);
+            c.Oval(15, 10 - lift, 5, 4, 0xf2f9ff, 130);
+            return ToSprite(c, "Fx_Steam_" + frame, 0.15f);
+        }
+
+        private Sprite BuildShockEffect(int frame)
+        {
+            var c = new Canvas(20, 26);
+            int x = frame == 0 ? 9 : 11;
+            c.Rect(x, 3, 2, 7, 0x7affff);
+            c.Rect(x - 2, 9, 4, 3, 0xfff466);
+            c.Rect(x + 1, 11, 2, 7, 0x7affff);
+            c.Rect(x - 1, 17, 3, 6, 0xfff466);
+            c.Outline(0x1a4868);
+            return ToSprite(c, "Fx_Shock_" + frame, 0.12f);
+        }
+
+        private Sprite BuildHaloEffect(int outerRgb, int innerRgb)
+        {
+            var c = new Canvas(32, 16);
+            c.Oval(16, 8, 14, 6, outerRgb, 115);
+            c.Oval(16, 8, 9, 4, innerRgb, 145);
+            return ToSprite(c, "Fx_Halo_" + outerRgb, 0.5f);
+        }
+
+        private Sprite BuildSimpleParticle(int w, int h, int rgb)
+        {
+            var c = new Canvas(w, h);
+            c.Rect(0, 0, w, h, rgb, 230);
+            return ToSprite(c, "Fx_Mote", 0.5f);
+        }
+
+        private Sprite BuildRainParticle()
+        {
+            var c = new Canvas(3, 10);
+            c.Dot(2, 0, 0xb8e4ff, 180);
+            c.Rect(1, 1, 1, 6, 0x9ad4ff, 210);
+            c.Rect(0, 7, 1, 3, 0xdcf4ff, 230);
+            return ToSprite(c, "Fx_RainStreak", 0.5f);
+        }
+
+        public void Dispose()
+        {
+            for (int i = 0; i < owned.Count; i++)
+            {
+                if (owned[i] != null) UnityEngine.Object.Destroy(owned[i]);
+            }
+            owned.Clear();
+        }
+    }
+}

@@ -1,0 +1,109 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UIElements;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace LivingNation.Presentation
+{
+    // Visual evidence without screen scraping (R03): started with
+    //   LivingNationPrototype.exe -capture C:\path\shot.png [-captureDelay 6]
+    // the player renders its own frame buffer to PNG after the delay and quits. Without the
+    // argument nothing is created. Captures only this game's image, never other windows.
+    internal sealed class LaunchCapture : MonoBehaviour
+    {
+        private string path;
+        private float delay = 6f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Install()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            string target = null;
+            float wait = 6f;
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-capture") target = args[i + 1];
+                else if (args[i] == "-captureDelay") float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out wait);
+            }
+            if (string.IsNullOrEmpty(target)) return;
+            Application.runInBackground = true; // keep rendering while another window has focus
+            var host = new GameObject("LaunchCapture");
+            DontDestroyOnLoad(host);
+            var capture = host.AddComponent<LaunchCapture>();
+            capture.path = target;
+            capture.delay = Mathf.Clamp(wait, 1f, 120f);
+        }
+
+        private IEnumerator Start()
+        {
+            PrototypeBootstrap game = null;
+            float deadline = Time.realtimeSinceStartup + 20f;
+            while (game == null || !game.Ready)
+            {
+                game = FindFirstObjectByType<PrototypeBootstrap>();
+                if (Time.realtimeSinceStartup > deadline) { Debug.LogError("[LaunchCapture] Game not ready."); Application.Quit(1); yield break; }
+                yield return null;
+            }
+            // A hidden player has no readable swap-chain buffer. Render this game's camera and
+            // UI into dedicated targets instead; it never reads another application/window.
+            Camera camera = game.GetComponentInChildren<Camera>();
+            var settings = game.GetComponent<UIDocument>().panelSettings;
+            int width = Mathf.Max(320, Screen.width), height = Mathf.Max(180, Screen.height);
+            var scene = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var ui = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32);
+            scene.Create(); ui.Create();
+            camera.targetTexture = scene;
+            settings.targetTexture = ui;
+            settings.clearColor = true;
+            settings.colorClearValue = Color.clear;
+            yield return new WaitForSecondsRealtime(delay);
+            yield return new WaitForEndOfFrame();
+            Texture2D shot = null, overlay = null;
+            try
+            {
+                RenderPipeline.SubmitRenderRequest(camera, new UniversalRenderPipeline.SingleCameraRequest { destination = scene });
+                shot = ReadTarget(scene);
+                overlay = ReadTarget(ui);
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(path, ".world.png"), shot.EncodeToPNG());
+                System.IO.File.WriteAllBytes(System.IO.Path.ChangeExtension(path, ".ui.png"), overlay.EncodeToPNG());
+                Color32[] background = shot.GetPixels32(), foreground = overlay.GetPixels32();
+                // UI Toolkit's render target uses premultiplied alpha.
+                for (int i = 0; i < background.Length; i++)
+                {
+                    int inverse = 255 - foreground[i].a;
+                    background[i] = new Color32(
+                        (byte)Mathf.Min(255, foreground[i].r + (background[i].r * inverse + 127) / 255),
+                        (byte)Mathf.Min(255, foreground[i].g + (background[i].g * inverse + 127) / 255),
+                        (byte)Mathf.Min(255, foreground[i].b + (background[i].b * inverse + 127) / 255), 255);
+                }
+                shot.SetPixels32(background); shot.Apply();
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                System.IO.File.WriteAllBytes(path, shot.EncodeToPNG());
+                Debug.Log("[LaunchCapture] saved " + path);
+            }
+            catch (Exception error) { Debug.LogError("[LaunchCapture] " + error.Message); }
+            finally
+            {
+                camera.targetTexture = null; settings.targetTexture = null;
+                Destroy(shot); Destroy(overlay); scene.Release(); ui.Release(); Destroy(scene); Destroy(ui);
+            }
+            Application.Quit();
+        }
+
+        private static Texture2D ReadTarget(RenderTexture target)
+        {
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                var texture = new Texture2D(target.width, target.height, TextureFormat.RGBA32, false);
+                texture.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0); texture.Apply();
+                return texture;
+            }
+            finally { RenderTexture.active = previous; }
+        }
+    }
+}

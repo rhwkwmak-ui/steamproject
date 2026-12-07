@@ -5,9 +5,16 @@ namespace LivingNation.Presentation
     public sealed partial class PrototypeBootstrap
     {
         public void OpenPolitics(string page) { if (overlay != null) overlay.Open(page); }
+        private IntegratedWorld FoundWorld(int index)
+        {
+            var fresh=new IntegratedWorld(IntegratedPersistence.LoadDefinition(),setup.Definitions,setup.Map,index);
+            fresh.StartCouncil(System.Guid.NewGuid().GetHashCode());
+            fresh.StartDirector(fresh.Definition.seed + index * 97);
+            return fresh;
+        }
         private void NewSession(int index)
         {
-            ReplaceSession(new IntegratedWorld(IntegratedPersistence.LoadDefinition(), setup.Definitions, setup.Map, index),
+            ReplaceSession(FoundWorld(index),
                 new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame));
         }
         private void LoadSession()

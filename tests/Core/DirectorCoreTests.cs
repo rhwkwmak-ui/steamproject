@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using LivingNation.Core;
+using LivingNation.Core.Sim;
+using LivingNation.ZeldaDirector;
+
+internal static class DirectorCoreTests
+{
+    private static int total;
+    private static int passed;
+
+    private static int Main()
+    {
+        Run("chemistry_fire_water_steam_and_wind_spread", TestChemistryReactions);
+        Run("chemistry_wet_lightning_chain_conduction", TestLightningConduction);
+        Run("tactical_capture_tribute_defend_leash_and_upgrade", TestTacticalOrdersAndUpgrade);
+        Run("tactical_stance_toggle_and_field_ration_supply", TestStanceToggleAndRationSupply);
+        Run("hero_skills_landmarks_and_dragon_water_weakness", TestHeroAndDragonBoss);
+        Run("civic_famine_recovery_castle_d012_and_ministers", TestCivicAndMinisters);
+        Run("camera_occlusion_and_spring_convergence", TestCameraAndOcclusion);
+        Run("integrated_world_director_snapshot_determinism", TestIntegratedWorldDirectorSaveRestore);
+
+        Console.WriteLine(passed + "/" + total + " director core tests passed.");
+        return passed == total ? 0 : 1;
+    }
+
+    private static void Run(string name, Action body)
+    {
+        total++;
+        try
+        {
+            body();
+            passed++;
+            Console.WriteLine("PASS " + name);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("FAIL " + name + ": " + ex.Message);
+        }
+    }
+
+    private static void Expect(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static InMemoryResourceLedger Ledger(int food, int iron, int gold, int wood)
+    {
+        var l = new InMemoryResourceLedger();
+        l.ConfigureResource("food", food, 10000);
+        l.ConfigureResource("iron", iron, 10000);
+        l.ConfigureResource("gold", gold, 100000);
+        l.ConfigureResource("wood", wood, 10000);
+        l.ConfigureResource("stone", 100, 10000);
+        return l;
+    }
+
+    private static void TestChemistryReactions()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(16, 16, rules);
+        GridCoord a = new GridCoord(4, 4);
+        GridCoord b = new GridCoord(5, 4);
+        chem.SetFlammable(a, true);
+        chem.SetFlammable(b, true);
+
+        chem.ApplyStimulus(a, 0, ElementStimulus.Fire, null, 1);
+        Expect((chem.FlagsAt(a) & CellElementFlags.Burning) != 0, "Fire should ignite cell");
+        chem.ApplyStimulus(a, 0, ElementStimulus.Wind, null, 2);
+        Expect((chem.FlagsAt(b) & CellElementFlags.Burning) != 0, "Wind should spread fire to east flammable cell");
+        chem.ApplyStimulus(a, 0, ElementStimulus.Water, null, 3);
+        Expect((chem.FlagsAt(a) & CellElementFlags.Burning) == 0 && (chem.FlagsAt(a) & CellElementFlags.Steam) != 0,
+            "Water should extinguish fire into Steam");
+    }
+
+    private static void TestLightningConduction()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(16, 16, rules);
+        for (int x = 2; x <= 6; x++)
+            chem.ApplyStimulus(new GridCoord(x, 3), 0, ElementStimulus.Water, null, 1);
+        int shocked = chem.ApplyStimulus(new GridCoord(2, 3), 0, ElementStimulus.Lightning, null, 2);
+        Expect(shocked == 5 && (chem.FlagsAt(new GridCoord(6, 3)) & CellElementFlags.Shocked) != 0,
+            "Lightning must conduct across 4-connected Wet tiles");
+    }
+
+    private static void TestTacticalOrdersAndUpgrade()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(20, 20, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var ledger = Ledger(200, 100, 400, 80);
+
+        CaptureZoneState zone = tac.AddCaptureZone("광맥 거점", new GridCoord(8, 8), 2, -1);
+        CombatUnit soldier;
+        string msg;
+        Expect(tac.RecruitPlayerCombatUnit(0, "human", new GridCoord(4, 8), new GridCoord(2, 2), ledger, null, 1, out soldier, out msg),
+            "Recruit should succeed");
+        Expect( tac.UpgradeUnit(soldier.Id, ledger, null, 2, out msg) && soldier.Tier == 2, "Upgrade to tier 2 failed");
+
+        CombatUnit raider = tac.SpawnCombatUnit(1, "raider_hostile", new GridCoord(8, 8), new GridCoord(18, 18));
+        raider.Policy = RetreatPolicy.HoldToLast;
+        raider.Hp = 20;
+
+        tac.IssueCaptureZone(0, new int[] { soldier.Id }, new GridCoord(8, 8), 2, null, 3);
+        int ironBeforeCapture = ledger.Amount("iron");
+        for (int t = 0; t < 220; t++)
+            tac.Update(0.1, 0, ledger, null, 4 + t);
+
+        Expect(tac.FindUnit(raider.Id) == null && zone.OwnerFaction == 0, "Soldier should defeat raider and capture zone");
+        Expect(ledger.Amount("iron") > ironBeforeCapture, "Captured zone should yield periodic iron tribute");
+    }
+
+    private static void TestStanceToggleAndRationSupply()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(16, 16, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var ledger = Ledger(150, 50, 200, 50);
+
+        GridCoord home = new GridCoord(2, 2);
+        CombatUnit u = tac.SpawnCombatUnit(0, "elf_ranger", new GridCoord(7, 2), home);
+        Expect(u.Policy == RetreatPolicy.CautiousRetreat, "Default stance should be CautiousRetreat");
+
+        // User Decision #1: Toggle stance to HoldToLast -> wounded unit does NOT auto-retreat!
+        RetreatPolicy toggled;
+        Expect(tac.ToggleUnitStance(u.Id, out toggled) && toggled == RetreatPolicy.HoldToLast, "Unit stance toggle to HoldToLast failed");
+        u.Hp = 15;
+        tac.IssueDefendPost(0, new int[] { u.Id }, new GridCoord(7, 2), 2, null, 1);
+        tac.Update(0.1, 0, ledger, null, 2);
+        Expect(u.Order == TacticalOrderKind.DefendPost, "HoldToLast unit must hold post even at low HP");
+
+        // Toggle back to CautiousRetreat -> immediately retreats to home base and enters RestAndSupply (User Decision #2)!
+        tac.ToggleUnitStance(u.Id, out toggled);
+        u.FieldRation = 1.0;
+        int foodStart = ledger.Amount("food");
+        for (int t = 0; t < 60; t++)
+            tac.Update(0.1, 0, ledger, null, 3 + t);
+
+        Expect(u.Cell.Equals(home) && u.Order == TacticalOrderKind.RestAndSupply, "CautiousRetreat unit should retreat and rest at home");
+        Expect(u.FieldRation > 20.0 && ledger.Amount("food") < foodStart, "RestAndSupply must refill FieldRation from national food ledger");
+    }
+
+    private static void TestHeroAndDragonBoss()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(20, 20, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var hero = new HeroExpeditionSystem(rules, chem, tac, new GridCoord(3, 3));
+        var ledger = Ledger(100, 40, 200, 50);
+
+        FieldLandmarkState dragon = hero.AddLandmark("boss_ember_dragon", new GridCoord(10, 10));
+        tac.SpawnCombatUnit(0, "druid_guardian", new GridCoord(10, 11), new GridCoord(3, 3));
+        tac.SpawnCombatUnit(0, "human_footman", new GridCoord(9, 10), new GridCoord(3, 3));
+
+        hero.SetPosition(10.2, 10.2);
+        string msg;
+        Expect(hero.CastSkill(HeroSkillKind.RainPrayer, 0, dragon.Cell, null, 1, out msg) && dragon.WeaknessExposed,
+            "RainPrayer should expose Flame Dragon water weakness");
+        Expect(hero.InteractLandmark(dragon.Id, ledger, null, 2, out msg), "Boss engagement failed");
+
+        for (int t = 0; t < 130 && !dragon.Cleared; t++)
+            hero.Update(0.1, 0, ledger, null, 3 + t);
+
+        Expect(dragon.Cleared && hero.EquippedRelicId == "relic_sunblade", "Defeated Flame Dragon should award and equip Sunblade");
+    }
+
+    private static void TestCivicAndMinisters()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(16, 16, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var civic = new CivicVitalityAndMinisterSystem(rules, tac);
+        var ledger = Ledger(0, 10, 0, 5);
+
+        ManagedStructure castle = civic.RegisterOrGetStructure(1, "본성", true, 500, 5);
+        castle.Durability = 6;
+        for (int i = 0; i < 22; i++)
+            civic.Update(1.0, 0, 6, 12, 5, false, ledger, null, i + 1);
+
+        Expect(civic.CurrentFamineStage == FamineStage.Famine, "Famine should trigger after sustained 0 food");
+        Expect(castle.Durability == 1, "D-012: Capital castle durability must never fall below 1 from upkeep neglect");
+
+        ledger.Deposit("food", 200);
+        ledger.Deposit("gold", 600);
+        ledger.Deposit("wood", 80);
+        for (int i = 0; i < 12; i++)
+            civic.Update(1.0, 0, 6, 12, 0, true, ledger, null, 30 + i);
+
+        Expect(civic.CurrentFamineStage == FamineStage.Abundant && castle.Durability > 1, "Famine recovery and Economy Minister repair failed");
+    }
+
+    private static void TestCameraAndOcclusion()
+    {
+        double occluded = CameraDirectorController.ComputeBuildingForegroundOpacity(new GridCoord(10, 10), 3, 38, 13.1, 13.1);
+        double front = CameraDirectorController.ComputeBuildingForegroundOpacity(new GridCoord(10, 10), 3, 38, 9.2, 9.2);
+        Expect(occluded < 0.60 && Math.Abs(front - 1.0) < 1e-6, "Building occlusion cutout failed");
+    }
+
+    private static void TestIntegratedWorldDirectorSaveRestore()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+
+        var worldA = new IntegratedWorld(worldDef, defs, map, 0);
+        worldA.StartCouncil(7031);
+        worldA.StartDirector(7031);
+
+        string msg;
+        worldA.Director.Hero.CastSkill(HeroSkillKind.RallyBanner, 0, worldA.Director.Hero.CastleCell, null, 0, out msg);
+        for (int i = 0; i < 35; i++) worldA.Tick();
+
+        WorldSnapshot snap = worldA.Capture();
+        Expect(snap.hasDirector && snap.director != null, "WorldSnapshot must capture Director state");
+
+        IntegratedWorld worldB = IntegratedWorld.Restore(worldDef, defs, map, snap);
+        Expect(worldB.HasDirector, "Restored world must restore Director state");
+
+        for (int i = 0; i < 50; i++)
+        {
+            worldA.Tick();
+            worldB.Tick();
+        }
+
+        Expect(worldA.Director.TickCount == worldB.Director.TickCount &&
+               worldA.Director.Rng.State == worldB.Director.Rng.State &&
+               Math.Abs(worldA.Director.Civic.Happiness - worldB.Director.Civic.Happiness) < 1e-12 &&
+               worldA.Player.City.Stock.Amount("gold") == worldB.Player.City.Stock.Amount("gold"),
+               "Restored IntegratedWorld + Director diverged after 50 ticks");
+    }
+}

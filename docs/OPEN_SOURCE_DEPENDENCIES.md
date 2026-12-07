@@ -56,3 +56,15 @@
 
 2026-11-23 [Claude]: 최초 작성. packages-lock.json·26 ENV를 근거로 현재 의존성 기록, 후보는 29 OSS-000 연결. 실제 패키지 변경 없음.
 2026-11-23 [Claude]: 경로탐색·우선순위 큐 오픈소스 3종을 검토 후 미도입 목록에 추가(CORE-CONTROL-20261123-Claude). 패키지 변경 없음.
+
+## 2026-11-25 URP 실제 도입 보완 — R03/R05
+
+현재 manifest/lock 및 설치 패키지 메타데이터에서 `com.unity.render-pipelines.universal` **17.6.0**을 확인했다. Claude R03 도입 결과를 사용자 최신 기술 선택 위임(D-020)에 따라 유지·활용한다. 새 엔진/카메라 패키지는 R05에서 추가하지 않았다.
+
+| 이름 | 출처 URL | 라이선스·표기 | 실제 사용/유지 이유 | 제거 영향 |
+|---|---|---|---|---|
+| Unity Universal Render Pipeline 17.6.0 | [Unity 공식 안내](https://docs.unity.com/en-us/engine/6000.5/manual/packages-list/packages-all/pack-core/com-unity-render-pipelines-universal), [제작자 소스](https://github.com/Unity-Technologies/Graphics/tree/master/Packages/com.unity.render-pipelines.universal) | 설치본 LICENSE.md: Unity Companion License. [라이선스 원문](https://unity.com/legal/licenses/unity-companion-license). 표기: com.unity.render-pipelines.universal copyright © 2020 Unity Technologies ApS. 패키지의 라이선스/제3자 고지는 배포물에서 보존 | Rendering/DioramaPipeline·Renderer, 3D 조명·스프라이트 셰이더·Volume. 두 시점에서 사용 | manifest 삭제만으로 끝나지 않으며 Graphics/Quality·셰이더·후처리·asmdef와 화면/빌드 회귀 검토 필요 |
+
+해석된 의존 패키지 목록/버전과 AI 렌더링 콘텐츠는 [ASSET_LICENSES의 R03 절](ASSET_LICENSES.md)에 보존했다. 버전 근거는 로컬 lock/메타데이터이며 위 웹 페이지가 Unity 6000.6.10f1에서 이 버전을 테스트했다는 의미는 아니다. 실행 증거는 19/WORKLOG의 해당 작업 기록을 따른다.
+
+2026-11-25 [GPT] 수정 이력: 기존 장부 표는 보존하고 R03 실제 도입과 R05 유지 근거·출처/표기를 추가했다.

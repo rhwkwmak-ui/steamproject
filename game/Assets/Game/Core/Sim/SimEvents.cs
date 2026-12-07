@@ -60,7 +60,9 @@ namespace LivingNation.Core.Sim
         PlacementTrapsUnit,
         NothingQueued,
         NoCargo,
-        NotDropOff
+        NotDropOff,
+        SelfConstruction,
+        ProtectedUnit
     }
 
     public struct CommandResult

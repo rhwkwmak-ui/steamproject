@@ -28,11 +28,14 @@ namespace LivingNation.Presentation
         private readonly Action save,load;
         private readonly Action<int> restart;
         private readonly Func<int> selectedBuilding;
-        private readonly Label message,cityStats,detail,confirmation;
-        private readonly DropdownField leaders,companies;
+        private readonly Label message,cityStats,detail,confirmation,decisionBadge;
+        private readonly DropdownField companies;
         private readonly IntegerField quantity;
         private readonly PriceChart chart;
-        private readonly List<string> leaderIds=new List<string>(),companyIds=new List<string>();
+        private readonly DiplomacyPanel diplomacy;
+        private readonly CivicMinisterPanel civicMinisters;
+        private readonly List<string> companyIds=new List<string>();
+        private long lastNewsSeen;
         private Action pending;
         private string tab="diplomacy";
         private bool visible;
@@ -41,34 +44,36 @@ namespace LivingNation.Presentation
         private readonly Label finance;
         private readonly Label chartCaption;
         private readonly Dictionary<string,Texture2D> portraits = new Dictionary<string,Texture2D>();
-        private readonly VisualElement portrait;
         public IntegratedOverlay(VisualElement root,IntegratedWorld world,Func<int> selectedBuilding,Action save,Action load,Action<int> restart)
         {
             this.root=root;this.world=world;this.save=save;this.load=load;this.restart=restart;this.selectedBuilding=selectedBuilding;
             toolbar=Row();toolbar.name="integrated-toolbar";toolbar.style.position=Position.Absolute;toolbar.style.left=8;toolbar.style.right=8;toolbar.style.top=60;toolbar.style.backgroundColor=new Color(0.13f,0.22f,0.21f,0.98f);toolbar.style.paddingLeft=8;toolbar.style.paddingRight=8;
             cityStats=Text("");cityStats.style.flexGrow=1;toolbar.Add(cityStats);
             toolbar.Add(Button("배정 +1",()=>Worker(1)));toolbar.Add(Button("회수 -1",()=>Worker(-1)));
-            toolbar.Add(Button("정치 · 국제경제",()=>Open("diplomacy")));toolbar.Add(Button("저장",()=>Run(save)));toolbar.Add(Button("불러오기",()=>Confirm("현재 진행 대신 저장된 세계를 불러올까요?",()=>Run(load))));
+            toolbar.Add(Button("정치 · 국제경제",()=>Open("diplomacy")));
+            decisionBadge=Text("외교 결정 대기",13);decisionBadge.style.color=new Color(1f,.85f,.4f);decisionBadge.style.display=DisplayStyle.None;toolbar.Add(decisionBadge);
+            toolbar.Add(Button("저장",()=>Run(save)));toolbar.Add(Button("불러오기",()=>Confirm("현재 진행 대신 저장된 세계를 불러올까요?",()=>Run(load))));
             var choices=new List<string>();foreach(var n in world.Nations)choices.Add(n.Race.name+" · "+n.Leader.name);
             var nationChoice=new DropdownField(choices,world.PlayerIndex);nationChoice.style.width=175;toolbar.Add(nationChoice);
             toolbar.Add(Button("새 실험",()=>Confirm("현재 진행을 새 실험으로 교체할까요? 저장 후 진행하세요.",()=>restart(nationChoice.index))));root.Add(toolbar);
             backdrop=new VisualElement{name="politics-modal",focusable=true};backdrop.style.position=Position.Absolute;backdrop.style.left=0;backdrop.style.right=0;backdrop.style.top=0;backdrop.style.bottom=0;backdrop.style.backgroundColor=new Color(0.02f,0.04f,0.07f,0.78f);backdrop.style.display=DisplayStyle.None;
             backdrop.RegisterCallback<KeyDownEvent>(e=>{if(e.keyCode==KeyCode.Escape)Close();e.StopPropagation();});
             var window=new VisualElement();window.style.position=Position.Absolute;window.style.left=70;window.style.right=70;window.style.top=70;window.style.bottom=70;window.style.backgroundColor=new Color(0.10f,0.16f,0.19f);window.style.paddingTop=12;window.style.paddingBottom=12;window.style.paddingLeft=18;window.style.paddingRight=18;
-            var nav=Row();var title=Text("세계 집무실 · 국제 상인 길드",20);title.style.flexGrow=1;nav.Add(title);nav.Add(Button("지도자·협상",()=>Switch("diplomacy")));nav.Add(Button("국제 주식시장",()=>Switch("market")));nav.Add(Button("세계 정세",()=>Switch("news")));nav.Add(Button("닫기 (Esc)",Close));window.Add(nav);
-            message=Text("선택지 기반 협상 · 가상 기업 시장 · 모든 변화는 같은 게임 시간에 진행됩니다.");window.Add(message);
-            var leaderNames=new List<string>();foreach(var r in world.Relationships){var n=world.Nation(r.Other);leaderIds.Add(r.Other);leaderNames.Add(n.Race.name+" · "+n.Leader.name+" ("+Personality(n.Leader.personality)+")");}
-            leaders=new DropdownField("대화 상대",leaderNames,0);leaders.RegisterValueChangedCallback(e=>{pending=null;Refresh();});window.Add(leaders);
+            var nav=Row();var title=Text("세계 집무실 · 국제 상인 길드",20);title.style.flexGrow=1;nav.Add(title);nav.Add(Button("외교",()=>Switch("diplomacy")));nav.Add(Button("국제 주식시장",()=>Switch("market")));nav.Add(Button("내정 · 장관",()=>Switch("civic")));nav.Add(Button("세계 정세",()=>Switch("news")));nav.Add(Button("닫기 (Esc)",Close));window.Add(nav);
+            message=Text("선택지 기반 외교 · 가상 기업 시장 · 4부 장관 위임 · 모든 변화는 같은 게임 시간에 진행됩니다.");window.Add(message);
             var companyNames=new List<string>();foreach(var c in world.Companies){companyIds.Add(c.Definition.id);companyNames.Add(c.Definition.name);}
             companies=new DropdownField("가상 기업",companyNames,0);companies.RegisterValueChangedCallback(e=>{pending=null;Refresh();});window.Add(companies);
-            portrait=new VisualElement();portrait.style.width=72;portrait.style.height=72;window.Add(portrait);
-            body=new ScrollView();body.style.flexGrow=1;window.Add(body);detail=Text("");body.Add(detail);chart=new PriceChart();body.Add(chart);chartCaption=Text("");body.Add(chartCaption);finance=Text("");body.Add(finance);
+            body=new ScrollView();body.style.flexGrow=1;window.Add(body);
+            diplomacy=new DiplomacyPanel(world,(text,action)=>Confirm(text,action),text=>message.text=text,Portrait);body.Add(diplomacy.Root);
+            civicMinisters=new CivicMinisterPanel(world,text=>message.text=text);body.Add(civicMinisters.Root);
+            detail=Text("");body.Add(detail);chart=new PriceChart();body.Add(chart);chartCaption=Text("");body.Add(chartCaption);finance=Text("");body.Add(finance);
+            foreach(var e in world.News)lastNewsSeen=Math.Max(lastNewsSeen,e.id);
             quantity=new IntegerField("주식 수량"){value=1};window.Add(quantity);
             actionBar=Row();window.Add(actionBar);
             confirmation=Text("");confirmation.style.color=new Color(1f,0.85f,0.4f);window.Add(confirmation);
             var confirmRow=Row();confirmRow.Add(Button("확인 · 실행",()=>{var action=pending;pending=null;confirmation.text="";if(action!=null)action();Refresh();}));confirmRow.Add(Button("취소",()=>{pending=null;confirmation.text="";if(tab=="confirm")Close();}));window.Add(confirmRow);
 
-            foreach(var field in new VisualElement[]{leaders,companies,quantity,nationChoice})
+            foreach(var field in new VisualElement[]{companies,quantity,nationChoice})
             {
                 var input=field.Q<VisualElement>(className:"unity-base-field__input");
                 if(input!=null){input.style.color=new Color(.05f,.09f,.12f);input.style.backgroundColor=new Color(.87f,.93f,.89f);}
@@ -97,13 +102,13 @@ namespace LivingNation.Presentation
             texture.SetPixels(pixels);texture.Apply();portraits.Add(nation.Leader.id,texture);return texture;
         }
         public void Dispose(){foreach(var texture in portraits.Values)UnityEngine.Object.Destroy(texture);portraits.Clear();}
-        private static string Personality(string value){return value=="merchant"?"상인형":value=="military"?"군사형":value=="peaceful"?"평화형":"실리형";}
         private static VisualElement Row(){var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.alignItems=Align.Center;row.style.flexWrap=Wrap.Wrap;return row;}
         private static Label Text(string value,int size=14){var label=new Label(value);label.style.whiteSpace=WhiteSpace.Normal;label.style.fontSize=size;label.style.marginTop=5;label.style.marginBottom=5;return label;}
         private static Button Button(string text,Action action){var b=new Button(action){text=text};b.style.minHeight=30;b.style.marginLeft=4;b.style.marginTop=3;b.style.color=new Color(0.06f,0.1f,0.12f);b.style.backgroundColor=new Color(0.85f,0.91f,0.86f);return b;}
         private void Run(Action action){try{action();message.text="완료되었습니다.";}catch(Exception e){message.text="실패: "+e.Message;}}
         private void Worker(int delta){string result=world.AssignWorkers(selectedBuilding(),delta);message.text=result;laborNotice=result;laborNoticeUntil=Time.unscaledTime+3;Refresh();}
         public bool IsOpen { get { return visible; } }
+        internal void Audience(int n){Open("diplomacy");diplomacy.SelectNation(world.Nations[n].Leader.id);}
         public void Open(string page){visible=true;backdrop.style.display=DisplayStyle.Flex;backdrop.Focus();Switch(page);}
         private void Close(){visible=false;backdrop.style.display=DisplayStyle.None;pending=null;root.Q("world-input")?.Focus();}
         private void Switch(string page){tab=page;pending=null;confirmation.text="";RebuildActions();Refresh();}
@@ -113,25 +118,13 @@ namespace LivingNation.Presentation
             // Buttons are rebuilt only on tab changes, never every frame.
             foreach(var old in actionBar.Query<VisualElement>(className:"world-action").ToList())old.RemoveFromHierarchy();
             Action<string,Action> add=(label,action)=>{var b=Button(label,action);b.AddToClassList("world-action");actionBar.Add(b);};
-            if(tab=="diplomacy")
-            {
-                add("인사 · 국가 사정 듣기",()=>{message.text=world.Greet(Other());});
-                add("식량 20 ↔ 상대 철 5 제안",()=>Confirm("식량 20을 주고 철 5를 받을까요? 상대가 현재 상황으로 판단합니다.",()=>Trade("food",20,"iron",5)));
-                add("식량 20 ↔ 상대 금화 10 제안",()=>Confirm("식량 20을 팔고 금화 10을 받을까요?",()=>Trade("food",20,"gold",10)));
-                add("금화 20 ↔ 상대 식량 20 제안",()=>Confirm("금화 20을 주고 식량 20을 받을까요?",()=>Trade("gold",20,"food",20)));
-                add("무역협정 제안",()=>Confirm("실제 교역 조건에 영향을 주는 무역협정을 제안할까요?",()=>Treaty(true)));
-                add("무역협정 종료",()=>Confirm("협정을 종료하면 신뢰가 감소합니다. 종료할까요?",()=>Treaty(false)));
-                add("AI의 식량 요청 수락",()=>{var r=world.Relation(Other());if(!r.PendingFoodRequest){message.text="현재 요청이 없습니다.";return;}Confirm("AI가 요청한 식량 20 ↔ 철 5 교환을 승인할까요?",()=>Trade("food",20,"iron",5));});
-            }
+            // Diplomacy actions live in DiplomacyPanel (rebuilt there only when the relevant state changes).
             if(tab=="market")
             {
                 add("매수 주문 검토",()=>Order(true));add("매도 주문 검토",()=>Order(false));
             }
         }
-        private string Other(){return leaderIds[Mathf.Clamp(leaders.index,0,leaderIds.Count-1)];}
         private CompanyState Company(){return world.Company(companyIds[Mathf.Clamp(companies.index,0,companyIds.Count-1)]);}
-        private void Trade(string give,int amount,string receive,int count){string reason;world.Trade(Other(),give,amount,receive,count,out reason);message.text=reason;}
-        private void Treaty(bool enabled){string reason;world.NegotiateTreaty(Other(),enabled,out reason);message.text=reason;}
         private void Order(bool buy)
         {
             var c=Company();int count=quantity.value;int price=c.Price;string id=c.Definition.id;
@@ -146,15 +139,15 @@ namespace LivingNation.Presentation
             var player=world.Player;int free=0;foreach(var u in player.City.Units)if(u.State==UnitState.Idle&&u.CarryAmount==0)free++;
             var b=player.City.FindBuilding(selectedBuilding());var recipe=b==null?null:world.Definition.Recipe(b.Def.Id);
             cityStats.text=player.Race.name+" · "+player.Leader.name+" · 여분 일꾼 "+free+(recipe==null?"":" · "+b.Def.DisplayName+" 배정 "+world.AssignedWorkers(player,b.Id)+" · 생산 "+Mathf.FloorToInt((float)(b.ProductionProgress/recipe.seconds)*100)+"%");
+            DiplomacyNotices();
             if(Time.unscaledTime<laborNoticeUntil)cityStats.text=laborNotice;
             if(!visible)return;
-            portrait.style.display=tab=="diplomacy"?DisplayStyle.Flex:DisplayStyle.None;
-            leaders.style.display=tab=="diplomacy"?DisplayStyle.Flex:DisplayStyle.None;companies.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;chart.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;chartCaption.style.display=chart.style.display;quantity.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;finance.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;
-            if(tab=="diplomacy")
-            {
-                var n=world.Nation(Other());var r=world.Relation(Other());portrait.style.backgroundImage=new StyleBackground(Portrait(n));
-                detail.text=n.Leader.name+" · "+n.Race.name+" · "+Personality(n.Leader.personality)+"\n우호 "+r.Friendship+" / 신뢰 "+r.Trust+" / 군사 긴장 "+r.Tension+" · "+(r.TradeTreaty?"무역협정 유지":"무역협정 없음")+"\n상대 식량 "+n.City.Stock.Amount("food")+" · 철 "+n.City.Stock.Amount("iron")+" · 금화 "+n.City.Stock.Amount("gold")+"\n"+world.Greet(Other())+"\n즉시 교환 프로토타입입니다. 수송·정기 계약·군사 동맹은 후속 범위입니다.";
-            }
+            companies.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;chart.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;chartCaption.style.display=chart.style.display;quantity.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;finance.style.display=tab=="market"?DisplayStyle.Flex:DisplayStyle.None;
+            diplomacy.Root.style.display=tab=="diplomacy"?DisplayStyle.Flex:DisplayStyle.None;
+            civicMinisters.Root.style.display=tab=="civic"?DisplayStyle.Flex:DisplayStyle.None;
+            detail.style.display=(tab=="diplomacy"||tab=="civic")?DisplayStyle.None:DisplayStyle.Flex;
+            if(tab=="diplomacy")diplomacy.Refresh();
+            else if(tab=="civic")civicMinisters.Refresh();
             else if(tab=="market")
             {
                 var c=Company();var n=world.Nation(c.Definition.nation);chart.SetCompany(c);
@@ -170,6 +163,19 @@ namespace LivingNation.Presentation
                 detail.text=text.ToString();
             }
             else detail.text="현재 게임을 저장하거나 새 종족으로 다시 시작할 수 있습니다. 기존 진행을 교체하기 전에 확인하세요.";
+        }
+        // Diplomatic headlines that involve the player show briefly in the toolbar; pending decisions show a badge.
+        private void DiplomacyNotices()
+        {
+            string me=world.Player.Leader.id;
+            for(int i=0;i<world.News.Count;i++)
+            {
+                var e=world.News[i];if(e.id<=lastNewsSeen)continue;lastNewsSeen=e.id;
+                bool diplomatic=e.kind=="WarDeclared"||e.kind=="WarJoined"||e.kind=="PeaceMade"||e.kind=="SeparatePeace"||e.kind=="SanctionChanged"||e.kind=="SanctionCoalition"||e.kind=="MediationStarted"||e.kind=="MediationRefused"||e.kind=="AidSent"||e.kind=="AllianceCallRefused"||e.kind=="PeaceOffered"||e.kind=="TensionRising"||e.kind=="TreatySigned"||e.kind=="TreatyBroken";
+                if(diplomatic&&(e.nation==me||e.target==me)){laborNotice="외교 · "+e.cause;laborNoticeUntil=Time.unscaledTime+6;}
+            }
+            bool waiting=world.PlayerCall()!=null||world.MediationOnPlayer()!=null||world.PeaceOfferToPlayer()!=null;
+            decisionBadge.style.display=waiting?DisplayStyle.Flex:DisplayStyle.None;
         }
     }
 }

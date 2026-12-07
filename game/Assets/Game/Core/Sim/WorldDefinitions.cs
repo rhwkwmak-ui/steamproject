@@ -30,8 +30,11 @@ namespace LivingNation.Core.Sim
         public FoodRecipe[] recipes;
         public LeaderDefinition[] leaders;
         public CompanyDefinition[] companies;
+        // Loaded from Resources/Diplomacy.json (separate file so IntegratedWorld.json stays unchanged).
+        [NonSerialized] public DiplomacyRules diplomacy;
         public void Validate(GameDefinitions defs)
         {
+            if (diplomacy == null) throw new ArgumentException("Diplomacy rules are required.");
             if (races == null || races.Length != 4 || leaders == null || leaders.Length != 8 || recipes == null || companies == null || companies.Length == 0)
                 throw new ArgumentException("Four races and eight unique leaders are required.");
             if (!Finite(treatyRiskMultiplier) || treatyRiskMultiplier < 0 || treatyRiskMultiplier > 1) throw new ArgumentException("Invalid treaty risk multiplier.");
@@ -57,6 +60,7 @@ namespace LivingNation.Core.Sim
             var companyIds = new HashSet<string>();
             foreach (CompanyDefinition c in companies)
                 if(c == null || string.IsNullOrEmpty(c.id) || !companyIds.Add(c.id) || !leadersSeen.Contains(c.nation) || c.initialPrice < 1 || c.initialPrice > 100000 || c.shares < 1 || c.floatShares < 0 || c.floatShares > c.shares || !Finite(c.productionSensitivity) || !Finite(c.tradeSensitivity) || !Finite(c.riskSensitivity) || c.productionSensitivity < 0 || c.tradeSensitivity < 0 || c.riskSensitivity < 0) throw new ArgumentException("Invalid company.");
+            diplomacy.Validate(this);
         }
         internal static bool Finite(double value) { return !double.IsNaN(value) && !double.IsInfinity(value); }
         public RaceRule Race(string id) { foreach(var r in races) if(r.id==id)return r;return null; }

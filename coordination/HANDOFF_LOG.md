@@ -1,0 +1,115 @@
+# 다중 AI 이어하기 통합 인계 로그 (HANDOFF_LOG)
+
+- 최종 갱신: 2026-12-07 KST / 작성: Antigravity (`R06-ZELDA-DIRECTOR-20261207` · `R06-HANDOFF-BACKUP-20261207`)
+- 대상: 이 공유 폴더(`C:\STAEM_MAKER`)에서 이어서 작업할 모든 AI 에이전트(Claude Code, GPT/Codex, Antigravity 등) 및 개발자
+- 필수 선행 열람: [AGENTS.md](../AGENTS.md) · [CLAUDE.md](../CLAUDE.md) · [WORKLOG.md](../WORKLOG.md) · [19 현재상태](../docs/19_현재상태.md) · [06 결정기록](../docs/06_결정기록_DEC-000.md)
+
+---
+
+## 1. 프로젝트 한눈에 보기 (2026-12-07 기준)
+
+- **엔진·언어·파이프라인**: Unity `6000.6.10f1` (`C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe`) + C# + **URP 17.6.0** HD-2D 디오라마 파이프라인 (`D-014`, `D-016`, `D-021` 확정).
+- **장르·시점**: 판타지 4종족(인간·엘프·드루이드·저그(가칭))·8지도자 실시간 국가 운영 + 주인공 현장 탐험/스킬 + 외교/국제 주식시장 통합 시뮬레이션. **옥토패스 참고 HD-2D**, **가까운 사선 주인공 추적 시점 ↔ 국가 운영 탑뷰(`[F4]`) 전환** 필수 (`D-019`).
+- **최신 검증 기준선 (모두 통과 상태)**:
+  - 독립 C# Core + 30분 벤치마크 (`tools\test-core.ps1 -Benchmark`): **103/103 통과** (8개국 평균 `0.0042ms/tick`, 30분 Gen0 GC `5회`)
+  - 독립 참조 모듈 (`systems\ZeldaDirector\run-tests.ps1`): **60/60 통과** (`0.0031ms/tick`)
+  - Unity Compile (`tools\unity-check.ps1 -Action Compile`): **통과** (경고·오류 0)
+  - Unity EditMode (`tools\unity-check.ps1 -Action EditMode`): **29/29 통과**
+  - Unity PlayMode (`tools\unity-check.ps1 -Action PlayMode`): **7/7 통과**
+  - Windows 실행 빌드 (`tools\unity-check.ps1 -Action Build`): `builds\windows\LivingNationPrototype.exe` 생성 및 두 시점 자체 캡처(`artifacts\visual\r06-final-hero\hero-follow.png`, `artifacts\visual\r06-final-top\top-view.png`) 런타임 오류 **0건**
+
+---
+
+## 2. 마일스톤 누적 이력 (M1 → R06)
+
+| 단계 / 라운드 | 담당 AI | 핵심 구현 결과 | 관련 보고서 / 정본 |
+|---|---|---|---|
+| **M1 ~ CORE-CONTROL** | GPT · Claude | 사각 격자 배치·채집·건설·A* 연결 영역·일꾼 가두기 방지·유한 국제 주식시장·8지도자 통합 월드 | [30 PROTO-002](../docs/30_1차프로토타입_PROTO-002.md), [32 PROTO-003](../docs/32_통합경제외교시장_PROTO-003.md) |
+| **DIPLOMACY (D-018)** | Claude | 8개국 28쌍 관계망, 대외신인도, 단계적 단체 제재(경고→관세→금수), 외교·경제 전쟁, 피침국 지원 4종 | [35 DIP-001](../docs/35_외교시스템_대외신인도_DIP-001.md) |
+| **FIELD-LEADERS & R01** | GPT | HD-2D 대륙 지도(`RealmAtlas`), 6가지 지도자 성격 협상(수락/역제안/거절), 저장 스키마 4 / 세계 버전 3, CLI 검증 복구 | [36 FIELD-001](../docs/36_HD2D대륙과_지도자성격_FIELD-001.md), [R01 복구](reports/R01-EXECUTION-RECOVERY.md) |
+| **R02 자동 건설** | Claude · Antigravity · GPT | 유닛 미선택 건물 배치 → 유휴 일꾼 자동 배정(바쁜 채집 일꾼 미차출), 엘프 자체 마법 건설·저그 소모 건설 보존 | [R02 통합 보고](reports/R02-CONSTRUCTION-INTEGRATION.md) |
+| **R03 HD-2D URP** | Claude · Antigravity | URP 17.6.0 전환, 2:1 투영을 보존한 3D 높이 지형·절벽·바위산 디오라마, 보케 피사계 심도·블룸·나무/양피지 9-slice UI | [R03 통합 보고](reports/R03-HD2D-INTEGRATION.md) |
+| **R05 주인공·두 시점** | GPT | 별도 주인공(`leader-hero`) 생성·우클릭 이동·저장, 노동/해산 제외, `F4`/상단 버튼 사선 추적↔탑뷰 전환, 대륙 지도 복귀 보존 | [R05 보고](reports/R05-HERO-VIEWS.md), [39 TECH-001](../docs/39_기술도입과_실행계획_TECH-001.md) |
+| **R06 젤다식 창발 월드·전술·영웅·장관** | Antigravity | ① 시간대/5기후/원소 화학 격자(화염·수분·증기·강풍·젖은 지형 연쇄 감전) ② 간접 전술(`구역 점령` 공물 요충지·`진지 방어`·`휴식·보급`), 후퇴 태세 토글, 국가 식량 연동 휴대 식량(`FieldRation`), 4종족 병종 소집·3단계 강화 ③ 주인공 스킬 4종(`Q/W/E/R`) 및 필드 랜드마크 3종(유적·성소·수분 약점 화염 드래곤 보스+성유물) ④ 시민 행복·기근 회복·`D-012` 본성 보호·4부 장관 위임 탭 ⑤ 왕관 주인공/병사/보스 도트·URP 점광원 3기·건물 가림 반투명 | [선행 감사](reports/ZELDA-DIRECTOR-AUDIT-20261125.md), [R06 통합 보고](reports/R06-ZELDA-DIRECTOR-INTEGRATION.md) |
+
+---
+
+## 3. 사용자 확정 규칙 vs 프로토타입 실험값 vs 미정 항목
+
+### 3.1 사용자 확정 규칙 (임의 변경 금지)
+- **기반**: Windows PC / Steam 상업 출시 목표, Unity `6000.6.10f1` + C#, 논리 사각 격자(`D-014`~`D-017`).
+- **세계·종족**: 4종족(인간·엘프(무일꾼 마법 운영)·드루이드·`zerg`/"저그" **가칭 유지** `D-021`) × 남녀 지도자 2명 = 주요 8개국 (`D-008`, `D-017`, `D-021`).
+- **승패·길이**: 정복·문화·경제 3종 승리(`D-005`), **본성 함락만 패배**(추가 거점 함락은 패배 아님, 한 판 목표 3~6시간 `D-012`).
+- **시점·미술**: 옥토패스 참고 HD-2D, 주인공 사선 추적 ↔ 국가 운영 탑뷰 전환 필수(`D-019`), **URP 17.6.0 현행 적용**(`D-021`).
+- **전투 태세·식량(`D-021`)**:
+  - 부대 자율 후퇴는 **`[신중 후퇴 (체력 25% 이하 본성 귀환)]` ↔ `[결사항전 (명령 고수)]` 토글**(국가 기본 태세 + 개별 유닛 토글)로 제공.
+  - 전투 병사는 **개인 휴대 식량(`FieldRation`)**을 보유·소모하며, `휴식·보급` 시 국가 단일 식량 재고(`Stockpile`의 `food`)에서 차감 보충.
+
+### 3.2 프로토타입 실험값 (밸런스 튜닝 가능)
+- 카메라 각도(사선 30° / 탑뷰 55°), 줌, 주인공·병사 이동 속도, 스킬 마나/쿨타임, 원소 반응 지속 시간, 화염 드래곤 수분 약점 배율(`1.55x`), 요충지 공물 주기, 4부 장관 실행 주기·비용.
+
+### 3.3 아직 남아 있는 본편 미정/후속 과제
+- 도시 밖 대륙 간 실제 병력 원정·수송선/보급 마차 연결 방식 및 적 성 함락 시 4가지 처분(`D-010`: 점령/괴뢰/약탈/파괴) 실전 연결.
+- 지도자 간 정략결혼·포로·배신 동기 세부 규칙.
+- 정복·문화·경제 3종 승리의 최종 달성 수식과 캠페인 엔딩 화면.
+- 출시 전 제4종족(`zerg`/"저그")의 최종 고유 명칭 확정 및 상업 출시용 원화·음향·Steamworks SDK 연동.
+
+---
+
+## 4. 코드 아키텍처 및 폴더 소유 지도
+
+- `game/Assets/Game/Core/Sim/` — Unity 참조가 전혀 없는 순수 C# 결정론 시뮬레이션 (`GameSimulation`, `IntegratedWorld`, `IntegratedWorld.Diplomacy`, `IntegratedWorld.Director`, `LeaderCouncil`, `LeaderHero`, `StockMarketSystem`, `WorldSnapshot`).
+- `game/Assets/Game/Core/Director/` — R06 통합 디렉터 코어 (`DirectorDefinitions`, `WorldChemistrySystem`, `TacticalCommandSystem`, `HeroExpeditionSystem`, `CivicVitalityAndMinisterSystem`, `CameraDirectorMath`, `DirectorWorldCoordinator`).
+- `game/Assets/Game/Presentation/` — URP HD-2D 디오라마·스프라이트·입력·UI Toolkit (`PrototypeBootstrap` + `.Hero` + `.Director`, `PrototypeMapView` + `.Director`, `DioramaStage`, `DirectorPixelArt`, `DirectorHudPanel`, `CivicMinisterPanel`, `IntegratedOverlay`, `DiplomacyPanel`, `RealmAtlas`, `IntegratedPersistence`).
+- `game/Assets/Game/Resources/` — 데이터 정의 및 URP 셰이더 (`PrototypeConfig.json`, `IntegratedWorld.json`, `HighlandMap.json`, `Diplomacy.json`, `HighlandField.shader`, `PixelSpriteLit.shader`, `SpriteShadow.shader`, `OverlaySprite.shader`).
+- `tests/Core/` — 독립 C# 고속 회귀 및 30분 벤치마크 (`ControlTests`, `WorldTests`, `DiplomacyTests`, `CourtTests`, `DirectorCoreTests`, `WorldBench`).
+- `game/Assets/Game/Tests/` — Unity `EditMode` (29개) 및 `PlayMode` (7개) 자동 통합 검사.
+- `tools/` — 협업 잠금(`coordination.ps1`), 코어 검사(`test-core.ps1`), Unity 배치 검사(`unity-check.ps1`), 자체 플레이어 캡처(`capture-player.ps1`), 문서 무결성(`check_workspace.ps1`), Git/GitHub 백업(`backup-github.ps1`).
+
+---
+
+## 5. 다음 AI가 절대 깨뜨리면 안 되는 회귀 계약 (Critical Invariants)
+
+1. **`WORKLOG.md` 수정·삭제 절대 금지**: `WORKLOG.md`는 항상 파일 맨 끝에 Append만 수행한다. 기존 줄을 고치거나 덮어쓰지 않는다.
+2. **문서 링크 규칙 (`tools\check_workspace.ps1`)**: 루트·`docs/`·`game/` 안의 `.md` 파일에서는 반드시 문서 위치 기준 **상대 경로**(`../artifacts/...`, `06_결정기록_DEC-000.md`)만 사용한다(`file:///` 절대 경로를 문서 안에 쓰면 `check_workspace.ps1` 링크 검사에서 실패함). 또한 `AGENTS.md`와 `CLAUDE.md`의 2행 이후 본문은 반드시 **100% 동일**하게 유지한다.
+3. **저장 호환성 & `double` 비트 보존 (`IntegratedPersistence.cs`)**:
+   - `Resources/*.json` 4개 파일(`PrototypeConfig.json`, `IntegratedWorld.json`, `HighlandMap.json`, `Diplomacy.json`)의 바이트가 바뀌면 `ContentHash`가 달라져 기존 저장 파일 로드가 거절된다. 불가피한 스키마 변경 시 반드시 버전 상향과 마이그레이션 경로를 함께 작성한다.
+   - `WorldSnapshot` 안에 새로 추가하는 모든 `double` 필드는 `IntegratedPersistence.PreserveNumbers`에 등록해 IEEE-754 `Int64` 비트로 보존해야 저장 전후 시뮬레이션 미래가 100% 일치한다.
+4. **기존 PlayMode / Core 테스트 계약 보존**:
+   - `BootstrapSmokeTests`: 호스트 하위 `Camera` 컴포넌트 개수는 정확히 `1`개여야 한다.
+   - `HeroViewTests`: `sim.Units` 안의 비주인공 유닛은 유휴 일꾼 `3`기여야 하므로, 전투 병사(`CombatUnit`)는 `sim.Units`에 섞지 않고 `world.Director.Tactical.Units`에서 독립 관리한다. 또한 `CameraRig.SetMode`는 1프레임 내 회전 변경과 대륙 지도(`RealmAtlas`) 닫기 후 정확한 회전 복원(`< 0.01°`)을 보장해야 한다.
+   - `ControlTests` (24개): 채집 중인 바쁜 일꾼은 자동 건설 현장으로 차출하지 않으며(`WorkerBehavior.cs`), 현장 등록 순서 대기열 계약을 유지한다.
+5. **잠금 및 단일 Unity 실행 규칙**:
+   - 작업 전 `tools\coordination.ps1 -Action Status`로 다른 AI 점유 여부를 확인하고 `Claim` 후 작업, 종료 시 반드시 `Release`한다. 문서와 Git 인덱스를 함께 다룰 때는 반드시 `shared-docs` → `git-index` 순서로 잠금을 획득한다.
+   - 같은 `game/` 프로젝트에 Unity 배치 프로세스(`unity-check.ps1`)를 **절대 동시 실행하지 말고 순차 실행**한다.
+
+---
+
+## 6. 다음 AI를 위한 추천 작업 시작 명령어
+
+```powershell
+# 1. 협업 잠금 상태 및 문서 무결성 확인
+& .\tools\coordination.ps1 -Action Status
+& .\tools\check_workspace.ps1
+
+# 2. 독립 Core 103개 테스트 + 30분 벤치마크 (약 3초)
+& .\tools\test-core.ps1 -Benchmark
+
+# 3. Unity 순차 검증 (Compile -> EditMode -> PlayMode -> Build)
+& .\tools\unity-check.ps1 -Action Compile
+& .\tools\unity-check.ps1 -Action EditMode
+& .\tools\unity-check.ps1 -Action PlayMode
+& .\tools\unity-check.ps1 -Action Build
+
+# 4. 두 시점 자체 화면 캡처
+& .\tools\capture-player.ps1 -OutDir 'artifacts\visual\check-hero' -Name 'hero-follow' -Seconds 5
+& .\tools\capture-player.ps1 -OutDir 'artifacts\visual\check-top' -Name 'top-view' -Seconds 5 -Extra @('-topView')
+```
+
+---
+
+## 7. 다음 우선순위 백로그 (Next Steps)
+
+1. **[P1] 대륙 8개국 군사 원정·수송 및 적 성 함락 4선택(`D-010`) 연결**: 도시 내부 전술 부대와 보급품을 대륙 지도(`RealmAtlas`) 경유 원정/방어에 연결하고, 적 거점 함락 시 점령·괴뢰화·약탈·파괴 선택과 외교 신인도(`D-018`) 파장을 통합.
+2. **[P2] 정복·문화·경제 3종 승리 판정 및 캠페인 진행 HUD**: `D-005`/`D-012` 기준 3종 승리 진행률 트래커, 본성 함락 패배 처리, 엔딩/통계 화면 구현.
+3. **[P3] 외교 심화(정략결혼·포로·동맹 배신 동기) 및 상업 출시 준비**: 지도자 관계 사건 심화, 제4종족 정식 고유 명칭 확정 반영, 사운드/최종 원화 교체 및 Steamworks 어댑터 분리 연결.

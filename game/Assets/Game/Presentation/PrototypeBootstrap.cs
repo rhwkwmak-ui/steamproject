@@ -15,6 +15,7 @@ namespace LivingNation.Presentation
         private GameSimulation sim;
         private IntegratedWorld world;
         private IntegratedOverlay overlay;
+        private RealmAtlas atlas;
         private SimClock clock;
         private CameraRig rig;
         private PrototypeMapView view;
@@ -47,8 +48,9 @@ namespace LivingNation.Presentation
         private void Initialize()
         {
             setup = GameDataLoader.LoadFromResources();
-            if (world == null) world = new IntegratedWorld(IntegratedPersistence.LoadDefinition(), setup.Definitions, setup.Map, 0);
+            if (world == null) world = FoundWorld(0);
             sim = world.Player.City;
+            sim.EnsureLeaderHero();
             if (clock == null) clock = new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame);
             rig = new CameraRig(transform, setup.Config.camera, sim.Map.Width, sim.Map.Height);
             view = new PrototypeMapView(transform, sim, setup.Config, world.Definition);
@@ -60,14 +62,18 @@ namespace LivingNation.Presentation
                 descriptions[building.id] = building.description;
                 if (!building.playerBuildable || !world.CanBuild(building.id)) continue;
                 BuildingDef def = setup.Definitions.FindBuilding(building.id);
-                string label = def.DisplayName + " (" + GameText.Cost(setup.Definitions, def.Cost) + ")";
+                string cost = GameText.Cost(setup.Definitions, def.Cost);
+                string hotkey = "";
                 KeyCode key;
                 if (!string.IsNullOrEmpty(building.hotkey) && Enum.TryParse(building.hotkey, true, out key))
                 {
                     hotkeys[key] = building.id;
-                    label += " [" + building.hotkey.ToUpperInvariant() + "]";
+                    hotkey = building.hotkey.ToUpperInvariant();
                 }
-                options.Add(new BuildOption(building.id, label));
+                Color swatch;
+                if (string.IsNullOrEmpty(building.color) || !ColorUtility.TryParseHtmlString(building.color, out swatch))
+                    swatch = new Color(0.65f, 0.72f, 0.78f);
+                options.Add(new BuildOption(building.id, def.DisplayName, hotkey, cost, swatch));
             }
 
             var actions = new HudActions();
@@ -82,8 +88,12 @@ namespace LivingNation.Presentation
             hud = new PrototypeHud(gameObject, options, actions);
             input = new PlayerInputController(sim, clock, hud, view, rig, hotkeys);
             overlay = new IntegratedOverlay(hud.Root, world, () => input.Selection.Building, () => IntegratedPersistence.Save(world, clock), LoadSession, NewSession);
+            atlas = new RealmAtlas(transform,hud.Root,rig.Camera,world,overlay.Audience);
+            hud.AttachIntegratedControls();
+            InitializeHeroView();
+            InitializeDirectorPresentation();
 
-            hud.ShowNotice("일꾼을 드래그로 선택한 뒤 나무를 우클릭해 채집을 시작하세요.", false, Time.unscaledTime);
+            hud.ShowNotice("건물을 고른 뒤 지도에서 지을 위치를 클릭하세요.", false, Time.unscaledTime);
             RefreshHud();
         }
 
@@ -103,8 +113,10 @@ namespace LivingNation.Presentation
                 if (message != null) hud.ShowNotice(message, warning, now);
             }
 
-            if (overlay.IsOpen) input.OnFocusLost(); else input.Update(Time.unscaledDeltaTime);
+            if (overlay.IsOpen || atlas.IsOpen) input.OnFocusLost(); else input.Update(Time.unscaledDeltaTime);
             view.Sync(sim, clock.Alpha, input.Selection, now);
+            UpdateHeroView();
+            UpdateDirectorPresentation(now);
             hud.UpdateNotice(now);
             if (now >= nextHudRefresh)
             {
@@ -120,14 +132,15 @@ namespace LivingNation.Presentation
             text.Length = 0;
             foreach (ResourceDef resource in defs.Resources)
             {
+                int amount = sim.Stock.Amount(resource.Id);
+                hud.SetResourceValue(resource.Id, resource.DisplayName, amount);
                 if (text.Length > 0) text.Append("    ");
-                text.Append(resource.DisplayName).Append(' ').Append(sim.Stock.Amount(resource.Id));
+                text.Append(resource.DisplayName).Append(' ').Append(amount);
             }
             string resources = text.ToString();
             string population = "인구 " + sim.PopulationUsed + "/" + sim.PopulationCap;
             int minute = sim.MinuteOfDay;
-            string time = sim.Day + "일차 " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00")
-                + (clock.Paused ? " · 일시정지" : " · " + clock.Speed + "배속");
+            string time = sim.Day + "일차 " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
             hud.SetTopBar(resources, population, time);
             hud.SetSpeed(clock.Paused, clock.Speed);
             hud.SetIdleCount(input.IdleWorkerCount());
@@ -144,6 +157,7 @@ namespace LivingNation.Presentation
         private void RefreshSelection(GameDefinitions defs)
         {
             SelectionState selection = input.Selection;
+            hud.SetFoodLaborVisible(false);
             if (selection.Units.Count > 0)
             {
                 if (selection.Units.Count == 1)
@@ -152,10 +166,17 @@ namespace LivingNation.Presentation
                     foreach (int id in selection.Units) unit = sim.FindUnit(id);
                     if (unit != null)
                     {
+                        if (unit.Def.IsLeaderHero)
+                        {
+                            hud.SetSelection(world.Player.Leader.name + " · 주인공", "국가 지도자", new Color(1f, .8f, .25f),
+                                "상태: " + GameText.StateText(defs, unit) + "\n주인공 시점에서 우클릭으로 이동\nF4: 주인공 시점 / 탑뷰 전환",
+                                null, false, false);
+                            return;
+                        }
                         string carry = unit.CarryAmount > 0
                             ? GameText.ResourceName(defs, unit.CarryResourceId) + " " + unit.CarryAmount + "/" + unit.Def.CarryCapacity
                             : "없음";
-                        hud.SetSelection(unit.Def.DisplayName + " #" + unit.Id,
+                        hud.SetSelection(unit.Def.DisplayName + " #" + unit.Id, null, Color.clear,
                             "상태: " + GameText.StateText(defs, unit) + "\n운반: " + carry
                             + "\n이동 " + unit.Def.MoveSpeed + "칸/초 · 채집 " + unit.Def.GatherPerSecond + "/초 · 건설 " + unit.Def.BuildPerSecond + "/초",
                             null, false, true);
@@ -178,7 +199,7 @@ namespace LivingNation.Presentation
                     if (text.Length > 0) text.Append('\n');
                     text.Append(pair.Key).Append(' ').Append(pair.Value).Append("명");
                 }
-                hud.SetSelection("유닛 " + selection.Units.Count + "명 선택", text.ToString(), null, false, true);
+                hud.SetSelection("유닛 " + selection.Units.Count + "명 선택", null, Color.clear, text.ToString(), null, false, true);
                 return;
             }
 
@@ -189,16 +210,36 @@ namespace LivingNation.Presentation
                 string description;
                 descriptions.TryGetValue(def.Id, out description);
                 text.Length = 0;
-                text.Append(description ?? "");
+                string badgeText = null;
+                Color badgeColor = Color.clear;
                 if (!building.Completed)
-                    text.Append("\n건설 진행 ").Append(Mathf.FloorToInt((float)building.BuildFraction * 100f))
-                        .Append("% · 일꾼을 선택하고 우클릭하면 건설을 돕습니다.");
+                {
+                    ConstructionInfo info = ConstructionStateView.Inspect(sim, building);
+                    int percent = Mathf.FloorToInt((float)building.BuildFraction * 100f);
+                    badgeText = ConstructionStateView.ShortLabel(info.Stage);
+                    badgeColor = StageBadgeColor(info.Stage);
+                    if (!string.IsNullOrEmpty(description)) text.Append(description).Append('\n');
+                    text.Append("진행 ").Append(percent).Append("% · ");
+                    if (info.Stage == ConstructionStage.WaitingForCrew) text.Append("여유 일꾼이 생기면 자동 배정됩니다.");
+                    else if (info.Stage == ConstructionStage.WorkerMoving) text.Append("일꾼 ").Append(info.MovingWorkers).Append("명 이동 중");
+                    else if (info.Stage == ConstructionStage.Building)
+                    {
+                        text.Append("일꾼 ").Append(info.ActiveBuilders).Append("명 작업 중");
+                        if (info.MovingWorkers > 0) text.Append(" (이동 ").Append(info.MovingWorkers).Append("명)");
+                    }
+                    else if (info.Stage == ConstructionStage.ElfAutoBuilding) text.Append("정령 마법으로 자동 건설 중");
+                    else text.Append("자가 건설 진행 중");
+                }
                 else if (building.QueuedUnits > 0)
                 {
+                    text.Append(description ?? "");
+                    badgeText = "생산 중";
+                    badgeColor = new Color(0.55f, 0.80f, 0.98f);
                     UnitDef trained = defs.FindUnit(def.TrainsUnitId);
                     int percent = trained != null ? Mathf.FloorToInt((float)(building.TrainProgress / trained.TrainSeconds) * 100f) : 0;
                     text.Append("\n생산 대기열 ").Append(building.QueuedUnits).Append(" · 진행 ").Append(percent).Append('%');
                 }
+                else text.Append(description ?? "");
                 FoodRecipe recipe = world.Definition.Recipe(def.Id);
                 if (recipe != null && building.Completed)
                 {
@@ -222,22 +263,34 @@ namespace LivingNation.Presentation
                     else if (building.RallyResourceId != null) text.Append("\n집결: ").Append(GameText.ResourceName(defs, building.RallyResourceId)).Append(" 채집 · 우클릭으로 변경");
                     else text.Append("\n집결 지점 있음 · 건물 위 우클릭으로 해제");
                 }
-                string title = def.DisplayName + (building.Completed ? "" : " (건설 중)");
-                hud.SetSelection(title, text.ToString(), trainText, trainOk, false);
+                hud.SetSelection(def.DisplayName, badgeText, badgeColor, text.ToString(), trainText, trainOk, false);
                 hud.SetCancel(!building.Completed ? "건설 취소 (Del)" : building.QueuedUnits > 0 ? "생산 취소 (Del)" : null);
+                hud.SetFoodLaborVisible(recipe != null && building.Completed);
                 return;
             }
 
             ResourceNode node = sim.FindNode(selection.Node);
             if (node != null)
             {
-                hud.SetSelection(node.Def.DisplayName + " 자원",
-                    "남은 양 " + node.Remaining + "/" + node.Initial + "\n일꾼을 선택하고 이 자원을 우클릭하면 채집합니다.", null, false, false);
+                hud.SetSelection(node.Def.DisplayName + " 자원", null, Color.clear,
+                    "남은 양 " + node.Remaining + "/" + node.Initial, null, false, false);
                 return;
             }
 
-            hud.SetSelection("선택 없음",
-                "일꾼을 클릭하거나 드래그해 선택하세요.\n자원을 우클릭하면 채집, 빈 땅을 우클릭하면 이동합니다.", null, false, false);
+            hud.SetSelection(null, null, Color.clear, null, null, false, false);
+        }
+
+        private static Color StageBadgeColor(ConstructionStage stage)
+        {
+            switch (stage)
+            {
+                case ConstructionStage.WaitingForCrew: return new Color(0.86f, 0.78f, 0.56f);
+                case ConstructionStage.WorkerMoving: return new Color(0.58f, 0.86f, 0.96f);
+                case ConstructionStage.Building: return new Color(0.56f, 0.90f, 0.56f);
+                case ConstructionStage.ElfAutoBuilding: return new Color(0.48f, 0.94f, 0.80f);
+                case ConstructionStage.SelfBuilding: return new Color(0.82f, 0.62f, 0.92f);
+                default: return new Color(0.84f, 0.87f, 0.9f);
+            }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -247,6 +300,8 @@ namespace LivingNation.Presentation
 
         private void OnDestroy()
         {
+            DisposeDirectorPresentation();
+            if (atlas != null) atlas.Dispose();
             if (overlay != null) overlay.Dispose();
             if (hud != null) hud.Dispose();
             if (view != null) view.Dispose();

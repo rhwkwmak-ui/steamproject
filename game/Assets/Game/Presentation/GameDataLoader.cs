@@ -57,12 +57,23 @@ namespace LivingNation.Presentation
         {
             TextAsset asset = Resources.Load<TextAsset>(ResourcePath);
             if (asset == null) throw new InvalidOperationException("Resources/" + ResourcePath + ".json is missing.");
-            return Parse(asset.text);
+            var field=Resources.Load<TextAsset>("HighlandMap");
+            if(field==null)throw new InvalidOperationException("HighlandMap.json missing.");
+            var map=JsonUtility.FromJson<HighlandMap>(field.text);
+            var config=JsonUtility.FromJson<PrototypeConfig>(asset.text);
+            var terrains=new List<TerrainDto>(config.terrains);terrains.AddRange(map.terrains);
+            config.terrains=terrains.ToArray();config.map.rows=map.rows;
+            return ParseConfig(config);
         }
 
         public static GameSetup Parse(string json)
         {
-            PrototypeConfig config = JsonUtility.FromJson<PrototypeConfig>(json);
+            return ParseConfig(JsonUtility.FromJson<PrototypeConfig>(json));
+        }
+
+        [Serializable] private sealed class HighlandMap { public TerrainDto[] terrains=null; public string[] rows=null; }
+        private static GameSetup ParseConfig(PrototypeConfig config)
+        {
             if (config == null) throw new InvalidOperationException("Prototype config is empty.");
             Require(config.rules != null, "rules section missing");
             Require(config.camera != null, "camera section missing");
@@ -88,6 +99,7 @@ namespace LivingNation.Presentation
                 foreach (UnitDto u in config.units)
                     units.Add(new UnitDef(u.id, u.name, u.moveSpeed, u.gatherPerSecond, u.carryCapacity, u.buildPerSecond,
                         u.populationCost, u.trainSeconds, Costs(u.cost)));
+                units.Add(GameSimulation.CreateLeaderHeroDefinition());
                 var buildings = new List<BuildingDef>();
                 foreach (BuildingDto b in config.buildings)
                     buildings.Add(new BuildingDef(b.id, b.name, b.size, Costs(b.cost), b.buildSeconds, b.populationCapacity,

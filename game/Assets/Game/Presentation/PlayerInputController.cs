@@ -33,6 +33,11 @@ namespace LivingNation.Presentation
 
         public readonly SelectionState Selection = new SelectionState();
         public string PlacementId { get; private set; }
+        public System.Action ToggleView;
+        public System.Func<Vector3, bool, bool> OnWorldLeftClickExtra;
+        public System.Func<Vector3, bool> OnWorldRightClickExtra;
+        public System.Func<KeyCode, bool> OnKeyPressExtra;
+        public System.Func<bool> OnCancelExtra;
 
         private bool hasPointer;
         private Vector2 pointer;
@@ -86,9 +91,10 @@ namespace LivingNation.Presentation
                 rig.Pan(direction, deltaTime);
             }
             DropMissingSelection();
-            string hint = RefreshPreview();
+            bool hintWarning;
+            string hint = RefreshPreview(out hintWarning);
             if (PlacementId == null) hint = ContextHint();
-            hud.SetHoverHint(hasPointer && !dragging && !panning ? hint : null, pointer);
+            hud.SetHoverHint(hasPointer && !dragging && !panning ? hint : null, pointer, hintWarning);
         }
 
         public int IdleWorkerCount()
@@ -110,35 +116,56 @@ namespace LivingNation.Presentation
         }
 
         // Updates the placement preview; returns the reason text shown next to the cursor.
-        private string RefreshPreview()
+        private string RefreshPreview(out bool warning)
         {
+            warning = false;
             BuildingDef def = sim.Definitions.FindBuilding(PlacementId);
             if (def == null || !hasPointer) { view.HidePreview(); return null; }
             Cell origin = PlacementOrigin(def);
-            CommandError error = sim.ValidatePlacement(def, origin);
+            // Same checks PlaceBuildingAuto makes before spending (footprint, race, spare worker for
+            // consuming races, builder reachability), so a green preview never fails on click.
+            CommandError error = sim.ValidateAutoPlacement(def, origin);
             string lacking;
             bool affordable = sim.Stock.CanAfford(def.Cost, out lacking);
-            view.ShowPreview(def.Size, origin, error == CommandError.None && affordable);
-            if (error != CommandError.None) return GameText.Error(sim.Definitions, CommandResult.Fail(error, null));
-            if (!affordable) return GameText.ResourceName(sim.Definitions, lacking) + " 부족";
-            return "좌클릭: " + def.DisplayName + " 건설 (" + GameText.Cost(sim.Definitions, def.Cost) + ")";
+            bool valid = error == CommandError.None && affordable;
+            view.ShowPreview(def, origin, valid, sim);
+            if (error != CommandError.None)
+            {
+                warning = true;
+                return PlacementError(error);
+            }
+            if (!affordable)
+            {
+                warning = true;
+                return GameText.ResourceName(sim.Definitions, lacking) + " 부족 · " + GameText.Cost(sim.Definitions, def.Cost);
+            }
+            return "좌클릭 배치 · " + GameText.Cost(sim.Definitions, def.Cost);
+        }
+
+        // Placement-specific wording for the automatic-construction refusals.
+        private string PlacementError(CommandError error)
+        {
+            if (error == CommandError.Unreachable) return "일꾼이 갈 수 없는 자리입니다.";
+            if (error == CommandError.NoUnits && sim.RacialRules != null && sim.RacialRules.consumeBuilder) return "건설에 투입할 대기 일꾼이 없습니다.";
+            return GameText.Error(sim.Definitions, CommandResult.Fail(error, null));
         }
 
         // What a right-click would do at the cursor for the current selection (null = plain move).
         private string ContextHint()
         {
             if (!hasPointer) return null;
+            if (rig.Mode == PlayCameraMode.HeroFollow) return "우클릭: 주인공 이동 · F4: 탑뷰";
             Vector3 world = rig.PanelToWorld(hud.Root, pointer);
             if (Selection.Units.Count == 0)
             {
                 Building selected = sim.FindBuilding(Selection.Building);
-                return selected != null && selected.Def.TrainsUnitId != null ? "우클릭: 집결 지점 지정" : null;
+                return selected != null && selected.Completed && selected.Def.TrainsUnitId != null ? "우클릭: 집결 지점 지정" : null;
             }
             ResourceNode node = sim.FindNode(NodeUnder(world));
             if (node != null) return "우클릭: " + node.Def.DisplayName + " 채집 (남은 " + node.Remaining + ")";
             Building building = sim.FindBuilding(BuildingUnder(world));
             if (building == null) return null;
-            if (!building.Completed) return "우클릭: 건설 돕기 (" + Mathf.FloorToInt((float)building.BuildFraction * 100f) + "%)";
+            if (!building.Completed) return null;
             if (building.Def.IsDropOff && AnySelectedCarrying()) return "우클릭: 자원 반납";
             return null;
         }
@@ -246,12 +273,15 @@ namespace LivingNation.Presentation
 
         private void ResetPointerGestures()
         {
+            int previousLeft = leftPointerId, previousPan = panPointerId;
             leftDown = false;
             dragging = false;
             panning = false;
             leftPointerId = -1;
             panPointerId = -1;
             hud.HideDragBox();
+            if (previousLeft >= 0 && hud.WorldSurface.HasPointerCapture(previousLeft)) hud.WorldSurface.ReleasePointer(previousLeft);
+            if (previousPan >= 0 && hud.WorldSurface.HasPointerCapture(previousPan)) hud.WorldSurface.ReleasePointer(previousPan);
         }
 
         private void OnWheel(WheelEvent e)
@@ -266,6 +296,7 @@ namespace LivingNation.Presentation
         private void ClickSelect(bool additive)
         {
             Vector3 world = rig.PanelToWorld(hud.Root, pointer);
+            if (OnWorldLeftClickExtra != null && OnWorldLeftClickExtra(world, additive)) return;
             int unitId = view.PickUnit(world);
             if (unitId != 0)
             {
@@ -405,12 +436,21 @@ namespace LivingNation.Presentation
         private void IssueContextCommand()
         {
             Vector3 world = rig.PanelToWorld(hud.Root, pointer);
+            if (OnWorldRightClickExtra != null && OnWorldRightClickExtra(world)) return;
             Cell cell = IsoProjection.WorldToCell(world);
+            if (rig.Mode == PlayCameraMode.HeroFollow)
+            {
+                Unit hero = sim.LeaderHero;
+                if (hero == null) return;
+                CommandResult result = sim.MoveUnits(new[] { hero.Id }, cell);
+                view.FlashCommand(cell, result.Success, Now);
+                if (!result.Success) Notify(GameText.Error(sim.Definitions, result), true);
+                return;
+            }
             if (Selection.Units.Count == 0)
             {
                 Building trainer = sim.FindBuilding(Selection.Building);
                 if (trainer != null && trainer.Def.TrainsUnitId != null) { SetRally(trainer, world, cell); return; }
-                Notify("명령할 일꾼을 먼저 선택하세요 (좌클릭 또는 드래그).", true);
                 return;
             }
             List<int> selected = SelectedIds();
@@ -467,8 +507,9 @@ namespace LivingNation.Presentation
         {
             BuildingDef def = sim.Definitions.FindBuilding(buildingId);
             if (def == null || !def.PlayerBuildable) return;
+            if (PlacementId == def.Id) { CancelPlacement(); return; }
             PlacementId = def.Id;
-            Notify(def.DisplayName + " 배치 · 좌클릭 확정 · Shift+클릭 연속 · 우클릭/Esc 취소", false);
+            hud.SetPlacementActive(PlacementId);
         }
 
         public void CancelPlacement()
@@ -476,34 +517,25 @@ namespace LivingNation.Presentation
             if (PlacementId == null) return;
             PlacementId = null;
             view.HidePreview();
-            Notify("배치를 취소했습니다.", false);
+            hud.SetPlacementActive(null);
         }
 
         private void ConfirmPlacement(bool keepPlacing)
         {
             BuildingDef def = sim.Definitions.FindBuilding(PlacementId);
-            if (def == null) { PlacementId = null; return; }
+            if (def == null) { PlacementId = null; hud.SetPlacementActive(null); return; }
             Cell origin = PlacementOrigin(def);
-            ids.Clear();
-            bool queued = false;
-            foreach (int id in Selection.Units)
-            {
-                Unit unit = sim.FindUnit(id);
-                if (unit == null || !unit.Def.CanBuild) continue;
-                // Shift-placing a row: builders already on a site finish it first and then move on
-                // to the next unfinished site nearby, instead of abandoning it for the newest one.
-                if (keepPlacing && (unit.State == UnitState.MovingToBuild || unit.State == UnitState.Building)) { queued = true; continue; }
-                ids.Add(id);
-            }
-            ids.Sort();
-            CommandResult result = sim.PlaceBuilding(def.Id, origin, ids);
+            CommandResult result = sim.PlaceBuildingAuto(def.Id, origin);
             view.FlashCommand(origin, result.Success, Now);
-            if (!result.Success) { Notify(GameText.Error(sim.Definitions, result), true); return; }
-            string builders = ids.Count > 0 ? " · 일꾼 " + ids.Count + "명 이동"
-                : queued ? " · 앞 현장을 마친 일꾼이 이어서 짓습니다"
-                : " — 일꾼을 선택하고 현장을 우클릭해 건설하세요";
-            Notify(def.DisplayName + " 건설 시작 (" + GameText.Cost(sim.Definitions, def.Cost) + " 사용)" + builders, false);
-            if (!keepPlacing) { PlacementId = null; view.HidePreview(); }
+            if (!result.Success)
+            {
+                Notify(result.Error == CommandError.InsufficientResources ? GameText.Error(sim.Definitions, result) : PlacementError(result.Error), true);
+                return;
+            }
+            Building site = sim.FindBuilding(result.Value);
+            ConstructionInfo info = ConstructionStateView.Inspect(sim, site);
+            Notify(def.DisplayName + " · " + ConstructionStateView.ShortLabel(info.Stage), false);
+            if (!keepPlacing) { PlacementId = null; view.HidePreview(); hud.SetPlacementActive(null); }
         }
 
         public void TrainSelected()
@@ -564,13 +596,20 @@ namespace LivingNation.Presentation
             KeyCode key = e.keyCode;
             if (key == KeyCode.None) return;
             bool first = held.Add(key);
+            if (first && key != KeyCode.Escape && OnKeyPressExtra != null && OnKeyPressExtra(key))
+            {
+                e.StopPropagation();
+                return;
+            }
             switch (key)
             {
                 case KeyCode.Escape:
                     if (PlacementId != null) CancelPlacement();
+                    else if (OnCancelExtra != null && OnCancelExtra()) { }
                     else Selection.Clear();
                     break;
                 case KeyCode.Space: if (first) TogglePause(); break;
+                case KeyCode.F4: if (first && ToggleView != null) ToggleView(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: if (first) SetSpeed(1); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: if (first) SetSpeed(2); break;
                 case KeyCode.Alpha3: case KeyCode.Keypad3: if (first) SetSpeed(5); break;

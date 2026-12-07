@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+
+namespace LivingNation.ZeldaDirector
+{
+    [Serializable]
+    public sealed class DirectorWorldSnapshot
+    {
+        public int SchemaVersion;
+        public long TickCount;
+        public uint RngState;
+        public int PlayerFactionIndex;
+        public ChemistrySnapshot Chemistry;
+        public TacticalSnapshot Tactical;
+        public HeroExpeditionSnapshot Hero;
+        public CivicMinisterSnapshot Civic;
+    }
+
+    // Single composition & deterministic tick pipeline for all ZeldaDirector systems.
+    // Tick order: Chemistry -> Civic/Upkeep/Ministers -> Tactical Squads -> Hero Expedition.
+    public sealed class DirectorWorldCoordinator
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        public readonly DirectorRules Rules;
+        public readonly DeterministicRng Rng;
+        public readonly WorldChemistrySystem Chemistry;
+        public readonly TacticalCommandSystem Tactical;
+        public readonly HeroExpeditionSystem Hero;
+        public readonly CivicVitalityAndMinisterSystem Civic;
+        public readonly CameraDirectorController CameraDirector;
+
+        public int PlayerFactionIndex { get; private set; }
+        public long TickCount { get; private set; }
+
+        private readonly List<DirectorEvent> events = new List<DirectorEvent>();
+
+        public DirectorWorldCoordinator(
+            DirectorRules rules,
+            int mapWidth,
+            int mapHeight,
+            GridCoord castleCell,
+            int playerFactionIndex,
+            uint seed)
+        {
+            if (rules == null) throw new ArgumentNullException("rules");
+            if (playerFactionIndex < 0) throw new ArgumentOutOfRangeException("playerFactionIndex");
+
+            Rules = rules;
+            PlayerFactionIndex = playerFactionIndex;
+            Rng = new DeterministicRng(seed);
+            Chemistry = new WorldChemistrySystem(mapWidth, mapHeight, rules);
+            Tactical = new TacticalCommandSystem(rules, Chemistry);
+            Hero = new HeroExpeditionSystem(rules, Chemistry, Tactical, castleCell);
+            Civic = new CivicVitalityAndMinisterSystem(rules, Tactical);
+            CameraDirector = new CameraDirectorController(castleCell.X + 0.5, castleCell.Y + 0.5);
+        }
+
+        public void Tick(
+            double dt,
+            double hourOfDay,
+            int populationUsed,
+            int populationCap,
+            int warFatigue,
+            IResourceLedger playerLedger)
+        {
+            if (!DirectorValidation.IsFinitePositive(dt)) return;
+
+            Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
+            bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
+            Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
+            Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
+            Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
+            TickCount++;
+        }
+
+        public void DrainEvents(List<DirectorEvent> into)
+        {
+            if (into == null) throw new ArgumentNullException("into");
+            into.AddRange(events);
+            events.Clear();
+        }
+
+        public DirectorWorldSnapshot Capture()
+        {
+            return new DirectorWorldSnapshot
+            {
+                SchemaVersion = CurrentSchemaVersion,
+                TickCount = TickCount,
+                RngState = Rng.State,
+                PlayerFactionIndex = PlayerFactionIndex,
+                Chemistry = Chemistry.Capture(),
+                Tactical = Tactical.Capture(),
+                Hero = Hero.Capture(),
+                Civic = Civic.Capture()
+            };
+        }
+
+        public static DirectorWorldCoordinator Restore(DirectorRules rules, DirectorWorldSnapshot save)
+        {
+            if (rules == null) throw new ArgumentNullException("rules");
+            if (save == null || save.SchemaVersion != CurrentSchemaVersion ||
+                save.TickCount < 0 || save.RngState == 0u || save.PlayerFactionIndex < 0 ||
+                save.Chemistry == null || save.Tactical == null || save.Hero == null || save.Civic == null)
+            {
+                throw new ArgumentException("Unsupported or corrupted DirectorWorldSnapshot.");
+            }
+
+            var coordinator = new DirectorWorldCoordinator(
+                rules,
+                save.Chemistry.Width,
+                save.Chemistry.Height,
+                save.Hero.CastleCell,
+                save.PlayerFactionIndex,
+                save.RngState);
+
+            coordinator.Chemistry.Restore(save.Chemistry);
+            coordinator.Tactical.Restore(save.Tactical);
+            coordinator.Hero.Restore(save.Hero);
+            coordinator.Civic.Restore(save.Civic);
+            coordinator.Rng.Restore(save.RngState);
+            coordinator.TickCount = save.TickCount;
+            coordinator.events.Clear();
+            return coordinator;
+        }
+    }
+}

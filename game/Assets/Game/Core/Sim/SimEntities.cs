@@ -29,6 +29,7 @@ namespace LivingNation.Core.Sim
         public readonly int Id;
         public readonly BuildingDef Def;
         public readonly Cell Origin;
+        public bool AutoCrew { get; internal set; }
         public bool Completed { get; internal set; }
         public double BuildProgress { get; internal set; }   // build-seconds of work done
         public int QueuedUnits { get; internal set; }
@@ -84,6 +85,17 @@ namespace LivingNation.Core.Sim
         Building,
         WaitingToDeposit,   // at a drop-off with cargo while storage is full; resumes when space frees
         ProductionAssigned
+    }
+
+    // What an unfinished site is doing right now (GameSimulation.SiteStatus). Display only:
+    // derived from unit/race state on every call and never saved.
+    public enum ConstructionStatus
+    {
+        None,           // no such building, or it is already completed
+        SelfBuilding,   // the race builds by itself (elf magic); no worker is involved
+        Waiting,        // no builder assigned: waits for an idle builder that can reach it
+        CrewMoving,     // a builder is walking to the site; no progress is being made yet
+        Constructing    // at least one builder is working on the site
     }
 
     public sealed class Unit

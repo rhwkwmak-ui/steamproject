@@ -87,8 +87,9 @@ namespace LivingNation.Core.Sim
             Cost = new List<ResourceAmount>(cost ?? new ResourceAmount[0]).AsReadOnly();
         }
 
-        public bool CanGather { get { return GatherPerSecond > 0 && CarryCapacity > 0; } }
-        public bool CanBuild { get { return BuildPerSecond > 0; } }
+        public bool IsLeaderHero { get { return Id == GameSimulation.LeaderHeroDefinitionId; } }
+        public bool CanGather { get { return !IsLeaderHero && GatherPerSecond > 0 && CarryCapacity > 0; } }
+        public bool CanBuild { get { return !IsLeaderHero && BuildPerSecond > 0; } }
     }
 
     public sealed class BuildingDef

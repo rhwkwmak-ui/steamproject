@@ -9,19 +9,29 @@ using UnityEngine;
 namespace LivingNation.Presentation
 {
     [Serializable] public sealed class ClockSnapshot { public double accumulator;public int speed;public bool paused; }
+    // schema 2: world v1 (player relations only), hash of PrototypeConfig+IntegratedWorld. Loaded by migration.
+    // schema 3: world v2 (full diplomacy), hash also covers Diplomacy.json.
     [Serializable] public sealed class IntegratedSave
-    { public int schema=2;public long[] preciseNumbers;public string contentHash;public ClockSnapshot clock;public WorldSnapshot world; }
+    { public int schema=IntegratedPersistence.Schema;public long[] preciseNumbers;public string contentHash;public ClockSnapshot clock;public WorldSnapshot world; }
     public static class IntegratedPersistence
     {
+        public const int Schema=4;
         public static WorldDefinition LoadDefinition()
         {
             var asset=Resources.Load<TextAsset>("IntegratedWorld");if(asset==null)throw new InvalidOperationException("IntegratedWorld.json missing.");
-            return JsonUtility.FromJson<WorldDefinition>(asset.text);
+            var diplomacy=Resources.Load<TextAsset>("Diplomacy");if(diplomacy==null)throw new InvalidOperationException("Diplomacy.json missing.");
+            var definition=JsonUtility.FromJson<WorldDefinition>(asset.text);
+            definition.diplomacy=JsonUtility.FromJson<DiplomacyRules>(diplomacy.text);
+            return definition;
         }
-        public static string ContentHash()
+        public static string ContentHash(){return ContentHash(Schema);}
+        public static string ContentHash(int schema)
         {
             var a=Resources.Load<TextAsset>("PrototypeConfig");var b=Resources.Load<TextAsset>("IntegratedWorld");
-            using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(a.text+"\n"+b.text))).Replace("-","");
+            string text=a.text+"\n"+b.text;
+            if(schema>=4)text+="\n"+Resources.Load<TextAsset>("HighlandMap").text;
+            if(schema>=3)text+="\n"+Resources.Load<TextAsset>("Diplomacy").text;
+            using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","");
         }
         public static string SavePath
         {
@@ -43,7 +53,9 @@ namespace LivingNation.Presentation
             if(string.IsNullOrEmpty(json)||json.Length>16000000)throw new InvalidDataException("저장 파일이 비어 있거나 크기 한도를 넘었습니다.");
             IntegratedSave save;
             try{save=JsonUtility.FromJson<IntegratedSave>(json);}catch(Exception e){throw new InvalidDataException("저장 파일 형식을 읽을 수 없습니다.",e);}
-            if(save==null||save.schema!=2||save.contentHash!=ContentHash()||save.clock==null)throw new InvalidDataException("지원하지 않는 저장 버전 또는 콘텐츠입니다. 현재 진행은 유지됩니다.");
+            if(save==null||(save.schema<2||save.schema>Schema)||save.contentHash!=ContentHash(save.schema)||save.clock==null||save.world==null)throw new InvalidDataException("지원하지 않는 저장 버전 또는 콘텐츠입니다. 현재 진행은 유지됩니다.");
+            // Schema 2 holds a version-1 world: IntegratedWorld.Restore migrates it (diplomacy starts from the rules).
+            if(save.world.version!=save.schema-1)throw new InvalidDataException("저장 스키마와 세계 버전이 맞지 않습니다. 현재 진행은 유지됩니다.");
             PreserveNumbers(save,true);
             clock=new SimClock(setup.Definitions.Rules.TicksPerSecond,setup.Config.rules.maxTicksPerFrame);
             clock.RestoreState(save.clock.accumulator,save.clock.speed,save.clock.paused);
@@ -86,6 +98,60 @@ namespace LivingNation.Presentation
             {
                 if(c==null)throw new InvalidDataException("저장 기업이 누락됐습니다.");
                 c.fundamental=Number(c.fundamental,restore,bits,output,ref index);c.risk=Number(c.risk,restore,bits,output,ref index);
+            }
+            if(save.world.hasDirector)
+            {
+                var d=save.world.director;
+                if(d==null||d.Chemistry==null||d.Chemistry.ActiveCells==null||d.Tactical==null||d.Tactical.Units==null||d.Tactical.Zones==null||d.Hero==null||d.Hero.SkillCooldowns==null||d.Hero.Landmarks==null||d.Civic==null)
+                    throw new InvalidDataException("저장 디렉터 상태가 누락됐습니다.");
+                d.Chemistry.WeatherRemainingSeconds=Number(d.Chemistry.WeatherRemainingSeconds,restore,bits,output,ref index);
+                d.Chemistry.AmbientPulseAccumulator=Number(d.Chemistry.AmbientPulseAccumulator,restore,bits,output,ref index);
+                foreach(var ac in d.Chemistry.ActiveCells)
+                {
+                    if(ac==null)throw new InvalidDataException("저장 원소 칸이 누락됐습니다.");
+                    ac.WetSeconds=Number(ac.WetSeconds,restore,bits,output,ref index);
+                    ac.BurnSeconds=Number(ac.BurnSeconds,restore,bits,output,ref index);
+                    ac.SteamSeconds=Number(ac.SteamSeconds,restore,bits,output,ref index);
+                    ac.ShockSeconds=Number(ac.ShockSeconds,restore,bits,output,ref index);
+                    ac.ManaSeconds=Number(ac.ManaSeconds,restore,bits,output,ref index);
+                    ac.LightSeconds=Number(ac.LightSeconds,restore,bits,output,ref index);
+                }
+                d.Tactical.UpkeepTimer=Number(d.Tactical.UpkeepTimer,restore,bits,output,ref index);
+                foreach(var cu in d.Tactical.Units)
+                {
+                    if(cu==null)throw new InvalidDataException("저장 전투 유닛이 누락됐습니다.");
+                    cu.X=Number(cu.X,restore,bits,output,ref index);
+                    cu.Y=Number(cu.Y,restore,bits,output,ref index);
+                    cu.PreviousX=Number(cu.PreviousX,restore,bits,output,ref index);
+                    cu.PreviousY=Number(cu.PreviousY,restore,bits,output,ref index);
+                    cu.Ration=Number(cu.Ration,restore,bits,output,ref index);
+                    cu.Cooldown=Number(cu.Cooldown,restore,bits,output,ref index);
+                    cu.BurnAccumulator=Number(cu.BurnAccumulator,restore,bits,output,ref index);
+                }
+                foreach(var cz in d.Tactical.Zones)
+                {
+                    if(cz==null)throw new InvalidDataException("저장 거점이 누락됐습니다.");
+                    cz.ControlProgress=Number(cz.ControlProgress,restore,bits,output,ref index);
+                }
+                d.Hero.Stamina=Number(d.Hero.Stamina,restore,bits,output,ref index);
+                d.Hero.MaxStamina=Number(d.Hero.MaxStamina,restore,bits,output,ref index);
+                d.Hero.Mana=Number(d.Hero.Mana,restore,bits,output,ref index);
+                d.Hero.MaxMana=Number(d.Hero.MaxMana,restore,bits,output,ref index);
+                d.Hero.X=Number(d.Hero.X,restore,bits,output,ref index);
+                d.Hero.Y=Number(d.Hero.Y,restore,bits,output,ref index);
+                d.Hero.RecoverySeconds=Number(d.Hero.RecoverySeconds,restore,bits,output,ref index);
+                d.Hero.CombatPulseTimer=Number(d.Hero.CombatPulseTimer,restore,bits,output,ref index);
+                for(int k=0;k<d.Hero.SkillCooldowns.Length;k++)
+                    d.Hero.SkillCooldowns[k]=Number(d.Hero.SkillCooldowns[k],restore,bits,output,ref index);
+                foreach(var lm in d.Hero.Landmarks)
+                {
+                    if(lm==null)throw new InvalidDataException("저장 랜드마크가 누락됐습니다.");
+                    lm.WeaknessSeconds=Number(lm.WeaknessSeconds,restore,bits,output,ref index);
+                }
+                d.Civic.Happiness=Number(d.Civic.Happiness,restore,bits,output,ref index);
+                d.Civic.ShortfallSeconds=Number(d.Civic.ShortfallSeconds,restore,bits,output,ref index);
+                d.Civic.UpkeepAccumulator=Number(d.Civic.UpkeepAccumulator,restore,bits,output,ref index);
+                d.Civic.MinisterAccumulator=Number(d.Civic.MinisterAccumulator,restore,bits,output,ref index);
             }
             if(!restore)save.preciseNumbers=output.ToArray();
             else if(index!=bits.Length)throw new InvalidDataException("저장 수치 개수가 맞지 않습니다.");

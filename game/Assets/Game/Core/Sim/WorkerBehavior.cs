@@ -283,7 +283,7 @@ namespace LivingNation.Core.Sim
             for (int i = 0; i < buildings.Count; i++)
             {
                 Building building = buildings[i];
-                if (building.Completed) continue;
+                if (building.Completed || building.AutoCrew) continue;
                 if (Math.Abs(building.Origin.X - from.X) > radius || Math.Abs(building.Origin.Y - from.Y) > radius) continue;
                 siteCandidates.Add(building);
             }

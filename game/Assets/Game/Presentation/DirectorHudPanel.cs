@@ -1,0 +1,456 @@
+using System;
+using System.Collections.Generic;
+using LivingNation.Core.Sim;
+using LivingNation.ZeldaDirector;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace LivingNation.Presentation
+{
+    internal enum PendingTacticalTool
+    {
+        None = 0,
+        CaptureZone = 1,
+        DefendPost = 2
+    }
+
+    internal sealed class DirectorHudActions
+    {
+        public Action<HeroSkillKind> CastHeroSkill;
+        public Action InteractOrRetreatBoss;
+        public Action RecruitSoldier;
+        public Action SelectAllSoldiers;
+        public Action<PendingTacticalTool> BeginTacticalTool;
+        public Action OrderRestAndSupply;
+        public Action ToggleDefaultStance;
+        public Action UpgradeSelectedCombatUnit;
+        public Action ToggleSelectedCombatUnitStance;
+    }
+
+    // Clean, non-overlapping warm wood & parchment pixel HUD extension for R06.
+    internal sealed class DirectorHudPanel : IDisposable
+    {
+        private static readonly Color InkText = new Color(0.17f, 0.11f, 0.07f);
+        private static readonly Color SubtleInk = new Color(0.36f, 0.25f, 0.16f);
+
+        private readonly List<Texture2D> ownedTextures = new List<Texture2D>();
+        private readonly Texture2D texPanel;
+        private readonly Texture2D texBtn;
+        private readonly Texture2D texBtnActive;
+        private readonly Texture2D texPillWarn;
+
+        private readonly Label statusPill;
+        private readonly VisualElement dockPanel;
+        private readonly Label dockHeader;
+        private readonly VisualElement heroButtonRow;
+        private readonly VisualElement tacticalButtonRow;
+
+        private readonly Button btnSkillBanner;
+        private readonly Button btnSkillSlash;
+        private readonly Button btnSkillRain;
+        private readonly Button btnSkillThunder;
+        private readonly Button btnHeroInteract;
+
+        private readonly Button btnRecruit;
+        private readonly Button btnSelectAll;
+        private readonly Button btnOrderCapture;
+        private readonly Button btnOrderDefend;
+        private readonly Button btnOrderRest;
+        private readonly Button btnDefaultStance;
+
+        private readonly VisualElement unitCardPanel;
+        private readonly Label unitCardTitle;
+        private readonly Label unitCardBadge;
+        private readonly Label unitCardDetail;
+        private readonly Button btnUnitUpgrade;
+        private readonly Button btnUnitStance;
+
+        public DirectorHudPanel(VisualElement root, DirectorHudActions actions)
+        {
+            texPanel = OwnTex(CreateNineSlice(16, 0x2b1c12, 0xb88452, 0x8a5b34, 0xf3e6c8));
+            texBtn = OwnTex(CreateNineSlice(12, 0x382416, 0xfff8e6, 0xe8d5ae, 0xe8d5ae));
+            texBtnActive = OwnTex(CreateNineSlice(12, 0x3e2610, 0xfff4b4, 0xf4c858, 0xf4c858));
+            texPillWarn = OwnTex(CreateNineSlice(12, 0x4a1612, 0xf6b89e, 0xe88a72, 0xfbe0d6));
+
+            // 1. Climate & Civic Vitality Pill inside realm-actions-bar
+            statusPill = new Label { name = "director-status-pill" };
+            statusPill.style.marginLeft = 8;
+            statusPill.style.height = 38;
+            statusPill.style.paddingLeft = 12;
+            statusPill.style.paddingRight = 12;
+            statusPill.style.unityTextAlign = TextAnchor.MiddleCenter;
+            statusPill.style.unityFontStyleAndWeight = FontStyle.Bold;
+            statusPill.style.fontSize = 13;
+            statusPill.style.color = InkText;
+            statusPill.style.flexShrink = 0;
+            statusPill.style.whiteSpace = WhiteSpace.NoWrap;
+            ApplyNineSlice(statusPill, texPanel, 5);
+            VisualElement realmBar = root.Q("realm-actions-bar");
+            if (realmBar != null) realmBar.Add(statusPill);
+            else root.Add(statusPill);
+
+            // 2. Contextual Bottom-Center Dock (fits cleanly between selection-panel [344px] and build-panel [236px])
+            dockPanel = new VisualElement { name = "director-command-dock" };
+            dockPanel.style.position = Position.Absolute;
+            dockPanel.style.left = 354;
+            dockPanel.style.right = 242;
+            dockPanel.style.bottom = 40;
+            dockPanel.style.paddingLeft = 10;
+            dockPanel.style.paddingRight = 10;
+            dockPanel.style.paddingTop = 6;
+            dockPanel.style.paddingBottom = 7;
+            ApplyNineSlice(dockPanel, texPanel, 5);
+
+            dockHeader = new Label { name = "director-dock-header" };
+            dockHeader.style.fontSize = 12;
+            dockHeader.style.color = SubtleInk;
+            dockHeader.style.unityFontStyleAndWeight = FontStyle.Bold;
+            dockHeader.style.marginBottom = 4;
+            dockHeader.style.unityTextAlign = TextAnchor.MiddleCenter;
+            dockPanel.Add(dockHeader);
+
+            heroButtonRow = Row();
+            heroButtonRow.style.justifyContent = Justify.Center;
+            btnSkillBanner = MakeButton("왕의 깃발 [Q]", "hero-skill-banner", delegate { actions.CastHeroSkill(HeroSkillKind.RallyBanner); });
+            btnSkillSlash = MakeButton("돌풍 베기 [W]", "hero-skill-slash", delegate { actions.CastHeroSkill(HeroSkillKind.TempestSlash); });
+            btnSkillRain = MakeButton("청우의 기도 [E]", "hero-skill-rain", delegate { actions.CastHeroSkill(HeroSkillKind.RainPrayer); });
+            btnSkillThunder = MakeButton("뇌광 각인 [R]", "hero-skill-thunder", delegate { actions.CastHeroSkill(HeroSkillKind.ThunderSeal); });
+            btnHeroInteract = MakeButton("탐험·토벌 [F]", "hero-interact", actions.InteractOrRetreatBoss);
+            heroButtonRow.Add(btnSkillBanner);
+            heroButtonRow.Add(btnSkillSlash);
+            heroButtonRow.Add(btnSkillRain);
+            heroButtonRow.Add(btnSkillThunder);
+            heroButtonRow.Add(btnHeroInteract);
+            dockPanel.Add(heroButtonRow);
+
+            tacticalButtonRow = Row();
+            tacticalButtonRow.style.justifyContent = Justify.Center;
+            btnRecruit = MakeButton("병사 소집 [G]", "tac-recruit", actions.RecruitSoldier);
+            btnSelectAll = MakeButton("전군 선택 [F]", "tac-select-all", actions.SelectAllSoldiers);
+            btnOrderCapture = MakeButton("점령·어택땅 [Q]", "tac-order-capture", delegate { actions.BeginTacticalTool(PendingTacticalTool.CaptureZone); });
+            btnOrderDefend = MakeButton("진지 방어 [R]", "tac-order-defend", delegate { actions.BeginTacticalTool(PendingTacticalTool.DefendPost); });
+            btnOrderRest = MakeButton("휴식·보급 [B]", "tac-order-rest", actions.OrderRestAndSupply);
+            btnDefaultStance = MakeButton("태세: 신중 후퇴", "tac-toggle-stance", actions.ToggleDefaultStance);
+            tacticalButtonRow.Add(btnRecruit);
+            tacticalButtonRow.Add(btnSelectAll);
+            tacticalButtonRow.Add(btnOrderCapture);
+            tacticalButtonRow.Add(btnOrderDefend);
+            tacticalButtonRow.Add(btnOrderRest);
+            tacticalButtonRow.Add(btnDefaultStance);
+            dockPanel.Add(tacticalButtonRow);
+            root.Add(dockPanel);
+
+            // 3. Left-Bottom Combat Unit Status & Upgrade Card (SOURCE-005 + Stance Toggle)
+            unitCardPanel = new VisualElement { name = "director-unit-card" };
+            unitCardPanel.style.position = Position.Absolute;
+            unitCardPanel.style.left = 8;
+            unitCardPanel.style.bottom = 8;
+            unitCardPanel.style.width = 336;
+            unitCardPanel.style.paddingLeft = 12;
+            unitCardPanel.style.paddingRight = 12;
+            unitCardPanel.style.paddingTop = 8;
+            unitCardPanel.style.paddingBottom = 8;
+            unitCardPanel.style.display = DisplayStyle.None;
+            ApplyNineSlice(unitCardPanel, texPanel, 5);
+
+            var cardHeader = Row();
+            cardHeader.style.justifyContent = Justify.SpaceBetween;
+            unitCardTitle = new Label();
+            unitCardTitle.style.fontSize = 15;
+            unitCardTitle.style.color = InkText;
+            unitCardTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            unitCardBadge = new Label();
+            unitCardBadge.style.fontSize = 12;
+            unitCardBadge.style.color = InkText;
+            unitCardBadge.style.unityFontStyleAndWeight = FontStyle.Bold;
+            unitCardBadge.style.backgroundColor = new Color(0.95f, 0.78f, 0.34f);
+            unitCardBadge.style.paddingLeft = 6;
+            unitCardBadge.style.paddingRight = 6;
+            unitCardBadge.style.paddingTop = 2;
+            unitCardBadge.style.paddingBottom = 2;
+            cardHeader.Add(unitCardTitle);
+            cardHeader.Add(unitCardBadge);
+            unitCardPanel.Add(cardHeader);
+
+            unitCardDetail = new Label();
+            unitCardDetail.style.fontSize = 13;
+            unitCardDetail.style.color = SubtleInk;
+            unitCardDetail.style.whiteSpace = WhiteSpace.Normal;
+            unitCardDetail.style.marginTop = 4;
+            unitCardPanel.Add(unitCardDetail);
+
+            var cardActions = Row();
+            cardActions.style.marginTop = 6;
+            cardActions.style.flexWrap = Wrap.Wrap;
+            btnUnitUpgrade = MakeButton("장비 강화", "unit-upgrade-btn", actions.UpgradeSelectedCombatUnit);
+            btnUnitStance = MakeButton("태세 전환", "unit-stance-btn", actions.ToggleSelectedCombatUnitStance);
+            cardActions.Add(btnUnitUpgrade);
+            cardActions.Add(btnUnitStance);
+            unitCardPanel.Add(cardActions);
+            root.Add(unitCardPanel);
+        }
+
+        public void Refresh(
+            IntegratedWorld world,
+            PlayCameraMode cameraMode,
+            PendingTacticalTool activeTool,
+            int selectedCombatUnitId,
+            int selectedSquadCount,
+            bool standardSelectionActive,
+            bool modalOpen)
+        {
+            if (world == null || !world.HasDirector)
+            {
+                dockPanel.style.display = DisplayStyle.None;
+                unitCardPanel.style.display = DisplayStyle.None;
+                statusPill.style.display = DisplayStyle.None;
+                return;
+            }
+
+            DirectorWorldCoordinator dir = world.Director;
+            statusPill.style.display = DisplayStyle.Flex;
+            bool famineWarning = dir.Civic.CurrentFamineStage >= FamineStage.Rationing;
+            ApplyNineSlice(statusPill, famineWarning ? texPillWarn : texPanel, 5);
+            string pillText = WorldChemistrySystem.PhaseShortLabel(dir.Chemistry.CurrentPhase)
+                + " · " + WorldChemistrySystem.WeatherShortLabel(dir.Chemistry.CurrentWeather)
+                + " · 민심 " + Mathf.RoundToInt((float)dir.Civic.Happiness)
+                + " · " + CivicVitalityAndMinisterSystem.FamineShortLabel(dir.Civic.CurrentFamineStage);
+            SetText(statusPill, pillText);
+
+            if (modalOpen)
+            {
+                dockPanel.style.display = DisplayStyle.None;
+                unitCardPanel.style.display = DisplayStyle.None;
+                return;
+            }
+
+            dockPanel.style.display = DisplayStyle.Flex;
+            bool isHeroView = cameraMode == PlayCameraMode.HeroFollow;
+            heroButtonRow.style.display = isHeroView ? DisplayStyle.Flex : DisplayStyle.None;
+            tacticalButtonRow.style.display = isHeroView ? DisplayStyle.None : DisplayStyle.Flex;
+
+            if (isHeroView)
+            {
+                HeroExpeditionSystem h = dir.Hero;
+                string relicName = h.EquippedRelic != null ? h.EquippedRelic.DisplayName : "없음";
+                string status = h.IsRecovering
+                    ? ("주인공 본성 회복 중 (" + Mathf.CeilToInt((float)h.RecoverySeconds) + "초)")
+                    : ("주인공 Lv." + h.Level + " · 체력 " + h.Hp + "/" + h.EffectiveMaxHp
+                        + " · 마나 " + Mathf.FloorToInt((float)h.Mana) + "/" + Mathf.FloorToInt((float)h.MaxMana)
+                        + " · 활력 " + Mathf.FloorToInt((float)h.Stamina)
+                        + " · 무구: " + relicName);
+                SetText(dockHeader, status);
+
+                UpdateSkillButton(btnSkillBanner, "왕의 깃발 [Q]", h.SkillCooldownRemaining(HeroSkillKind.RallyBanner), !h.IsRecovering && h.Mana >= 20);
+                UpdateSkillButton(btnSkillSlash, "돌풍 베기 [W]", h.SkillCooldownRemaining(HeroSkillKind.TempestSlash), !h.IsRecovering && h.Mana >= 15 && h.Stamina >= 25);
+                UpdateSkillButton(btnSkillRain, "청우의 기도 [E]", h.SkillCooldownRemaining(HeroSkillKind.RainPrayer), !h.IsRecovering && h.Mana >= 30);
+                UpdateSkillButton(btnSkillThunder, "뇌광 각인 [R]", h.SkillCooldownRemaining(HeroSkillKind.ThunderSeal), !h.IsRecovering && h.Mana >= 35);
+
+                if (h.ActiveBossLandmarkId != 0)
+                {
+                    FieldLandmarkState boss = h.FindLandmark(h.ActiveBossLandmarkId);
+                    string bLabel = boss != null ? ("보스 후퇴 (" + boss.BossHp + "HP)") : "보스전 후퇴";
+                    SetText(btnHeroInteract, bLabel);
+                    StyleButton(btnHeroInteract, true);
+                    btnHeroInteract.style.opacity = 1f;
+                }
+                else
+                {
+                    FieldLandmarkState near = h.FindNearestInteractableLandmark(4);
+                    if (near != null)
+                    {
+                        SetText(btnHeroInteract, near.Def.DisplayName + " [F]");
+                        StyleButton(btnHeroInteract, true);
+                        btnHeroInteract.style.opacity = 1f;
+                    }
+                    else
+                    {
+                        SetText(btnHeroInteract, "유적·보스 탐색 [F]");
+                        StyleButton(btnHeroInteract, false);
+                        btnHeroInteract.style.opacity = 0.72f;
+                    }
+                }
+            }
+            else
+            {
+                int ownedCount = 0;
+                int hostiles = 0;
+                IList<CombatUnit> all = dir.Tactical.Units;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    if (all[i].FactionIndex == world.PlayerIndex) ownedCount++;
+                    else hostiles++;
+                }
+                int ownedZones = 0;
+                IList<CaptureZoneState> zones = dir.Tactical.Zones;
+                for (int i = 0; i < zones.Count; i++)
+                    if (zones[i].OwnerFaction == world.PlayerIndex) ownedZones++;
+
+                string toolHint = activeTool == PendingTacticalTool.CaptureZone ? " · [지도 좌클릭: 점령 목표 지정]"
+                    : activeTool == PendingTacticalTool.DefendPost ? " · [지도 좌클릭: 방어 진지 지정]" : "";
+                SetText(dockHeader, "아군 병력 " + ownedCount + "기 (선택 " + selectedSquadCount + "기) · 확보 요충지 " + ownedZones + "/" + zones.Count + " · 적 위협 " + hostiles + "기" + toolHint);
+
+                CombatUnitDef raceUnit = dir.Rules.FindCombatUnitForRace(world.Player.Race.id);
+                SetText(btnRecruit, raceUnit.DisplayName + " 소집 [G]");
+                bool canRecruit = world.Player.City.Stock.Amount("food") >= raceUnit.RecruitFoodCost
+                    && world.Player.City.Stock.Amount("iron") >= raceUnit.RecruitIronCost
+                    && world.Player.City.Stock.Amount("gold") >= raceUnit.RecruitGoldCost;
+                btnRecruit.style.opacity = canRecruit ? 1f : 0.55f;
+
+                StyleButton(btnOrderCapture, activeTool == PendingTacticalTool.CaptureZone);
+                StyleButton(btnOrderDefend, activeTool == PendingTacticalTool.DefendPost);
+
+                string stanceLabel = "기본 태세: " + TacticalCommandSystem.PolicyLabel(dir.Tactical.DefaultPlayerPolicy);
+                SetText(btnDefaultStance, stanceLabel);
+                StyleButton(btnDefaultStance, dir.Tactical.DefaultPlayerPolicy == RetreatPolicy.HoldToLast);
+            }
+
+            // 4. Combat Unit Status Card (shown only when no worker/building selection panel is active)
+            CombatUnitStatusCard card;
+            if (!standardSelectionActive && selectedCombatUnitId != 0 && dir.Tactical.TryInspectUnit(selectedCombatUnitId, out card))
+            {
+                unitCardPanel.style.display = DisplayStyle.Flex;
+                bool isFriendly = card.FactionIndex == world.PlayerIndex;
+                SetText(unitCardTitle, card.DisplayName + " #" + card.UnitId + (isFriendly ? "" : " (적성 세력)"));
+                SetText(unitCardBadge, "★" + card.Tier + " · " + TacticalCommandSystem.PolicyLabel(card.Policy));
+                SetText(unitCardDetail,
+                    "체력 " + card.Hp + "/" + card.MaxHp + " · 사기 " + card.Morale + " · 명령: " + TacticalCommandSystem.OrderLabel(card.Order)
+                    + "\n휴대 식량 " + card.FieldRation.ToString("0.0") + "/" + card.MaxRation.ToString("0.0")
+                    + " · 유지비: 식량 " + card.FoodUpkeepPerMinute.ToString("0.#") + "/분 · 금화 " + card.GoldUpkeepPerMinute + "/분"
+                    + "\n공격 " + card.Attack + " · 방어 " + card.Defense + " · 사거리 " + card.AttackRangeCells + "칸");
+
+                btnUnitUpgrade.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
+                btnUnitStance.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
+                if (isFriendly)
+                {
+                    if (card.CanUpgrade)
+                    {
+                        SetText(btnUnitUpgrade, "강화 ★" + (card.Tier + 1) + " (철 " + card.NextUpgradeIronCost + "·금 " + card.NextUpgradeGoldCost + ")");
+                        bool affordable = world.Player.City.Stock.Amount("iron") >= card.NextUpgradeIronCost
+                            && world.Player.City.Stock.Amount("gold") >= card.NextUpgradeGoldCost;
+                        btnUnitUpgrade.style.opacity = affordable ? 1f : 0.55f;
+                    }
+                    else
+                    {
+                        SetText(btnUnitUpgrade, "최고 등급 완료 (★" + card.Tier + ")");
+                        btnUnitUpgrade.style.opacity = 0.55f;
+                    }
+
+                    SetText(btnUnitStance, "태세 전환 (" + TacticalCommandSystem.PolicyLabel(card.Policy) + ")");
+                    StyleButton(btnUnitStance, card.Policy == RetreatPolicy.HoldToLast);
+                }
+            }
+            else
+            {
+                unitCardPanel.style.display = DisplayStyle.None;
+            }
+        }
+
+        private void UpdateSkillButton(Button btn, string baseLabel, double cooldown, bool ready)
+        {
+            if (cooldown > 0.05)
+            {
+                SetText(btn, baseLabel + " (" + Mathf.CeilToInt((float)cooldown) + "s)");
+                btn.style.opacity = 0.55f;
+                StyleButton(btn, false);
+            }
+            else
+            {
+                SetText(btn, baseLabel);
+                btn.style.opacity = ready ? 1f : 0.60f;
+                StyleButton(btn, false);
+            }
+        }
+
+        private Button MakeButton(string caption, string elementName, Action onClick)
+        {
+            var b = new Button(onClick) { text = caption, name = elementName };
+            b.focusable = false;
+            b.style.minHeight = 28;
+            b.style.marginLeft = 3;
+            b.style.marginRight = 3;
+            b.style.paddingLeft = 8;
+            b.style.paddingRight = 8;
+            b.style.fontSize = 12;
+            b.style.color = InkText;
+            b.style.unityFontStyleAndWeight = FontStyle.Bold;
+            b.style.whiteSpace = WhiteSpace.NoWrap;
+            StyleButton(b, false);
+            return b;
+        }
+
+        private void StyleButton(Button b, bool active)
+        {
+            ApplyNineSlice(b, active ? texBtnActive : texBtn, 4);
+        }
+
+        private static VisualElement Row()
+        {
+            var r = new VisualElement();
+            r.style.flexDirection = FlexDirection.Row;
+            r.style.alignItems = Align.Center;
+            return r;
+        }
+
+        private static void SetText(TextElement el, string value)
+        {
+            if (el.text != value) el.text = value;
+        }
+
+        private static void ApplyNineSlice(VisualElement el, Texture2D tex, int slice)
+        {
+            el.style.backgroundColor = Color.clear;
+            el.style.backgroundImage = new StyleBackground(tex);
+            el.style.unitySliceLeft = slice;
+            el.style.unitySliceTop = slice;
+            el.style.unitySliceRight = slice;
+            el.style.unitySliceBottom = slice;
+            el.style.borderTopWidth = 0;
+            el.style.borderBottomWidth = 0;
+            el.style.borderLeftWidth = 0;
+            el.style.borderRightWidth = 0;
+        }
+
+        private Texture2D OwnTex(Texture2D t)
+        {
+            ownedTextures.Add(t);
+            return t;
+        }
+
+        private static Texture2D CreateNineSlice(int s, int outline, int rimLight, int rimDark, int fill)
+        {
+            var pixels = new Color32[s * s];
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    int ty = s - 1 - y;
+                    if ((x == 0 || x == s - 1) && (ty == 0 || ty == s - 1))
+                    {
+                        pixels[y * s + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+                    int rgb = (x == 0 || x == s - 1 || ty == 0 || ty == s - 1) ? outline
+                        : (x == 1 || ty == 1) ? rimLight
+                        : (x == s - 2 || ty == s - 2) ? rimDark : fill;
+                    pixels[y * s + x] = new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+                }
+            }
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        public void Dispose()
+        {
+            for (int i = 0; i < ownedTextures.Count; i++)
+                if (ownedTextures[i] != null) UnityEngine.Object.Destroy(ownedTextures[i]);
+            ownedTextures.Clear();
+        }
+    }
+}

@@ -6,6 +6,8 @@ using LivingNation.Core.Sim;
 // Engine-independent tests for the control/system improvements of CORE-CONTROL-20261123-Claude:
 // trap-safe placement, reachable-region moves, walking-distance target choice, gather fallback,
 // worker spreading, storage waiting, construction resume/auto-help, cancel/refund, rally, return.
+// Automatic construction (R02): one reachable idle builder per site in registration order, no
+// drafting of busy workers, unreachable sites/builders skipped, cancel, racial self-build/consumption.
 // Built and run by tools/test-core.ps1 (C# 5, warnings as errors).
 internal static class ControlTests
 {
@@ -81,6 +83,172 @@ internal static class ControlTests
 
     public static int Main()
     {
+        Run("automatic_sites_finish_in_order_after_restore", delegate
+        {
+            var sim = Open(100, 1);
+            var first = sim.PlaceBuildingAuto("house", new Cell(6, 0));
+            var next = sim.PlaceBuildingAuto("house", new Cell(6, 4));
+            Expect(first.Success && next.Success, "Placement failed");
+            Expect(sim.HasCrew(first.Value) && !sim.HasCrew(next.Value), "Unexpected dispatch order");
+            sim = GameSimulation.Restore(Defs(), sim.Capture());
+            RunSeconds(sim, 40);
+            Expect(sim.FindBuilding(first.Value).Completed && sim.FindBuilding(next.Value).Completed, "Waiting site lost");
+            Expect(sim.Stock.Amount("wood") == 80, "Unexpected second payment");
+        });
+
+        Run("busy_workers_are_not_drafted_for_waiting_site", delegate
+        {
+            var sim = Open(100, 2);
+            Unit gatherer = sim.Units[0], builder = sim.Units[1];
+            Expect(sim.Gather(new[] { gatherer.Id }, sim.Map.NodeAt(new Cell(7, 2))).Success, "Gather rejected");
+            CommandResult manual = sim.PlaceBuilding("house", new Cell(6, 4), new[] { builder.Id });
+            CommandResult waiting = sim.PlaceBuildingAuto("house", new Cell(1, 4));
+            Expect(manual.Success && waiting.Success, "Placement failed");
+            Expect(!sim.HasCrew(waiting.Value) && sim.SiteStatus(waiting.Value) == ConstructionStatus.Waiting, "A busy worker was drafted at placement");
+            bool sawMoving = false, sawConstructing = false;
+            for (int i = 0; i < 400 && !sim.FindBuilding(waiting.Value).Completed; i++)
+            {
+                sim.Tick();
+                Expect(gatherer.ConstructionId == 0 && Gathering(gatherer), "Gatherer was drafted, state " + gatherer.State);
+                if (!sim.FindBuilding(manual.Value).Completed)
+                    Expect(builder.ConstructionId == manual.Value && sim.FindBuilding(waiting.Value).BuildProgress == 0, "Builder left its site or the waiting site progressed");
+                ConstructionStatus status = sim.SiteStatus(waiting.Value);
+                if (status == ConstructionStatus.CrewMoving) sawMoving = true;
+                if (status == ConstructionStatus.Constructing) sawConstructing = true;
+            }
+            Expect(sim.FindBuilding(waiting.Value).Completed, "Waiting site never started after the builder was free");
+            Expect(sawMoving && sawConstructing, "Status never reported the crew walking and then working");
+        });
+
+        Run("cancelling_waiting_and_crewed_sites_keeps_queue_order", delegate
+        {
+            var sim = Open(100, 1);
+            CommandResult first = sim.PlaceBuildingAuto("house", new Cell(6, 0));
+            CommandResult waiting = sim.PlaceBuildingAuto("house", new Cell(6, 4));
+            CommandResult last = sim.PlaceBuildingAuto("house", new Cell(8, 4));
+            Expect(first.Success && waiting.Success && last.Success, "Placement failed");
+            Expect(sim.Stock.Amount("wood") == 70, "Each site should be paid once");
+            sim = GameSimulation.Restore(Defs(), sim.Capture());
+            Unit unit = sim.Units[0];
+            RunSeconds(sim, 1);
+            Expect(unit.State == UnitState.Building && unit.ConstructionId == first.Value, "Crew did not start the first site: " + unit.State);
+            Expect(sim.SiteStatus(waiting.Value) == ConstructionStatus.Waiting && sim.SiteStatus(last.Value) == ConstructionStatus.Waiting, "Later sites should wait");
+            CommandResult cancel = sim.CancelConstruction(waiting.Value);
+            Expect(cancel.Success && cancel.Value == 0 && sim.Stock.Amount("wood") == 80, "Waiting site not refunded");
+            Expect(sim.FindBuilding(waiting.Value) == null && sim.Map.IsPassable(new Cell(6, 4)), "Waiting site not removed");
+            Expect(unit.State == UnitState.Building && unit.ConstructionId == first.Value, "Cancelling a waiting site disturbed the crew");
+            Expect(sim.CancelConstruction(first.Value).Success && sim.Stock.Amount("wood") == 90, "Started site not refunded");
+            for (int i = 0; i < 5 && !sim.HasCrew(last.Value); i++) sim.Tick();
+            Expect(unit.ConstructionId == last.Value, "Released crew did not move on to the next waiting site");
+            RunSeconds(sim, 12);
+            Expect(sim.FindBuilding(last.Value).Completed && sim.Stock.Amount("wood") == 90, "Last site unfinished or paid twice");
+            Expect(sim.SiteStatus(last.Value) == ConstructionStatus.None && unit.State == UnitState.Idle, "Finished crew should idle with nothing left to build");
+        });
+
+        // Rock wall at x = 5 splits the map into two regions; the centre is on the left.
+        string[] walled = { ".....#....", ".....#....", ".....#....", ".....#....", ".....#...." };
+
+        Run("unreachable_placement_is_refused_before_spending", delegate
+        {
+            var sim = World(walled, new[] { At("center", 1, 1) }, new[] { At("worker", 4, 0) }, 100);
+            CommandResult refused = sim.PlaceBuildingAuto("house", new Cell(7, 2));
+            Expect(refused.Error == CommandError.Unreachable, "Site behind the wall was accepted: " + refused.Error);
+            Expect(sim.Stock.Amount("wood") == 100 && sim.Buildings.Count == 1 && sim.Map.IsPassable(new Cell(7, 2)), "Refused placement changed the city");
+            Expect(sim.ValidateAutoPlacement(sim.Definitions.FindBuilding("house"), new Cell(7, 2)) == CommandError.Unreachable, "Preview query disagrees with placement");
+            Expect(sim.ValidateAutoPlacement(sim.Definitions.FindBuilding("house"), new Cell(3, 3)) == CommandError.None, "Reachable site rejected by the preview query");
+            var empty = World(walled, new[] { At("center", 1, 1) }, new Placement[0], 100);
+            Expect(empty.PlaceBuildingAuto("house", new Cell(3, 3)).Success, "Site next to a builder-training centre needs no existing worker");
+            Expect(empty.PlaceBuildingAuto("house", new Cell(7, 2)).Error == CommandError.Unreachable, "Nobody can ever reach the far side");
+            // Extreme coordinates must fail fast on bounds, before any worker/ring search (all races).
+            var zerg = Open(100, 1);
+            zerg.RacialRules = new RaceRule { id = "zerg", consumeBuilder = true, selfConstruction = true };
+            foreach (Cell far in new[] { new Cell(int.MaxValue, int.MaxValue), new Cell(int.MinValue, 0), new Cell(-1, -1) })
+            {
+                Expect(zerg.PlaceBuildingAuto("house", far).Error == CommandError.PlacementOutOfBounds, "Out-of-map auto placement not refused: " + far);
+                Expect(!sim.CrewCanReach(far, 1), "Out-of-map site reported reachable: " + far);
+            }
+            Expect(zerg.Units.Count == 1 && zerg.Stock.Amount("wood") == 100, "Refused out-of-map placement consumed a worker or wood");
+        });
+
+        Run("site_that_lost_its_only_reachable_builder_is_skipped", delegate
+        {
+            var sim = World(walled, new[] { At("center", 1, 1) }, new[] { At("worker", 4, 0), At("worker", 8, 0) }, 100);
+            Unit unit = sim.Units[0], far = sim.Units[1];
+            CommandResult stranded = sim.PlaceBuildingAuto("house", new Cell(7, 2));
+            Expect(stranded.Success && far.ConstructionId == stranded.Value, "Far-side worker should take the far-side site");
+            Expect(sim.RemoveUnit(far.Id).Success, "Remove failed");
+            CommandResult reachable = sim.PlaceBuildingAuto("house", new Cell(3, 3));
+            Expect(reachable.Success, "Placement failed");
+            Expect(!sim.HasCrew(stranded.Value) && unit.ConstructionId == reachable.Value, "Unreachable first site held the worker");
+            RunSeconds(sim, 10);
+            Building site = sim.FindBuilding(stranded.Value);
+            Expect(sim.FindBuilding(reachable.Value).Completed, "Reachable site not built");
+            Expect(!site.Completed && site.BuildProgress == 0 && sim.SiteStatus(site.Id) == ConstructionStatus.Waiting, "Unreachable site changed");
+            Expect(unit.State == UnitState.Idle, "Worker should idle instead of chasing an unreachable site, is " + unit.State);
+        });
+
+        Run("builder_across_a_wall_is_not_chosen", delegate
+        {
+            var sim = World(walled, new[] { At("center", 1, 1) }, new[] { At("worker", 0, 4), At("worker", 6, 2) }, 100);
+            Unit reachable = sim.Units[0], across = sim.Units[1];
+            CommandResult site = sim.PlaceBuildingAuto("house", new Cell(4, 2));
+            Expect(site.Success, "Placement failed: " + site.Error);
+            Expect(reachable.ConstructionId == site.Value && across.ConstructionId == 0 && across.State == UnitState.Idle, "The closer worker behind the wall was chosen");
+            RunSeconds(sim, 10);
+            Expect(sim.FindBuilding(site.Value).Completed && across.State == UnitState.Idle, "Site not built by the reachable worker");
+        });
+
+        Run("racial_rules_keep_self_build_and_consume_only_idle_worker", delegate
+        {
+            var elf = Open(100, 1);
+            elf.RacialRules = new RaceRule { id = "elf", selfConstruction = true };
+            CommandResult magic = elf.PlaceBuildingAuto("house", new Cell(6, 4));
+            Expect(magic.Success && elf.FindBuilding(magic.Value) != null && elf.Stock.Amount("wood") == 90, "Elf placement failed or was not paid once");
+            Expect(!elf.FindBuilding(magic.Value).AutoCrew && elf.SiteStatus(magic.Value) == ConstructionStatus.SelfBuilding, "Elf site queued for workers");
+            RunSeconds(elf, 2);
+            Expect(elf.Units[0].State == UnitState.Idle && !elf.HasCrew(magic.Value), "Elf worker was sent to a self-building site");
+            var zerg = Open(100, 2);
+            zerg.RacialRules = new RaceRule { id = "zerg", consumeBuilder = true, selfConstruction = true };
+            Unit busy = zerg.Units[0], idle = zerg.Units[1];
+            Expect(zerg.Gather(new[] { busy.Id }, zerg.Map.NodeAt(new Cell(7, 2))).Success, "Gather rejected");
+            CommandResult spawned = zerg.PlaceBuildingAuto("house", new Cell(6, 4));
+            Expect(spawned.Success && zerg.FindBuilding(spawned.Value) != null && zerg.Stock.Amount("wood") == 90, "Consuming placement failed or was not paid once");
+            Expect(zerg.FindUnit(idle.Id) == null && zerg.FindUnit(busy.Id) != null, "Consumed the busy worker instead of the idle one");
+            CommandResult refused = zerg.PlaceBuildingAuto("house", new Cell(8, 4));
+            Expect(refused.Error == CommandError.NoUnits && zerg.Stock.Amount("wood") == 90 && zerg.Units.Count == 1, "Busy worker consumed or cost spent without a spare worker");
+        });
+
+        Run("self_building_sites_refuse_manual_builders", delegate
+        {
+            var elf = Open(100, 1);
+            elf.RacialRules = new RaceRule { id = "elf", selfConstruction = true };
+            CommandResult magic = elf.PlaceBuildingAuto("house", new Cell(6, 4));
+            Expect(magic.Success, "Elf placement failed");
+            Unit worker = elf.Units[0];
+            CommandResult assign = elf.AssignBuilders(new[] { worker.Id }, magic.Value);
+            Expect(assign.Error == CommandError.SelfConstruction, "Manual builder accepted on a magic site: " + assign.Error);
+            Expect(worker.State == UnitState.Idle && worker.ConstructionId == 0 && elf.SiteStatus(magic.Value) == ConstructionStatus.SelfBuilding, "Refused order changed the worker");
+        });
+
+        Run("legacy_unstaffed_site_joins_the_automatic_queue_on_restore", delegate
+        {
+            var sim = Open(100, 2);
+            Unit builder = sim.Units[0];
+            CommandResult crewed = sim.PlaceBuilding("house", new Cell(6, 0), new[] { builder.Id });
+            CommandResult orphan = sim.PlaceBuilding("house", new Cell(6, 4), null);
+            Expect(crewed.Success && orphan.Success && !sim.FindBuilding(orphan.Value).AutoCrew, "Manual setup failed");
+            sim = GameSimulation.Restore(Defs(), sim.Capture());
+            sim.AdoptUnstaffedSites();
+            Expect(sim.FindBuilding(orphan.Value).AutoCrew && !sim.FindBuilding(crewed.Value).AutoCrew, "Only the site nobody works on should be adopted");
+            sim.Tick();
+            Expect(sim.HasCrew(orphan.Value) && sim.Stock.Amount("wood") == 80, "Adopted site got no idle builder or was charged again");
+            var elf = Open(100, 1);
+            elf.RacialRules = new RaceRule { id = "elf", selfConstruction = true };
+            CommandResult magic = elf.PlaceBuilding("house", new Cell(6, 4), null);
+            elf.AdoptUnstaffedSites();
+            Expect(magic.Success && !elf.FindBuilding(magic.Value).AutoCrew, "Self-building site must not join the worker queue");
+        });
+
         // Pocket {(1,1),(2,1),(3,1)} whose only exit is (3,1)-(3,2).
         string[] pocket = { "########", "#...####", "###.....", "........", "........", "........" };
 

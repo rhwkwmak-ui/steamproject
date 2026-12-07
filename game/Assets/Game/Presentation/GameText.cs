@@ -49,6 +49,7 @@ namespace LivingNation.Presentation
             {
                 case CommandError.None: return "";
                 case CommandError.NoUnits: return "명령을 수행할 수 있는 유닛이 선택되지 않았습니다.";
+                case CommandError.ProtectedUnit: return "주인공은 해산할 수 없습니다.";
                 case CommandError.OutOfBounds: return "지도 밖은 지정할 수 없습니다.";
                 case CommandError.TargetBlocked: return "그 근처에는 설 수 있는 칸이 없습니다.";
                 case CommandError.Unreachable: return "경로가 없어 도달할 수 없습니다.";
@@ -69,6 +70,7 @@ namespace LivingNation.Presentation
                 case CommandError.NothingQueued: return "취소할 생산 대기열이 없습니다.";
                 case CommandError.NoCargo: return "운반 중인 자원이 없습니다.";
                 case CommandError.NotDropOff: return "자원을 받는 건물이 아닙니다.";
+                case CommandError.SelfConstruction: return "이 종족의 건물은 스스로 지어집니다 — 일꾼을 보낼 필요가 없습니다.";
                 default: return "명령을 수행할 수 없습니다: " + result.Error;
             }
         }
@@ -89,6 +91,7 @@ namespace LivingNation.Presentation
                 case GameEventKind.UnitSpawned:
                 {
                     UnitDef def = defs.FindUnit(gameEvent.DefinitionId);
+                    if (def != null && def.IsLeaderHero) return "지도자가 거점에 도착했습니다.";
                     return (def != null ? def.DisplayName : "유닛") + " 생산 완료";
                 }
                 case GameEventKind.NodeDepleted:

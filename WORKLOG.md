@@ -196,3 +196,165 @@
   - [ ] 시민 인구·행복/기아 회복·유지비·철거 시 노동 해제·종족별 정식 콘텐츠를 사용자와 순차 설계하고 저장 이전 fixture를 만든다.
   - [ ] 공유 지리/물류·작은 전투를 먼저 검증한 뒤 연구·장관·고급 유닛/지도자 AI·혼인/승패로 확장한다.
   - [ ] 기업 지표를 실물 판매/현금흐름으로 확장할 때 중복 지급·시장 악용·상태별 외교 파급을 검증한다. Input System 전환·출시 저장 경로/Steam Cloud는 별도 검증한다.
+## 2026-11-24 [GPT]
+- 한 일: 사용자 요청으로 Unity 게임 개발에 활용할 외부 오픈소스·도구·에셋을 공식 제작자/문서에서 조사했다. 현재 Unity 6000.6.10f1/Built-in/UI Toolkit·manifest·Core 엔진 비참조/독립 C# 검사·29 기존 검토·19/32 통합 구현을 확인하고 픽셀 UI/한글 폰트/제작 도구/입력/애니메이션/유닛 상태/대화/지도/성능/Steam 적용 순서를 평가했다. (OSS-RESEARCH-20261124)
+- 바꾼/만든 파일: docs/34_외부도구_적용검토_OSS-001.md; artifacts/oss-research-20261124/baseline.json·verification.json; WORKLOG.md (이 항목만 배타 Append).
+- 결정한 것: 새 패키지 채택/설치나 게임 규칙 확정 없음. Kenney Pixel Adventure·Neo둥근모·Pixelorama를 UI/제작 시안 우선 후보, Input System 1.20.1을 단계적 이관 후보로 권고했다. LitMotion v2.0.2는 추가 Burst/Collections/Mathematics 의존, UnityHFSM v2.3.0은 SimClock/저장/Core 경계 연결, Ink는 대화와 경제 원장 분리를 조건으로 평가했다. GOAP 3.1.2는 Apache-2.0, PrimeTween은 자체 이용 조건이므로 MIT로 분류하지 않는다. 기존 경로탐색·안전 저장·CLI+Pipeline과 Claude 조작 회귀는 보존한다.
+- 검증: check_workspace 통과(현행 Markdown 43개/필수 28개, 링크·UTF-8·번호·진입 지침). 보고서 엄격 UTF-8 읽기 성공. manifest/packages-lock/Editor 핀/29/외부 의존 장부/ASSET_LICENSES의 조사 전후 SHA-256 동일 확인. Unity Compile/Play/Build·외부 도구 설치·실제 호환/성능·미술 평가는 미실행. Git 커밋/원격 푸시 없음.
+- 협업: shared-docs/simulation-core의 Claude-diplomacy 잠금은 보존하고 별도 oss-research 범위의 새 문서만 작성했다. 공통 정본/장부는 수정하지 않았다. 자기 oss-research 잠금만 종료 시 해제한다.
+- 다음 할 일:
+  - [ ] 실제 채택 시 34 후보에서 한 가지씩 고정 버전·해시·라이선스·사용처·제거 방법을 확보해 장부 등록 후 검증
+  - [ ] 픽셀 UI 한 화면과 건물 종류→위치→자동 건설 흐름을 먼저 검증; 미정 게임 규칙 질문은 한 번에 사용자에게 확인
+  - [ ] shared-docs 담당 인계 시 03 문서 목록에 33/34 등록; 이번 조사 추천을 설치 완료 목록으로 옮기지 않음
+## 2026-11-24 [Claude]
+- 한 일: 사용자 요청 "외교 메뉴 정교하게 + 대외신인도 + 주변국 단체 무역제재·전쟁·피침국 지원"을 구현했다. (DIPLOMACY-20261124-Claude)
+  - 구현 전 미정 규칙 4건을 한 번에 질문했다. 사용자 답: 외교·경제 전쟁 / 8개국 전체 관계망+AI 선제 전쟁 / 피침국 지원 4종 모두(대외신인도·호감으로 결정) / 단계적 제재.
+  - Core: DiplomacyState(28쌍 평면 배열, 방향 있는 호감·신뢰, 긴장·협정·제재·전쟁·동맹 요청·외교 기록, 국가별 대외신인도·전쟁 피로), DiplomacyEngine(플레이어·AI 공통 변경 경로), DiplomacySystem(비용·피로·만료·기한·회복), DiplomacyAI(요청 응답→중재→평화→AI끼리 식량 교역→피침국 지원→단계적 제재→협정 제안→국경 긴장→침략/응징 전쟁).
+  - 기존 API(Relation·NegotiateTreaty·Trade·Greet)는 유지했고, 관계 객체는 새 상태의 보기로 바꿨다. 거래에 전쟁·금수 차단과 제재·신인도 프리미엄을 더했다. 시장 위험에 전쟁·제재·신인도 결손을, 교역량에 AI끼리의 교역을 반영했다.
+  - 저장: 세계 v2/컨테이너 스키마 3(Diplomacy.json 해시 포함). 스키마 2(세계 v1) 저장은 이전 후 로드하며, 범위·쌍·전쟁·요청·기록을 모두 검증한다.
+  - UI: Presentation/DiplomacyPanel.cs. 지도자 목록·신인도 막대·관계 표시, 분류별로 가능한 행동만 표시, 위험 행동은 예상 신인도 변화를 보여 준 뒤 확인. 결정 대기(참전 요청/휴전 요구/평화 제안)와 도구 막대 알림을 추가했다. IntegratedOverlay의 외교 탭은 패널에 위임했고 시장 탭은 그대로다.
+  - 30분 타임라인 점검에서 결함 4건을 찾아 고쳤다: 단독 강화 후 재참전 반복, 같은 대상에 응징 전쟁 여러 건, 자발 참전으로 불가침을 무료 파기, 긴장 경보 중복.
+  - 기존 결함 수정: ProductionSystem 진행도가 -1e-16으로 남아 저장 검증이 실패("Invalid saved building")하던 문제를 0 미만이 되지 않게 고정했다. 회귀 검사(WorldTests)를 추가했다.
+- 바꾼/만든 파일:
+  - 신규: game\Assets\Game\Core\Sim\DiplomacyDefinitions.cs, DiplomacyState.cs, DiplomacyEngine.cs, DiplomacySystem.cs, DiplomacyAI.cs, DiplomacySnapshot.cs, IntegratedWorld.Diplomacy.cs, Resources\Diplomacy.json, Presentation\DiplomacyPanel.cs, Tests\EditMode\DiplomacyIntegrationTests.cs, Tests\PlayMode\DiplomacyUiTests.cs (Unity가 .meta 생성)
+  - 신규: tests\Core\DiplomacyTests.cs(22), DiplomacyFixture.cs, WorldBench.cs
+  - 수정: Core\Sim\IntegratedWorld.cs, WorldDefinitions.cs, WorldSnapshot.cs, Presentation\IntegratedPersistence.cs, IntegratedOverlay.cs, tests\Core\WorldTests.cs(픽스처 1필드·회귀 1개), tools\test-core.ps1(다중 소스 스위트·WorldBench)
+  - 문서: docs\35_외교시스템_대외신인도_DIP-001.md(신설), 03(33·34·35 등록), 05·06(D-018)·19·27·32·ASSET_LICENSES(AI-TEXT-004)에 절 추가. 모두 기존 본문 수정 없이 덧붙임. coordination\tasks\DIPLOMACY-20261124-Claude.md
+  - WORKLOG.md (이 항목만 배타 Append)
+- 결정한 것: 사용자 확정 D-018(위 4건). 모든 수치·성격 가중치·국력 지표는 Diplomacy.json의 실험값이다. 실제 전투·혼인·지리·소국 외교는 확정하지 않았다. 문서 번호는 같은 시간 GPT가 34를 사용해 35로 정했다.
+- 검증:
+  - Core 80/80 (배치 10, 시뮬레이션 17, 월드 16, 조작 15, 외교 22)
+  - 벤치(8개국 30분): 외교 주기 틱 평균 0.025ms·p95 0.029ms, 단일 최대 틱은 실행마다 1.1~5.5ms
+  - Unity Compile 통과 (artifacts\unity\20261124-223549-eaf524e6-Compile)
+  - EditMode 18 통과·1 보류 (20261124-223615-912b7182-EditMode). 보류: 로컬 saves\integrated-v1.json은 22:32 GPT 작업의 PrototypeConfig.json 변경으로 콘텐츠 해시가 달라 설계대로 거절된다. 이전 경로 자체는 구성한 스키마 2 저장으로 통과했다.
+  - PlayMode 3/3 (20261124-223717-7b8549f2-PlayMode)
+  - Windows Build 통과 (20261124-223750-3774bed3-Build), 빌드 플레이어 12초 창 모드 구동 로그 오류 0 (artifacts\unity\player-smoke-20261124-223822)
+  - check_workspace 통과 (문서 44)
+  - 사람 플레이·밸런스·가독성은 미검증. Git은 PATH에 없어 커밋하지 않았다.
+- 협업: GPT-field(FIELD-LEADERS-01)가 같은 시간 PrototypeConfig.json·PrototypeMapView.cs·SpriteFactory.cs와 신규 Field* 파일을 작업 중이었다. 파일은 겹치지 않았고, 위 Unity 검사에는 그 변경도 포함됐다. GPT 잠금은 건드리지 않았다.
+- 다음 할 일:
+  - [ ] (사람) 외교 탭 조작 확인: 선전포고→주변국 제재/중재/참전 반응, 원조·협정·평화/배상금, 참전 요청 30초 응답. 전쟁 빈도·비용·제재 기준 체감 조정
+  - [ ] AI가 플레이어에게 협정·동맹을 먼저 제안하는 흐름 (결정 대기 UI 재사용)
+  - [ ] 기초 전투 단계에서 War 상태에 실제 부대 전투·피해·약탈 연결, 국력 지표를 실제 군사력으로 교체
+  - [ ] 혼인·배신·포로(D-010), 지리적 주변국 가중치, 산업별 전쟁 민감도, GPT 34 후보 채택 시 픽셀 UI 스타일 적용
+## 2026-11-24 [GPT]
+- FIELD-LEADERS-01. HD-2D 방향의 도시·대륙 지도, 사막·강·바다·산지·숲, 네 종족 수도 도트·유적, 지형 방향광과 선택 초점, 수도 선택→외교 진입을 연결했다. 지형·수도 이름·통상권 기간·농정 연구 비용은 프로토타입 세부 결정이다.
+- 여섯 지도자 성격을 종족과 별도로 셔플한다. 같은 제안에 대한 수락·거절·실제 계약 조건, 창업 지분 배당·통상항·불가침·철 지원·추가 금화, 생존 비축, 농정 연구, 동맹 배신 경계 및 전후 복구 기억을 구현했다. 스키마 4/세계 3에서 보존하며 이전 스키마의 해시 검사와 도시 데이터 복원을 유지한다.
+- 변경 파일. game/Assets/Game/Core/Sim/LeaderCouncil.cs·DiplomacyAI·DiplomacyEngine·IntegratedWorld·IntegratedWorld.Diplomacy·WorldSnapshot, Presentation의 FieldLandscape·FieldLens·FieldPixelArt·RealmAtlas·지도/HUD 연결·외교/저장, Resources/HighlandMap.json·HighlandField.shader·FieldLens.shader와 .meta. Core/CourtTests·Unity EditMode/CouncilSaveTests·PlayMode/RealmFieldTests 및 tools/test-core.ps1. docs/03·10·19·35·36·ASSET_LICENSES. 새 외부 패키지 없음.
+- 검증. 기존 Core 80/80 및 같은 엘프 자리 6유형 시나리오 통과. 실제 JSON 데이터 8개 플레이어 시작·각 450틱·분리 복원 뒤 상태 일치. Unity Roslyn으로 4개 어셈블리, FXC로 지형/후처리 4단계 컴파일. artifacts/field-leaders/final-core.log·real-data.log·assemblies·capitals.png. check_workspace 45개 현행 Markdown 통과. 실제 구 저장 스키마 2 콘텐츠 해시 일치.
+- Unity Compile/Editor 검사 시도. artifacts/unity/20261124-230037-8a90d2c4-Compile 및 20261124-230146-78f8cbfa-EditMode에서 로컬 UPM IPC 실패. 캐시 검사도 Licensing Client 접속 실패(artifacts/field-leaders/cached-editor.log). 최종 Unity 화면/Windows 빌드·플레이·프레임 성능 미검증. 수도 원화 추출은 Unity 화면 캡처와 구별한다.
+- 다음 할 일
+  - [ ] 로컬 Unity에서 최종 EditMode/PlayMode·Windows 빌드. 대륙 수도→외교 진입, 화면 비율과 줌별 선택성·조명·프레임 비용 확인
+  - [ ] 통상권·창업 지분·패전 후 회복 기간과 농정 비용의 실제 플레이 밸런스 검토
+
+## 2026-11-25 [GPT]
+- 한 일: 사용자 요청으로 이 대화의 GPT를 총괄, VS Code Codex를 실행 검증, Claude를 시스템/저장 검토, Antigravity를 UI/간접 명령 검토 담당으로 정리하고 첫 R01 지시서를 만들었다. 최신 35/36·WORKLOG의 미검증 Unity 실행과 기존 미커밋 변경을 우선 기준으로 삼았다. (TEAM-SETUP-20261125)
+- 바꾼/만든 파일: docs\37_3AI협업운영_TEAM-001.md, docs\03_공유작업기준_및_문서안내.md (등록/수정 이력 추가), coordination\TASKBOARD.md, coordination\tasks\R01-CODEX-VERIFY.md·R01-CLAUDE-SYSTEMS.md·R01-ANTIGRAVITY-UI.md, coordination\reports\README.md, WORKLOG.md (이 항목만 Append).
+- 결정한 것: 사용자의 총괄 요청에 따른 기술 분담/작업 범위다. 게임 결정권과 미정 규칙은 사용자에게 유지한다. R01은 게임 소스 읽기/검사와 각자 보고서 작성이며, Unity 실행은 Codex 한 명만 잠금 아래 수행한다. 코드 수정은 보고 검토 후 별도 범위로 발행한다. 첫 세 지시서는 READY이고 실제 터미널 전송/접수/작업 시작은 확인하지 않았다. 자동 중계·상시 감시·외부 API·새 설치·로그인/보안 정책 변경은 없다.
+- 검증: 현행 문서 46개·필수 파일 28개, 상대 링크/UTF-8·번호·두 진입 원칙 일치 검사 통과. 기존 게임 코드·저장·다른 AI 미커밋 변경은 수정하지 않았다. Unity/Windows·게임 검사·새 Git 커밋/푸시 없음.
+- 다음 할 일:
+  - [ ] 각 VS Code 세션에 담당 지시서를 전달하고 자기 보고서의 접수/실행 상태를 확인한다. 문서 준비만으로 전송/실행 완료라고 쓰지 않는다.
+  - [ ] 총괄이 R01 보고서를 검증해 실행 차단/저장 회귀/UI 흐름을 우선순위화하고, R02에 수정 파일/인터페이스 소유권을 지정한다.
+  - [ ] 불명확한 간접 명령/인구·전투 규칙 질문은 모아 사용자에게 한 번에 확인한다.
+## 2026-11-25 [GPT]
+- 한 일: 사용자 `연결해줘 cli로` 요청에 따라 설치된 Codex·Claude Code·Antigravity CLI를 직접 호출해 지시/최종 답 회수 도구를 만들었다. 세 도구 모두 고정 표식 응답과 별도 프로젝트 fixture의 실제 파일 읽기를 통과했다. (CLI-BRIDGE-20261125)
+  Claude 최초 호출의 인증 만료를 기록했고, 사용자 `방금 로그인했어` 이후 정상 응답/Read 결과를 확인했다. 기존 VS Code 대화를 자동 입력/재개하거나 인증 파일/토큰을 조작하지 않았다. Codex 진행 안내가 최종 답에 섞이는 전달 결함을 고치고 회귀 검사를 추가했다.
+- 바꾼/만든 파일: tools\ai-team.mjs·ai-team.cmd, tests\Tools\ai-team.test.mjs, coordination\tasks\CLI-BRIDGE-FILE-CHECK.md, coordination\reports\CLI-BRIDGE-20261125.md, docs\38_CLI총괄연결_CLI-001.md, docs\37_3AI협업운영_TEAM-001.md·03(갱신/등록/수정 이력), coordination\TASKBOARD.md, WORKLOG.md(이 항목만 Append). 응답/오류·사용량·세션 추적 기록은 artifacts\ai-team\, 최종 파일 읽기 대조는 artifacts\cli-team-20261125\file-read-validation-final.json. 실제 무작위 fixture는 artifacts\ai-team-fixtures\challenge.txt.
+- 결정한 것: CLI의 새 유한 작업 세션으로 연결한다. 현재 ask는 읽기 검토이며 코드 수정·Unity/빌드·설치·Git 변경은 허용하지 않는다. 후속 실행/수정 작업은 별도 파일 범위/권한으로 정한다. R01 본검토/게임 검사 실행은 아직 발행하지 않았다. 기본 모델/기존 계정을 사용하며 새 키·구독·외부 패키지·전역 PATH/실행 정책·공개 서버·상주 감시는 추가하지 않았다. 결과를 읽고 받은 명령을 자동 실행하지 않는다.
+- 검증: 브리지 단위/프로세스 16/16(완료/부분/오류·인증 실패·진행/최종 분리·종료 코드·한글·제한 시간·경로 제한·키 패턴 가림), 세 실제 CLI 고정 응답 및 파일 읽기 일치, ai-team.cmd status, Node 구문, 공유 문서 47개/필수 28개 검사 통과. 게임 소스/사용자 저장은 이 작업에서 수정하지 않았다. Unity/Windows 게임 검사·Git 커밋/푸시 없음.
+- 다음 할 일:
+  - [ ] 총괄이 CLI로 Claude/Antigravity의 R01 읽기 검토를 발행하고 결과 파일을 확인해 작업판에 접수/수락을 기록한다.
+  - [ ] R01-CODEX-VERIFY의 실제 실행 검사는 검토 모드와 구분해 Unity 단일 담당 잠금/산출물 쓰기 권한 아래 진행한다.
+  - [ ] 코드 수정은 해당 파일 소유권·검사·저장 영향을 정한 후 지시하고, 미정 사용자 질문은 모아 확인한다.
+## 2026-11-25 [GPT]
+- R01-CODEX-VERIFY. 현행 지도·지도자 데이터 직접 검사 통과, 수동 일꾼 건설 경로 확인. coordination/reports/R01-CODEX-VERIFY.md 제출. Windows 프로세스 샌드박스 준비 실패로 이번 Core/Unity 실행 0건.
+- [ ] 실행 환경 복구 후 Core·Unity 검사, 다른 담당 CLI 검토 발행.
+
+## 2026-11-25 [GPT]
+- 한 일: 사용자 `작업 시켰는데 PowerShell로 차단` 지적에 따라 실제 R01 보고를 확인했다. 오류는 codex.ps1 실행 정책이 아니라 Windows sandbox 준비 실패였다. 전역 설정/보안을 해제하지 않고 정상 승인 CLI 최소 명령(CODEX_EXEC_OK·종료 0)을 확인하고 총괄이 실행 검증을 이관했다. (EXEC-DIAG-20261125)
+  기존 Core 80개+Court 6성격 시나리오, Compile, EditMode 21/21, PlayMode 4/4, 최신 Windows Build·10초 플레이어 초기화(오류 줄 0)를 실제 확인했다. 초기 세션의 차단 기록은 삭제하지 않았다.
+- 바꾼/만든 파일: tools/ai-team.mjs (지정 Codex verify 정상 승인 모드, 빈 성공 답 거절), tests/Tools/ai-team.test.mjs (현재 20/20), coordination/tasks/R01-CLAUDE-SAVE-READONLY.md·R01-ANTIGRAVITY-UI-READONLY.md, coordination/reports/R01-EXECUTION-RECOVERY.md·R01-CLAUDE-SYSTEMS.md·R01-ANTIGRAVITY-UI.md·R01-CODEX-VERIFY.md(총괄 이관 기록 추가), coordination/TASKBOARD.md, docs/38·19(현재 결과/수정 이력 추가), WORKLOG.md(이 항목만 Append). 실제 검사 폴더와 실행 요약은 R01-EXECUTION-RECOVERY 참조.
+- 결정한 것: 연결 시험·읽기 검토·실행 권한을 구분한다. 일반 ask는 읽기 검토, verify codex는 지정 R01 검사와 산출물 쓰기에 정상 승인 검토를 사용한다. 보안 우회 옵션·전역 PowerShell 정책/전역 Codex 설정 변경은 없다. per-call elevated 백엔드 진단은 ACL 오류 5로 실패했으며 전역 복구 완료로 쓰지 않는다. 기존 다른 세션이 자동 변경된 것은 아니다.
+  Claude 전체 검토는 240초 제한으로 미완료, Antigravity 최초 검토는 빈 응답/도구 거절로 미수락했다. 범위를 줄인 실제 CLI 읽기 검토는 양쪽 모두 제출받았다. 총괄이 지도 복원/예외 처리와 건물 ID 반환 계약을 대조해 가설·잘못된 변경 제안을 걸러냈다. 코드 수정은 하지 않았다.
+- 다음 할 일:
+  - [ ] SOURCE-005 자동 건설을 구현하기 전 필요한 자동 배정/대기 정책만 모아 확인한다. 직접 일꾼 조작을 주 UI로 쓰지 않는 확정은 재질문하지 않는다.
+  - [ ] 검토 답변의 제안을 그대로 실행하지 않고 기존 건물 ID·저장 계약·회귀를 보존하는 작은 변경으로 분할한다.
+  - [ ] 사람의 실제 도시/대륙/외교 조작·가독성·부하/재미를 평가한다. 기존 VS Code 세션 자체의 격리 초기화 문제는 필요 시 관리자 승인 절차로 별도 진단한다.
+## 2026-11-25 [GPT]
+- 한 일: 사용자의 PowerShell·Codex 보안 설정 해제 요청으로 실행 정책을 확인했다. 현재 PowerShell은 LocalMachine RemoteSigned, CurrentUser Undefined이며 그룹 정책은 Undefined다. CurrentUser Bypass 지속 변경은 자동 승인 검토에서 지속적인 보안 약화 범위의 명시적 승인 부족으로 거절됐다. 거절된 명령은 시작되지 않았고 설정 변경은 없다.
+- 바꾼/만든 파일: WORKLOG.md (이 항목만 Append).
+- 결정한 것: 이 대화의 관리형 Codex 격리·승인 규칙은 변경하지 않는다. 자동 승인 거절을 우회하지 않는다. 현재 계정의 PowerShell Bypass 지속 효과에 대한 구체적 사용자 확인을 요청한다.
+- 다음 할 일:
+  - [ ] 사용자 확인 결과에 따라 PowerShell 변경 가능 범위를 처리하고 실제 적용 결과를 구별해 보고한다.
+## 2026-11-25 [GPT]
+- R02 역할 정정. Claude 시스템·테스트, Antigravity 건설 UI·효과의 실제 패치 제출 지시서 작성. tools/ai-team.mjs implement all 명령 추가, 분배 모의 검사 통과. 이 세션의 Windows 프로세스 생성 차단으로 구현 요청 미발송. 기존 읽기 검토와 구분.
+## 2026-11-25 [Claude]
+- 한 일: 사용자 지시로 총괄을 GPT에서 Claude Code로 이관받아 R02 자동 건설을 마쳤다. `tools\ai-team.cmd`로 Claude·Antigravity에 읽기 검토와 구현 패치를 발송해 네 응답을 모두 회수했다(Antigravity는 셸 자동 거절 → 파일 지정 지시로 재발송). 사용자 터미널 `implement all`이 두 번 결과 없이 끝나 남은 브리지 잠금을 소유 PID 부재 확인 후 지우고 개별 재발송했다. 두 패치의 hunk 줄 수 오류만 바로잡아 적용하고 Cell 비교 컴파일 오류 1건을 고쳤다. 화면의 상태·미리보기 판정을 Core 조회로 연결했다. 총괄 결정 4건을 Core에 구현하고 검사를 추가했다. GPT 독립 검증이 재현한 극단 좌표 정지 경로에 범위 방어를 넣었다. 브리지에 고아 잠금 자동 회수를 추가했다.
+- 바꾼/만든 파일: Core `GameSimulation.cs`·`SimEntities.cs`·`SimEvents.cs`·`WorldSnapshot.cs` / Presentation `SpriteFactory.cs`·`PrototypeMapView.cs`·`PrototypeHud.cs`·`PlayerInputController.cs`·`PrototypeBootstrap.cs`·`GameText.cs` / 검사 `tests/Core/ControlTests.cs`, 신규 `game/Assets/Game/Tests/EditMode/AutoConstructionTests.cs`(.meta는 Unity 생성) / 도구 `tools/ai-team.mjs`·`tests/Tools/ai-team.test.mjs` / 지시서 `coordination/tasks/R02-ANTIGRAVITY-CONSTRUCTION-READONLY.md` / 보고 `coordination/reports/R02-CONSTRUCTION-INTEGRATION.md` / 문서 끝 추가 `docs/19`·`docs/37`·`docs/ASSET_LICENSES.md`(AI-TEXT-007), `coordination/TASKBOARD.md` / WORKLOG(이 항목만 Append). 원본 백업은 세션 임시 폴더에 두었다.
+- 결정한 것 (사용자 위임 프로토타입 세부): ① 접근 불가 자리는 비용 차감 전 `Unreachable`로 거부하고, 미리보기도 같은 `ValidateAutoPlacement`를 쓴다. ② 자체 건설 종족 현장의 `AssignBuilders`를 새 `CommandError.SelfConstruction`(열거형 끝에 추가)으로 거부한다. ③ 세계 복원 시 일꾼 없는 비자동 미완공 현장을 자동 대기열에 넣는다. 저장 스키마는 바꾸지 않았다. ④ 소모형 종족 취소 시 일꾼은 돌려주지 않는다(기존 규칙 유지). 핵심 게임 규칙은 새로 확정하지 않았다.
+- 검증(모두 최종 코드로 실제 실행): Core 95/95(조작 16→24), 브리지 22/22, Unity Compile, EditMode 24/24(신규 3), PlayMode 4/4, Windows Build(builds/windows 21:20 KST), 빌드 플레이어 1280×720 12초 구동 오류 0(기존 ICU 경고 1). check_workspace 통과(문서 47·필수 28). 증거: artifacts/r02-integration/, artifacts/unity/20261125-211931~212011. 사람 플레이·미술·프레임 비용은 미검증. Git 커밋/푸시는 하지 않았다.
+- 협업: GPT 세션이 같은 시간에 총괄 기록(TASKBOARD 21:04·21:12 절, reports/R02-COORDINATOR.md, ASSET_LICENSES AI-VIS-005·AI-TEXT-006)을 썼다. 내 잠금 범위의 코드는 건드리지 않았고, 그 기록은 보존했다. 사용한 잠금(simulation-core·presentation·unity-editor·shared-docs)은 이 항목 뒤에 해제한다.
+- 다음 할 일:
+  - [ ] (사람) 실행 파일에서 건물 버튼 → 위치 클릭 → 대기·이동·건설 배지와 망치·먼지·정령 효과 확인, 엘프/소모형 종족 배치, 취소·환불, 작은 창·고배율 가독성 평가
+  - [ ] GPT 세션에 총괄 이관을 알리고 역할을 독립 검증·재현으로 맞춘다(사용자 전달 필요)
+  - [ ] 현장이 영구 고립될 때 "인력 대기"와 구분되는 "접근 불가" 표시를 검토한다
+  - [ ] 출시 전 종족 이름 `zerg`/"저그"를 고유한 이름으로 바꿀지 사용자가 결정한다
+  - [ ] 다음 SOURCE-005 범위(전투 명령: 구역 점령·진지 방어·휴식, 유닛 상태 카드·업그레이드)의 미정 규칙을 모아 사용자에게 한 번에 질문한다
+
+## 2026-11-25 [GPT]
+- 한 일: 사용자 요청과 후속 선택에 따라 옥토패스 참고 HD-2D 및 주인공이 보이는 가까운 사선 추적↔탑뷰를 기획에 반영했다. 오래된 표현 후보 표를 정리하고 초기 문서/당시 구현에 현행 안내를 추가했다. 두 시점의 좌표·입력·실시간·가림·픽셀/성능 검증 계획을 추가했다. (ART-VIEW-20261125)
+- 바꾼/만든 파일: docs/02_음악_디자인_제작계획.md, docs/03_공유작업기준_및_문서안내.md, docs/04_게임전체기획_GDD-000.md, docs/05_시스템아키텍처_ARCH-000.md, docs/06_결정기록_DEC-000.md, docs/07_개발로드맵_PLAN-000.md, docs/09_UIUX_설계.md, docs/10_그래픽_스타일.md, docs/12_테스트계획.md, docs/19_현재상태.md, docs/36_HD2D대륙과_지도자성격_FIELD-001.md, AGENTS.md, CLAUDE.md, coordination/TASKBOARD.md, WORKLOG.md(이 항목만 Append).
+- 결정한 것: D-019 사용자 확정. 가까운 사선 주인공 추적과 탑뷰 전환은 필수다. 정확한 각도·직교/원근·회전·줌·키·PPU·팔레트는 미정이다. 게임 코드/패키지/보안 설정 변경 없음. Claude의 R03 presentation·unity-editor 잠금을 보존했다.
+- 검증: check_workspace 통과(현행 Markdown 47·필수 파일 28·두 AI 진입 원칙 동일), 관련 9문서 시점 요구/문자 점검 및 D-019 단일 기록 확인. Unity/화면/게임/성능 검사는 이 문서 작업에서 실행하지 않았다. 기존 문서에는 수정 이력을 남겼고 원문/기존 WORKLOG는 보존했다.
+- 다음 할 일:
+  - [ ] 최신 사용자 총괄디렉터·적극 구현 지시에 따라 진행 중 R03과 충돌하지 않는 시스템 작업 범위를 정하고 실제 구현·검증한다.
+  - [ ] R03 결과 인수 시 주인공/탑뷰와 도시/대륙 개관을 구분해 검증하고 제작 수치를 제안한다.## 2026-11-25 [Claude]
+- 한 일: 사용자 "그래픽 디자인이 너무 처참 … 2.5d hd … 역할 분담해서", "옥토패스 참고", "오픈소스 뒤져서라도 구현해"에 따라 R03을 진행했다(총괄). Antigravity에는 도트 원화·픽셀 UI를 맡겨 회수·통합했다. Claude CLI는 900초를 넘겨 R04로 재분할했는데, URP 전환으로 대체돼 적용하지 않았다. 총괄은 다음을 직접 구현했다. ① 2:1 좌표를 유지한 3D 디오라마(원근 사선 카메라, 지면 피킹, 빌보드, 높이 지형·절벽 받침·바위산). ② URP 17.6.0 전환과 지형·스프라이트·그림자 대리체·오버레이 셰이더. ③ 보케 피사계 심도·빛 번짐·톤매핑·색보정·비네트 Volume. ④ 게임 자체 프레임 캡처. 사용자가 준 옥토패스 영상은 세션 임시 폴더에서 프레임으로만 관찰했다.
+- 바꾼/만든 파일: Presentation `IsoProjection`·`CameraRig`·`DioramaStage`(신규)·`FieldLandscape`·`PrototypeMapView`·`RealmAtlas`·`FieldLens`(URP Volume으로 교체)·`SpriteMaterials`(신규)·`LaunchCapture`(신규), Antigravity 패치 `SpriteFactory`·`FieldPixelArt`·`PrototypeHud`·`PrototypeBootstrap`, Resources `HighlandField`(URP)·`PixelSpriteLit`·`SpriteShadow`·`OverlaySprite`(신규), `FieldLens.shader`(삭제), Editor `UrpSetup.cs`(신규)와 asmdef 2개, `game/Packages/manifest.json`·`packages-lock.json`, `ProjectSettings`(기본 파이프라인·Linear), `Assets/Game/Rendering/`(파이프라인·렌더러 자산), 도구 `tools/ai-team.mjs`(`implement --round`)·`tests/Tools/ai-team.test.mjs`(23/23)·`tools/capture-player.ps1`(신규), 지시서 `R03-*-IMPLEMENT.md`·`R04-CLAUDE-IMPLEMENT.md`, 보고 `coordination/reports/R03-HD2D-INTEGRATION.md`, `docs/ASSET_LICENSES.md`(URP·AI-VIS-006/007 절 추가), `TASKBOARD`, WORKLOG(이 항목만 Append).
+- 결정: 프로토타입 세부(빌보드+지면 앵커, 해 방향, 초점 흐림 세기, 시작 줌은 콘텐츠 해시를 피하려 코드에서 조정)는 총괄이 정했다. URP 도입은 사용자 지시에 근거했지만, D-019의 "렌더 패키지 임의 확정 금지" 문구 때문에 **유지 여부를 사용자에게 확인 요청**한다. 역분석(REA)으로 상용 게임 자산을 추출하는 방식과 라이선스 없는 공개 코드는 쓰지 않았다.
+- 검증(최종 코드, 실제 실행): Core 95/95, 브리지 23/23, Unity Compile, EditMode 24/24, PlayMode 4/4, Windows Build(20261125-221550-f618ef0a), 빌드 캡처 Player.log 오류 0(artifacts/visual/r03-final). 사람 플레이, 대륙 지도 화면, 프레임 비용, 미술 평가는 미검증이다. Git 커밋은 하지 않았다.
+- 협업 주의: GPT-ART-PLAN이 22:08부터 shared-docs 잠금을 가진 동안, 내 ASSET_LICENSES 끝 절 추가가 잠금 확인보다 먼저 실행됐다(덧붙임만 했고 기존 행은 변경 없음). docs/10·19 등 공통 정본은 인계 후 갱신한다.
+- 다음 할 일:
+  - [ ] (사용자) URP 유지 여부 확인, 실행 파일로 화면 평가
+  - [ ] 건물·계단·벽 3D 형상 + 도트 텍스처, 풀 단차·흙길·소품 (Antigravity 원화 / 총괄 메시)
+  - [ ] 점광원(횃불·창문)·빛줄기·안개·입자, D-019 주인공 추적 ↔ 탑뷰 카메라
+  - [ ] HUD 좌상단 아이콘 버튼 글자 겹침 수정, 대륙 지도 화면 시각 확인
+  - [ ] shared-docs 인계 후 docs/10(ART)·19(현재 상태)·OPEN_SOURCE_DEPENDENCIES에 R03 반영
+
+## 2026-11-25 [GPT]
+- 한 일: 최신 사용자 총괄디렉터·기술 선제 도입/구현 위임에 따라 R03의 URP 17.6.0을 유지하고 별도 주인공 유닛·우클릭 이동·저장 및 사선 추적↔탑뷰(F4/버튼)를 구현했다. 주인공을 노동/해산에서 제외하고 대륙 복귀 구도·렌즈, 모드 전환 입력을 보존했다. 실제 캡처에서 시점 버튼 숨김·지도/외교 버튼 폭과 숨긴 플레이어 캡처 문제를 발견해 보완했다. (R05-HERO-VIEWS-20261125)
+- 바꾼/만든 파일:
+  - Core/Sim: 신규 LeaderHero.cs, SimDefinitions.cs·GameSimulation.cs·SimEvents.cs·IntegratedWorld.cs·CitySnapshot.cs 수정.
+  - Presentation: 신규 PrototypeBootstrap.Hero.cs, GameDataLoader.cs·CameraRig.cs·PrototypeBootstrap.cs·PlayerInputController.cs·PrototypeMapView.cs·PrototypeHud.cs·GameText.cs·RealmAtlas.cs·FieldLens.cs·LaunchCapture.cs 수정. 새 C#의 .meta는 Unity가 생성했다.
+  - Tests: 신규 game/Assets/Game/Tests/EditMode/LeaderHeroTests.cs·PlayMode/HeroViewTests.cs와 .meta. tools/capture-player.ps1 수정.
+  - 문서: 신규 docs/39_기술도입과_실행계획_TECH-001.md·coordination/reports/R05-HERO-VIEWS.md, docs/03·05·06(D-020)·09·10·19·OPEN_SOURCE_DEPENDENCIES·ASSET_LICENSES(AI-VIS-008/AI-TEXT-009), AGENTS.md·CLAUDE.md·game/README.md·coordination/TASKBOARD.md·R03 보고서 후속 이력. WORKLOG.md(이 항목만 배타 Append).
+- 결정한 것: 사용자 기존 Unity/게임 방향을 유지하고 기술 구현 세부는 위임 범위에서 선택했다. URP는 Claude R03 도입을 유지한 것이며 R05에서 새 엔진/카메라 패키지를 설치하지 않았다. 30/55도 구도·줌·F4·즉시 전환·이동 속도는 프로토타입 값이다. 주인공 레벨·장비·전투·마법·보스 및 본편 미정 규칙을 완료/확정으로 바꾸지 않았다. 저장 컨테이너 4/세계 3과 콘텐츠 해시 유지. 보안 설정 변경·새 CLI 지시 전송·Git 커밋/푸시 없음.
+- 검증: Core 89개+성격 6시나리오(기존 총 95 구성), Compile, EditMode 28/28, PlayMode 6/6, Windows Build(artifacts/unity/20261125-223840-08e4d3ed-Build). 최종 게임 자체 화면: artifacts/visual/r05-final-hero·r05-final-top(월드/UI 별도 원본 포함), 두 이미지 GPT 확인·알려진 런타임 오류 패턴 0. 초기 화면 버퍼 실패/r05-hero와 UI만 나온 r05-offscreen-*은 수락하지 않고 보존했다. 문서 48개·필수 28개·두 진입 원칙 동일 검사 통과. 종합 증거 artifacts/r05-hero-views/verification.json, 코어 로그 core.log. 사람 플레이·최종 미술·대규모 성능은 미검증.
+- 다음 할 일:
+  - [ ] 부대 점령/진지 방어/휴식 명령과 교전·체력·자율 목표 선택·유지비의 작은 실제 전투를 연결한다.
+  - [ ] 주인공 성장/장비/마법·보스, 시민/행복/보수·연구/장관·수송/확장·관계/승패·Steam을 39의 순서와 검증 경계에 따라 확장한다.
+  - [ ] 사용자의 실제 조작·미술 평가, 양쪽 시점의 가림·군집 가독성·프레임 부하를 측정한다.
+
+
+## 2026-12-07 [GPT]
+- 한 일: 사용자 질문 4건 일괄 응답(`1. 토글주자 2. 추천대로 3, 일단 적용해봐 4, 가칭유지`)과 총괄디렉터 위임(`R06-ZELDA-DIRECTOR-20261207`, 세션 에이전트 Antigravity)에 따라 선행 점검·독립 모듈에서 검증한 5대 게임플레이 계층을 라이브 Unity 프로젝트(`Core` + `Presentation` + `Save` + `Tests`)에 전면 통합하고 HD-2D 그래픽·조명·UI 완성도를 끌어올렸다. ① 새벽/낮/황혼/밤·5종 기후·원소 화학 격자(화염/수분/증기/강풍/젖은 지형 연쇄 감전)와 농장 수확 배율 연동 ② 간접 전술 명령(`구역 점령·어택땅` 공물 요충지 2곳, `진지 방어`, `표적 집중`, `휴식·보급`), 국가 기본 및 개별 유닛 후퇴 태세 토글(`신중 후퇴` ↔ `결사항전`), 국가 `Stockpile` 식량에서 보충하는 개인 휴대 식량(`FieldRation`), 4종족 고유 병종 소집·3단계 업그레이드·상태 카드 ③ 주인공 원소 스킬 4종(`[Q/W/E/R]`)과 필드 호기심 랜드마크 3종(고대 유적·바람 성소·비/수분 약점 화염 드래곤 보스 및 전설 성유물) ④ 시민 행복도·식량 위기 4단계와 즉시 회복, `D-012` 본성 내구도 최소 1 보호, 국고 하한선을 존중하는 4부 장관(경제·국방·과학·내정) 위임 탭 ⑤ 왕관 주인공·4종족 병사·보스 제단·점령 봉화대 절차 도트, URP 시간대 색온도 조명·점광원 3기, 건물 뒤 유닛 반투명 가림 완화. 1차 자체 캡처 검수에서 발견한 상단 토스트와 버튼 막대 겹침 및 초기 호위병 2기의 본성 지붕 겹침 배치를 즉시 교정해 재빌드·재캡처로 마감했다.
+- 바꾼/만든 파일:
+  - Core: 신규 `game/Assets/Game/Core/Director/DirectorDefinitions.cs`·`WorldChemistrySystem.cs`·`TacticalCommandSystem.cs`·`HeroExpeditionSystem.cs`·`CivicVitalityAndMinisterSystem.cs`·`CameraDirectorMath.cs`·`DirectorWorldCoordinator.cs`, 신규 `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`, 수정 `IntegratedWorld.cs`·`WorldSnapshot.cs`.
+  - Presentation: 신규 `game/Assets/Game/Presentation/DirectorPixelArt.cs`·`PrototypeMapView.Director.cs`·`DirectorHudPanel.cs`·`CivicMinisterPanel.cs`·`PrototypeBootstrap.Director.cs`, 수정 `DioramaStage.cs`·`CameraRig.cs`·`PrototypeMapView.cs`·`PrototypeHud.cs`·`IntegratedOverlay.cs`·`IntegratedPersistence.cs`·`IntegratedSession.cs`·`PrototypeBootstrap.cs`·`PlayerInputController.cs` (새 `.meta`는 Unity 생성).
+  - Tests & Tools: 신규 `tests/Core/DirectorCoreTests.cs`, 신규 `game/Assets/Game/Tests/EditMode/DirectorIntegrationTests.cs`·`PlayMode/DirectorUiPlayTests.cs`, 수정 `tools/test-core.ps1`·`systems/ZeldaDirector/run-tests.ps1`.
+  - 문서 & 증거: 신규 `coordination/reports/ZELDA-DIRECTOR-AUDIT-20261125.md`·`coordination/reports/R06-ZELDA-DIRECTOR-INTEGRATION.md`·`artifacts/r06-zelda-director/verification.json`, 문서 끝 추가 `docs/06_결정기록_DEC-000.md`(D-021)·`docs/19_현재상태.md`·`docs/27_시스템목록_SYSTEMS-000.md`·`docs/39_기술도입과_실행계획_TECH-001.md`·`docs/ASSET_LICENSES.md`(AI-VIS-009/AI-TEXT-010)·`coordination/TASKBOARD.md`·`WORKLOG.md`(이 항목만 Append).
+- 결정한 것: 사용자 직접 결정 D-021 4건(① 부대 자율 후퇴 태세 토글 제공 ② 병사 개인 휴대 식량 소모 및 본성 휴식 시 국가 식량 재고 차감 보충 ③ URP 17.6.0 파이프라인 현행 적용 유지 ④ 제4종족 `zerg`/"저그" 가칭 유지)을 반영했다. 원소 배율·병종/보스 전투 수치·장관 주기는 프로토타입 실험값으로 두었으며, 저장 스키마 4 / 세계 버전 3과 기존 `Resources/*.json` 콘텐츠 해시는 변경하지 않았다. 새 외부 에셋/패키지 설치나 Git 커밋/푸시는 하지 않았다.
+- 검증(최종 코드 실제 실행): Core 103/103(`0.0042ms/tick`, 30분 Gen0 5회), 독립 참조 러너 60/60(`0.0031ms/tick`), Unity Compile(`20261207-211330-c509c57a`), EditMode 29/29(`20261207-211348-63c739ea`), PlayMode 7/7(`20261207-211413-12d0ddd6`), Windows Build(`20261207-211444-4ed26425`), 자체 화면 캡처(`artifacts/visual/r06-final-hero/hero-follow.png`·`artifacts/visual/r06-final-top/top-view.png`) 육안 확인 및 `Player.log` 런타임 오류 0. 사람의 실제 장시간 플레이 조작감·밸런스 체감·대규모 군집 프레임 시간은 미검증.
+- 다음 할 일:
+  - [ ] (사용자) `builds/windows/LivingNationPrototype.exe`에서 주인공 스킬(`[Q/W/E/R]`), 랜드마크/화염 드래곤 토벌(`[F]`), 탑뷰(`[F4]`) 병사 소집·요충지 점령·후퇴 태세 토글·`세계 집무실 → 내정 · 장관` 탭을 직접 조작하며 재미와 가독성을 평가한다.
+  - [ ] 도시 내부 전술 교전을 대륙 8개국 간 원정·공성 함락 네 선택(D-010) 및 수송선/보급 마차와 연결한다.
+  - [ ] 정복·문화·경제 3종 승리 진행도 판정과 3~6시간 한 판 캠페인 완주 루프를 연결한다.
+
+
+## 2026-12-07 [GPT] (다중 AI 인계 로그 & Git 백업 준비 — Antigravity)
+- 한 일: 사용자 요청("다른 AI로 이어서 작업하게 공유폴더에 로그 남겨놓고 깃허브에도 백업해놔")에 따라 공유 폴더 다중 AI 이어하기 통합 인계 문서(`coordination/HANDOFF_LOG.md`)를 작성하고 두 진입 파일(`AGENTS.md`·`CLAUDE.md`)에 동일 연결했다. Git/GitHub 원클릭 백업 스크립트(`tools/backup-github.ps1`)를 작성하여 `check_workspace.ps1` 무결성 통과 후 로컬 `main` 브랜치 커밋 및 오프라인 전체 이력 번들(`artifacts/backup/living-nation-latest.bundle`) 백업을 실행했다.
+- 바꾼/만든 파일: 신규 `coordination/HANDOFF_LOG.md`·`tools/backup-github.ps1`, 문서 끝 추가 `AGENTS.md`·`CLAUDE.md`·`docs/19_현재상태.md`·`WORKLOG.md`(이 항목만 Append).
+- 결정한 것: 로컬 저장소에 등록된 GitHub 원격 URL이 없고(`git remote -v` 비어 있음) `gh` CLI가 로그인되어 있지 않아(`gh auth status` 미로그인), 협업 절차(`docs/18` 4절: 계정/원격/푸시 상태 추측 금지)에 따라 임의 저장소 주소를 추측하거나 원격 푸시 완료로 허위 기록하지 않고 로컬 `main` 커밋 + `.bundle` 백업 + 즉시 푸시 스크립트까지 완비했다.
+- 다음 할 일:
+  - [ ] (사용자 / GitHub 원격 연결) GitHub 저장소 주소를 알려주거나 `gh auth login` 후 `.\tools\backup-github.ps1 -RemoteUrl https://github.com/<계정>/<저장소>.git` (또는 `-CreateRepoName <저장소명>`)을 실행해 원격 GitHub 푸시를 완료한다.
+  - [ ] 다음 AI 세션은 `coordination/HANDOFF_LOG.md`의 5절 회귀 계약과 7절 백로그(`P1` 대륙 8개국 군사 원정·수송 및 적 성 함락 4선택 `D-010` 연결)부터 이어서 진행한다.
