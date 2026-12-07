@@ -19,7 +19,16 @@ $target = "steamproject-drive:STAEM_MAKER/commits/$sha.bundle"
 & $bin copyto $bundle $target --checksum
 if ($LASTEXITCODE -ne 0) { throw "Upload failed. Local backup: $bundle" }
 $digest = & $bin md5sum $target
-if ($LASTEXITCODE -ne 0 -or (($digest -split '\s+')[0] -ne (Get-FileHash $bundle -Algorithm MD5).Hash)) {
+if ($LASTEXITCODE -ne 0) { throw "Drive checksum unavailable. Local backup: $bundle" }
+$hash = [Security.Cryptography.MD5]::Create()
+$stream = [IO.File]::OpenRead($bundle)
+try {
+    $localDigest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '')
+} finally {
+    $stream.Dispose()
+    $hash.Dispose()
+}
+if (($digest -split '\s+')[0] -ne $localDigest) {
     throw "Drive checksum mismatch. Local backup: $bundle"
 }
 Remove-Item -LiteralPath $bundle
