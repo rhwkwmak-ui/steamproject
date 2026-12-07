@@ -387,3 +387,10 @@
 - 결정한 것: 기존 커밋별 백업 방식 유지.
 - 다음 할 일:
   - [ ] 이후 작업 커밋도 훅의 원격 검증 결과를 확인한다.
+
+## 2026-12-07 [GPT]
+- 한 일: 도시 병력의 점령·방어·보급·후퇴에 지형 경로 탐색을 연결하고 목표 수락 병력과 경로 없음 안내를 반영했다. 길목 폐쇄·재개 회귀 검사, Core, Unity EditMode 29/29·PlayMode 7/7, Windows Build와 문서 검사 통과.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/TacticalCommandSystem.cs, game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs, game/Assets/Game/Presentation/PrototypeBootstrap.Director.cs, tests/Core/DirectorCoreTests.cs, docs/19_현재상태.md, docs/ASSET_LICENSES.md, WORKLOG.md.
+- 결정한 것: 도시 격자와 기존 경로 탐색기를 공유한다. 도달할 수 없는 새 명령은 거절하고 이전 명령을 유지한다.
+- 다음 할 일:
+  - [ ] 대규모 교전의 이동 비용과 길목 가독성을 실제 플레이에서 평가한다. 대륙 원정·공성은 후속이다.

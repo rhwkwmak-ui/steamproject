@@ -14,6 +14,7 @@ internal static class DirectorCoreTests
         Run("chemistry_fire_water_steam_and_wind_spread", TestChemistryReactions);
         Run("chemistry_wet_lightning_chain_conduction", TestLightningConduction);
         Run("tactical_capture_tribute_defend_leash_and_upgrade", TestTacticalOrdersAndUpgrade);
+        Run("squad_waits_for_reopened_pass_and_preserves_order", TestSquadRoute);
         Run("tactical_stance_toggle_and_field_ration_supply", TestStanceToggleAndRationSupply);
         Run("hero_skills_landmarks_and_dragon_water_weakness", TestHeroAndDragonBoss);
         Run("civic_famine_recovery_castle_d012_and_ministers", TestCivicAndMinisters);
@@ -82,6 +83,41 @@ internal static class DirectorCoreTests
         int shocked = chem.ApplyStimulus(new GridCoord(2, 3), 0, ElementStimulus.Lightning, null, 2);
         Expect(shocked == 5 && (chem.FlagsAt(new GridCoord(6, 3)) & CellElementFlags.Shocked) != 0,
             "Lightning must conduct across 4-connected Wet tiles");
+    }
+
+    private static void TestSquadRoute()
+    {
+        var ground = new TerrainDef("grass", "Grass", '.', true);
+        var rock = new TerrainDef("rock", "Rock", '#', false);
+        var tiles = new TerrainDef[7 * 7];
+        for (int y = 0; y < 7; y++)
+        for (int x = 0; x < 7; x++)
+            tiles[y * 7 + x] = x == 3 && y != 5 ? rock : ground;
+        var map = new GridMap(7, 7, tiles);
+        var rules = DirectorRules.CreateDefaultExperimental();
+        var tac = new TacticalCommandSystem(rules, new WorldChemistrySystem(7, 7, rules));
+        tac.UseCityNavigation(map, new Pathfinder(map));
+        var start = new GridCoord(1, 1);
+        var goal = new GridCoord(5, 1);
+        var unit = tac.SpawnCombatUnit(0, "raider_hostile", start, start);
+        int[] ids = { unit.Id };
+        Expect(tac.IssueDefendPost(0, ids, goal, 2, null, 0) == 1, "Open pass should accept order");
+        var ledger = Ledger(100, 100, 100, 100);
+        tac.Update(0.1, 0, ledger, null, 1);
+        map.SetBuilding(new Cell(3, 5), 1);
+        Expect(tac.IssueCaptureZone(0, ids, goal, 2, null, 2) == 0, "Closed pass should reject new order");
+        double waitingX = unit.X, waitingY = unit.Y;
+        tac.Update(0.1, 0, ledger, null, 2);
+        Expect(unit.Order == TacticalOrderKind.DefendPost && unit.X == waitingX && unit.Y == waitingY, "Blocked route must wait on prior order");
+        map.SetBuilding(new Cell(3, 5), 0);
+        bool usedPass = false;
+        for (int tick = 3; tick < 200 && !unit.Cell.Equals(goal); tick++)
+        {
+            tac.Update(0.1, 0, ledger, null, tick);
+            usedPass |= unit.Cell.Equals(new GridCoord(3, 5));
+            Expect(map.IsPassable(new Cell(unit.Cell.X, unit.Cell.Y)), "Unit crossed solid terrain");
+        }
+        Expect(usedPass && unit.Cell.Equals(goal), "Squad must detour through the reopened pass");
     }
 
     private static void TestTacticalOrdersAndUpgrade()

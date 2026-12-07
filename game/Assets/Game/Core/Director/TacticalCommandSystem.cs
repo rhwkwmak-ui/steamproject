@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using LivingNation.Core;
+using LivingNation.Core.Sim;
 
 namespace LivingNation.ZeldaDirector
 {
@@ -50,6 +52,9 @@ namespace LivingNation.ZeldaDirector
         public RetreatPolicy Policy { get; internal set; }
         internal double AttackCooldown;
         internal double BurnDamageAccumulator;
+        internal int RouteVersion = -1;
+        internal GridCoord RouteStart, RouteGoal, NextCell;
+        internal bool HasRoute;
 
         internal CombatUnit(int id, int factionIndex, CombatUnitDef def, GridCoord spawn, GridCoord homeBase, RetreatPolicy policy)
         {
@@ -183,6 +188,26 @@ namespace LivingNation.ZeldaDirector
         private readonly List<int> deadIds = new List<int>();
         private int nextUnitId = 1;
         private double upkeepTimer;
+        private GridMap navigationMap;
+        private Pathfinder paths;
+        private readonly List<Cell> pathScratch = new List<Cell>();
+        private readonly Cell[] routeGoal = new Cell[1];
+
+        internal void UseCityNavigation(GridMap map, Pathfinder pathfinder)
+        {
+            navigationMap = map;
+            paths = pathfinder;
+            foreach (CombatUnit unit in units) unit.RouteVersion = -1;
+        }
+
+        private bool CanReach(GridCoord start, GridCoord goal)
+        {
+            if (navigationMap == null) return true;
+            Cell from = new Cell(start.X, start.Y);
+            Cell to = new Cell(goal.X, goal.Y);
+            return navigationMap.IsPassable(to) && (!navigationMap.IsPassable(from) ||
+                navigationMap.RegionOf(from) == navigationMap.RegionOf(to));
+        }
 
         public RetreatPolicy DefaultPlayerPolicy { get; private set; }
         public readonly ReadOnlyCollection<CombatUnit> Units;
@@ -399,6 +424,8 @@ namespace LivingNation.ZeldaDirector
             {
                 CombatUnit u = FindUnit(unitIds[i]);
                 if (u == null || u.FactionIndex != factionIndex || u.Hp <= 0) continue;
+                if (!CanReach(u.Cell, cell) && !(kind == TacticalOrderKind.FocusTarget &&
+                    u.Cell.DistanceSquared(cell) <= u.Def.AttackRangeCells * u.Def.AttackRangeCells)) continue;
                 u.Order = kind;
                 u.OrderCell = cell;
                 u.OrderRadius = radius;
@@ -718,6 +745,7 @@ namespace LivingNation.ZeldaDirector
                 if (candidate.FactionIndex == self.FactionIndex || candidate.Hp <= 0) continue;
                 if (anchor.DistanceSquared(candidate.Cell) > maxDistSq) continue;
                 int d = self.Cell.DistanceSquared(candidate.Cell);
+                if (d > self.Def.AttackRangeCells * self.Def.AttackRangeCells && !CanReach(self.Cell, candidate.Cell)) continue;
                 if (d < bestDist)
                 {
                     bestDist = d;
@@ -742,8 +770,23 @@ namespace LivingNation.ZeldaDirector
 
         private bool MoveTowards(CombatUnit u, GridCoord goal, double dt)
         {
-            double gx = goal.X + 0.5;
-            double gy = goal.Y + 0.5;
+            GridCoord waypoint = goal;
+            if (navigationMap != null && !u.Cell.Equals(goal))
+            {
+                if (u.RouteVersion != navigationMap.Version || !u.RouteStart.Equals(u.Cell) || !u.RouteGoal.Equals(goal))
+                {
+                    u.RouteStart = u.Cell;
+                    u.RouteGoal = goal;
+                    u.RouteVersion = navigationMap.Version;
+                    routeGoal[0] = new Cell(goal.X, goal.Y);
+                    u.HasRoute = paths.FindPath(new Cell(u.Cell.X, u.Cell.Y), routeGoal, pathScratch);
+                    if (u.HasRoute) u.NextCell = new GridCoord(pathScratch[0].X, pathScratch[0].Y);
+                }
+                if (!u.HasRoute) return false;
+                waypoint = u.NextCell;
+            }
+            double gx = waypoint.X + 0.5;
+            double gy = waypoint.Y + 0.5;
             double dx = gx - u.X;
             double dy = gy - u.Y;
             double dist = Math.Sqrt(dx * dx + dy * dy);
@@ -751,7 +794,7 @@ namespace LivingNation.ZeldaDirector
             {
                 u.X = gx;
                 u.Y = gy;
-                return true;
+                return waypoint.Equals(goal);
             }
 
             double speed = u.Def.MoveSpeed * chemistry.GetMoveSpeedMultiplier(u.Cell);
@@ -761,7 +804,7 @@ namespace LivingNation.ZeldaDirector
             {
                 u.X = gx;
                 u.Y = gy;
-                return true;
+                return waypoint.Equals(goal);
             }
             u.X = ClampCoord(u.X + (dx / dist) * step, chemistry.Width);
             u.Y = ClampCoord(u.Y + (dy / dist) * step, chemistry.Height);
@@ -770,6 +813,25 @@ namespace LivingNation.ZeldaDirector
 
         private void StepAwayFrom(CombatUnit u, GridCoord threat, double dt)
         {
+            if (navigationMap != null)
+            {
+                GridCoord current = u.Cell;
+                GridCoord best = current;
+                int distance = current.DistanceSquared(threat);
+                for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    GridCoord next = new GridCoord(current.X + x, current.Y + y);
+                    int candidate = next.DistanceSquared(threat);
+                    if (candidate <= distance || !navigationMap.IsPassable(new Cell(next.X, next.Y))) continue;
+                    if (x != 0 && y != 0 && (!navigationMap.IsPassable(new Cell(current.X, next.Y)) ||
+                        !navigationMap.IsPassable(new Cell(next.X, current.Y)))) continue;
+                    best = next;
+                    distance = candidate;
+                }
+                if (!best.Equals(current)) MoveTowards(u, best, dt);
+                return;
+            }
             double dx = u.X - (threat.X + 0.5);
             double dy = u.Y - (threat.Y + 0.5);
             if (Math.Abs(dx) < 0.01 && Math.Abs(dy) < 0.01) dx = 1.0;

@@ -151,14 +151,11 @@ namespace LivingNation.Presentation
                     return true;
                 }
 
-                if (pendingTacticalTool == PendingTacticalTool.CaptureZone)
-                    dir.Tactical.IssueCaptureZone(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount);
-                else
-                    dir.Tactical.IssueDefendPost(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount);
-
-                string label = pendingTacticalTool == PendingTacticalTool.CaptureZone ? "구역 점령(어택땅)" : "진지 방어";
-                hud.ShowNotice(label + " 지시 · " + squadCommandScratch.Count + "기 출동 " + target, false, Time.unscaledTime);
-                view.FlashCommand(c, true, Time.unscaledTime);
+                bool capture = pendingTacticalTool == PendingTacticalTool.CaptureZone;
+                int accepted = capture
+                    ? dir.Tactical.IssueCaptureZone(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount)
+                    : dir.Tactical.IssueDefendPost(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount);
+                ReportFieldOrder(capture ? "구역 점령" : "진지 방어", target, accepted);
                 pendingTacticalTool = PendingTacticalTool.None;
                 return true;
             }
@@ -227,24 +224,21 @@ namespace LivingNation.Presentation
 
             if (enemy != null && enemy.FactionIndex != world.PlayerIndex)
             {
-                dir.Tactical.IssueFocusTarget(world.PlayerIndex, squadCommandScratch, enemy.Id, null, dir.TickCount);
-                hud.ShowNotice(enemy.Def.DisplayName + " 집중 타격 지시 · " + squadCommandScratch.Count + "기", false, Time.unscaledTime);
-                view.FlashCommand(new Cell(enemy.Cell.X, enemy.Cell.Y), true, Time.unscaledTime);
+                int accepted = dir.Tactical.IssueFocusTarget(world.PlayerIndex, squadCommandScratch, enemy.Id, null, dir.TickCount);
+                ReportFieldOrder(enemy.Def.DisplayName + " 집중 타격", enemy.Cell, accepted);
                 return true;
             }
 
             if (target.DistanceSquared(dir.Hero.CastleCell) <= 9)
             {
                 GridCoord supply = world.FindSpawnNearCastle();
-                dir.Tactical.IssueRestAndSupply(world.PlayerIndex, squadCommandScratch, supply, null, dir.TickCount);
-                hud.ShowNotice("본성 휴식 및 휴대 식량 재보급 지시 · " + squadCommandScratch.Count + "기", false, Time.unscaledTime);
-                view.FlashCommand(new Cell(supply.X, supply.Y), true, Time.unscaledTime);
+                int accepted = dir.Tactical.IssueRestAndSupply(world.PlayerIndex, squadCommandScratch, supply, null, dir.TickCount);
+                ReportFieldOrder("본성 휴식·보급", supply, accepted);
                 return true;
             }
 
-            dir.Tactical.IssueCaptureZone(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount);
-            hud.ShowNotice("구역 점령(어택땅) 출동 · " + squadCommandScratch.Count + "기", false, Time.unscaledTime);
-            view.FlashCommand(cell, true, Time.unscaledTime);
+            int moving = dir.Tactical.IssueCaptureZone(world.PlayerIndex, squadCommandScratch, target, 3, null, dir.TickCount);
+            ReportFieldOrder("구역 점령", target, moving);
             return true;
         }
 
@@ -395,7 +389,16 @@ namespace LivingNation.Presentation
             }
             GridCoord supply = world.FindSpawnNearCastle();
             int count = world.Director.Tactical.IssueRestAndSupply(world.PlayerIndex, squadCommandScratch, supply, null, world.Director.TickCount);
-            hud.ShowNotice("아군 " + count + "기 본성 휴식 및 휴대 식량 재보급 귀환", false, Time.unscaledTime);
+            ReportFieldOrder("본성 휴식·보급", supply, count);
+        }
+
+        private void ReportFieldOrder(string order, GridCoord target, int accepted)
+        {
+            int blocked = squadCommandScratch.Count - accepted;
+            string message = order + " · 명령 수락 " + accepted + "기";
+            if (blocked > 0) message += " · 경로 없음 " + blocked + "기 (기존 명령 유지)";
+            hud.ShowNotice(message, accepted == 0, Time.unscaledTime);
+            view.FlashCommand(new Cell(target.X, target.Y), accepted > 0, Time.unscaledTime);
         }
 
         public void ToggleDefaultStanceFromUi()
