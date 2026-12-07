@@ -181,6 +181,11 @@ internal static class DirectorCoreTests
         Expect(civic.CurrentFamineStage == FamineStage.Famine, "Famine should trigger after sustained 0 food");
         Expect(castle.Durability == 1, "D-012: Capital castle durability must never fall below 1 from upkeep neglect");
 
+        Expect(!civic.GetPolicy(MinisterDepartment.Science).Enabled, "New campaigns must await delegation");
+        civic.ToggleMinister(MinisterDepartment.Economy);
+        civic.ToggleMinister(MinisterDepartment.Science);
+        civic.CycleResearchMandate();
+        civic.CycleResearchMandate();
         ledger.Deposit("food", 200);
         ledger.Deposit("gold", 600);
         ledger.Deposit("wood", 80);
@@ -188,6 +193,10 @@ internal static class DirectorCoreTests
             civic.Update(1.0, 0, 6, 12, 0, true, ledger, null, 30 + i);
 
         Expect(civic.CurrentFamineStage == FamineStage.Abundant && castle.Durability > 1, "Famine recovery and Economy Minister repair failed");
+        Expect(civic.CivicResearchTier > 0 && civic.EconomyResearchTier == 0, "Welfare mandate must prioritize civic research");
+        var restored = new CivicVitalityAndMinisterSystem(rules, tac);
+        restored.Restore(civic.Capture());
+        Expect(restored.Mandate == ResearchMandate.Welfare && restored.GetPolicy(MinisterDepartment.Science).Enabled, "Delegation must survive restore");
     }
 
     private static void TestCameraAndOcclusion()

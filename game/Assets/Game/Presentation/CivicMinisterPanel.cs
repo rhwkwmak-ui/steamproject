@@ -16,6 +16,7 @@ namespace LivingNation.Presentation
         private readonly Label[] ministerTitles = new Label[4];
         private readonly Label[] ministerReports = new Label[4];
         private readonly Button[] toggleButtons = new Button[4];
+        private Button researchMandate;
 
         public VisualElement Root { get; private set; }
 
@@ -88,6 +89,16 @@ namespace LivingNation.Presentation
                     Refresh();
                 }));
 
+                if (dept == MinisterDepartment.Science)
+                {
+                    researchMandate = MakeButton("", "minister-research-mandate", delegate
+                    {
+                        this.world.Director.Civic.CycleResearchMandate();
+                        Refresh();
+                    });
+                    researchMandate.tooltip = "눌러서 방침을 변경합니다. 우선 분야 연구가 끝나면 나머지 분야를 고르게 연구합니다.";
+                    topRow.Add(researchMandate);
+                }
                 card.Add(topRow);
                 Label report = MakeLabel("", 13);
                 report.style.color = new Color(0.84f, 0.93f, 0.90f);
@@ -125,6 +136,8 @@ namespace LivingNation.Presentation
                 sb.Append("   ·   관리 시설 ").Append(civic.Structures.Count).Append("동 (보수 필요 ").Append(damaged).Append("동)");
             }
             overviewLabel.text = sb.ToString();
+            researchMandate.text = civic.Mandate == ResearchMandate.Harvest ? "연구 방침 · 수확 우선" :
+                civic.Mandate == ResearchMandate.Welfare ? "연구 방침 · 복지 우선" : "연구 방침 · 균형 발전";
 
             for (int i = 0; i < 4; i++)
             {
@@ -134,7 +147,7 @@ namespace LivingNation.Presentation
 
                 ministerTitles[i].text = CivicVitalityAndMinisterSystem.DepartmentLabel(dept)
                     + "   [금화 보존선 " + p.GoldReserveFloor + " · 식량 보존선 " + p.FoodReserveFloor + "]";
-                toggleButtons[i].text = p.Enabled ? "위임 켜짐" : "위임 꺼짐";
+                toggleButtons[i].text = p.Enabled ? "위임 중 · 중지" : "직접 관리 · 위임하기";
                 toggleButtons[i].style.backgroundColor = p.Enabled
                     ? new Color(0.72f, 0.94f, 0.78f)
                     : new Color(0.75f, 0.78f, 0.80f);

@@ -91,7 +91,10 @@ namespace LivingNation.Tests
                 Assert.AreEqual(DisplayStyle.Flex, root.Q("civic-minister-panel").resolvedStyle.display);
                 SubmitButton(root.Q<Button>("minister-toggle-0"), "minister-toggle-0");
                 yield return null;
-                Assert.IsFalse(game.World.Director.Civic.GetPolicy(MinisterDepartment.Economy).Enabled);
+                Assert.IsTrue(game.World.Director.Civic.GetPolicy(MinisterDepartment.Economy).Enabled);
+                SubmitButton(root.Q<Button>("minister-research-mandate"), "minister-research-mandate");
+                yield return null;
+                Assert.AreEqual(ResearchMandate.Harvest, game.World.Director.Civic.Mandate);
                 SubmitByCaption(root, "닫기 (Esc)");
                 yield return null;
 

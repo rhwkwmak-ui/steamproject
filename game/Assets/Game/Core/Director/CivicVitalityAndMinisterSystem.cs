@@ -44,7 +44,7 @@ namespace LivingNation.ZeldaDirector
             return new MinisterPolicy
             {
                 Department = department,
-                Enabled = true,
+                Enabled = false,
                 GoldReserveFloor = 250,
                 FoodReserveFloor = 50,
                 WoodReserveFloor = 20,
@@ -84,6 +84,7 @@ namespace LivingNation.ZeldaDirector
     [Serializable]
     public sealed class CivicMinisterSnapshot
     {
+        public ResearchMandate Mandate;
         public double Happiness;
         public int Famine;
         public double ShortfallSeconds;
@@ -96,6 +97,8 @@ namespace LivingNation.ZeldaDirector
         public MinisterPolicy[] Policies;
         public MinisterReport[] LastReports;
     }
+
+    public enum ResearchMandate { Balanced, Harvest, Welfare }
 
     public sealed class CivicVitalityAndMinisterSystem
     {
@@ -112,6 +115,17 @@ namespace LivingNation.ZeldaDirector
         public FamineStage CurrentFamineStage { get; private set; }
         public double ConsecutiveShortfallSeconds { get; private set; }
         public int EconomyResearchTier { get; private set; }
+        public ResearchMandate Mandate { get; private set; }
+
+        public void CycleResearchMandate()
+        {
+            switch (Mandate)
+            {
+                case ResearchMandate.Balanced: Mandate = ResearchMandate.Harvest; break;
+                case ResearchMandate.Harvest: Mandate = ResearchMandate.Welfare; break;
+                default: Mandate = ResearchMandate.Balanced; break;
+            }
+        }
         public int MilitaryResearchTier { get; private set; }
         public int CivicResearchTier { get; private set; }
 
@@ -133,7 +147,7 @@ namespace LivingNation.ZeldaDirector
             {
                 MinisterDepartment dept = (MinisterDepartment)i;
                 policies[i] = MinisterPolicy.CreateDefault(dept);
-                lastReports[i] = new MinisterReport(dept, 0, false, "위임 정책 감시 중");
+                lastReports[i] = new MinisterReport(dept, 0, false, "왕의 위임을 기다리는 중");
             }
         }
 
@@ -487,12 +501,14 @@ namespace LivingNation.ZeldaDirector
             if (!ledger.TrySpend(new LedgerCost[] { new LedgerCost("gold", cost) }, out missing)) return;
 
             string subject;
-            if (EconomyResearchTier <= MilitaryResearchTier && EconomyResearchTier <= CivicResearchTier && EconomyResearchTier < 3)
+            bool harvestFirst = Mandate == ResearchMandate.Harvest && EconomyResearchTier < 3;
+            bool welfareFirst = Mandate == ResearchMandate.Welfare && CivicResearchTier < 3;
+            if (harvestFirst || (!welfareFirst && EconomyResearchTier <= MilitaryResearchTier && EconomyResearchTier <= CivicResearchTier && EconomyResearchTier < 3))
             {
                 EconomyResearchTier++;
                 subject = "윤작·수리 개량 Lv." + EconomyResearchTier;
             }
-            else if (MilitaryResearchTier <= CivicResearchTier && MilitaryResearchTier < 3)
+            else if (!welfareFirst && MilitaryResearchTier <= CivicResearchTier && MilitaryResearchTier < 3)
             {
                 MilitaryResearchTier++;
                 subject = "군수 제련 개량 Lv." + MilitaryResearchTier;
@@ -587,6 +603,7 @@ namespace LivingNation.ZeldaDirector
                 Famine = (int)CurrentFamineStage,
                 ShortfallSeconds = ConsecutiveShortfallSeconds,
                 EconomyResearchTier = EconomyResearchTier,
+                Mandate = Mandate,
                 MilitaryResearchTier = MilitaryResearchTier,
                 CivicResearchTier = CivicResearchTier,
                 UpkeepAccumulator = upkeepAccumulator,
@@ -603,6 +620,7 @@ namespace LivingNation.ZeldaDirector
                 !DirectorValidation.IsFinite(save.Happiness) || save.Happiness < 0.0 || save.Happiness > 100.0 ||
                 !Enum.IsDefined(typeof(FamineStage), save.Famine) ||
                 !DirectorValidation.IsFiniteNonNegative(save.ShortfallSeconds) ||
+                !Enum.IsDefined(typeof(ResearchMandate), save.Mandate) ||
                 save.EconomyResearchTier < 0 || save.EconomyResearchTier > 3 ||
                 save.MilitaryResearchTier < 0 || save.MilitaryResearchTier > 3 ||
                 save.CivicResearchTier < 0 || save.CivicResearchTier > 3 ||
@@ -655,6 +673,7 @@ namespace LivingNation.ZeldaDirector
             CurrentFamineStage = (FamineStage)save.Famine;
             ConsecutiveShortfallSeconds = save.ShortfallSeconds;
             EconomyResearchTier = save.EconomyResearchTier;
+            Mandate = save.Mandate;
             MilitaryResearchTier = save.MilitaryResearchTier;
             CivicResearchTier = save.CivicResearchTier;
             upkeepAccumulator = save.UpkeepAccumulator;

@@ -358,3 +358,11 @@
 - 다음 할 일:
   - [ ] (사용자 / GitHub 원격 연결) GitHub 저장소 주소를 알려주거나 `gh auth login` 후 `.\tools\backup-github.ps1 -RemoteUrl https://github.com/<계정>/<저장소>.git` (또는 `-CreateRepoName <저장소명>`)을 실행해 원격 GitHub 푸시를 완료한다.
   - [ ] 다음 AI 세션은 `coordination/HANDOFF_LOG.md`의 5절 회귀 계약과 7절 백로그(`P1` 대륙 8개국 군사 원정·수송 및 적 성 함락 4선택 `D-010` 연결)부터 이어서 진행한다.
+
+## 2026-12-07 [GPT]
+- 한 일: 건국 첫날의 자동 연구비 지출을 없애고 장관별 위임과 과학 연구 방침을 연결했다. 새 판과 저장 복원, 실제 버튼 조작을 검사했다. Core 검사, EditMode 29/29, PlayMode 7/7, Windows 빌드와 공유 문서 검사 통과.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/CivicVitalityAndMinisterSystem.cs, game/Assets/Game/Presentation/CivicMinisterPanel.cs, game/Assets/Game/Tests/PlayMode/DirectorUiPlayTests.cs, tests/Core/DirectorCoreTests.cs, docs/19_현재상태.md, docs/ASSET_LICENSES.md, AGENTS.md, CLAUDE.md, WORKLOG.md.
+- 결정한 것: 프로토타입에서 첫 위임은 플레이어가 시작한다. 기존 저장의 장관 설정을 유지하고 연구 방침 기본값은 균형으로 둔다. 작업 종료 시 작업 범위 커밋과 GitHub 백업을 공동 원칙에 추가했다.
+- 다음 할 일:
+  - [ ] GitHub 저장소 URL 수신 후 원격 푸시와 커밋 일치 확인. 기록 시점에는 원격 없음.
+  - [ ] 첫 플레이에서 장관 탭 발견 시점과 첫 위임 이유를 관찰한다.
