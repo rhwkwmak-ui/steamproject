@@ -92,6 +92,14 @@ namespace LivingNation.Tests
                 SubmitButton(root.Q<Button>("minister-toggle-0"), "minister-toggle-0");
                 yield return null;
                 Assert.IsTrue(game.World.Director.Civic.GetPolicy(MinisterDepartment.Economy).Enabled);
+                var defense = game.World.Director.Civic.GetPolicy(MinisterDepartment.Defense);
+                int floor = defense.FoodReserveFloor;
+                SubmitButton(root.Q<Button>("minister-food-down-1"), "minister-food-down-1");
+                yield return null;
+                Assert.AreEqual(floor - 20, defense.FoodReserveFloor);
+                SubmitButton(root.Q<Button>("minister-food-up-1"), "minister-food-up-1");
+                yield return null;
+                Assert.AreEqual(floor, defense.FoodReserveFloor);
                 SubmitButton(root.Q<Button>("minister-research-mandate"), "minister-research-mandate");
                 yield return null;
                 Assert.AreEqual(ResearchMandate.Harvest, game.World.Director.Civic.Mandate);

@@ -72,7 +72,7 @@ namespace LivingNation.ZeldaDirector
             Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
             bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
             Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
-            Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
+            Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount, Civic.GetPolicy(MinisterDepartment.Defense));
             Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
             TickCount++;
         }

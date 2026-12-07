@@ -193,11 +193,13 @@ namespace LivingNation.ZeldaDirector
             return p.Enabled;
         }
 
-        public void AdjustReserveFloor(MinisterDepartment department, int goldDelta, int foodDelta)
+        public void AdjustReserveFloor(MinisterDepartment department, int goldDelta, int foodDelta, int woodDelta = 0, int ironDelta = 0)
         {
             MinisterPolicy p = policies[(int)department];
             p.GoldReserveFloor = Math.Max(0, Math.Min(5000, p.GoldReserveFloor + goldDelta));
             p.FoodReserveFloor = Math.Max(0, Math.Min(2000, p.FoodReserveFloor + foodDelta));
+            if (woodDelta != 0) p.WoodReserveFloor = Math.Max(0, Math.Min(2000, p.WoodReserveFloor + woodDelta));
+            if (ironDelta != 0) p.UpgradeIronFloor = Math.Max(0, Math.Min(2000, p.UpgradeIronFloor + ironDelta));
         }
 
         public void ConfigureMinister(MinisterDepartment department, bool enabled, int goldFloor, int foodFloor, int woodFloor, int ironFloor)
@@ -429,6 +431,7 @@ namespace LivingNation.ZeldaDirector
             }
 
             IList<CombatUnit> units = tactical.Units;
+            string supplyHold = null;
             for (int i = 0; i < units.Count; i++)
             {
                 CombatUnit u = units[i];
@@ -440,13 +443,19 @@ namespace LivingNation.ZeldaDirector
                 {
                     if (ledger.Amount("food") > p.FoodReserveFloor)
                     {
-                        tactical.IssueRestAndSupply(playerFactionIndex, new int[] { u.Id }, u.HomeBaseCell, events, tick);
+                        if (tactical.IssueRestAndSupply(playerFactionIndex, new int[] { u.Id }, u.HomeBaseCell, events, tick) == 0)
+                        {
+                            supplyHold = u.Def.DisplayName + " #" + u.Id + " 보급 보류 · 귀환 경로 없음";
+                            continue;
+                        }
+                        u.MinisterSupply = true;
                         string supplyMsg = "국방 장관: " + u.Def.DisplayName + " #" + u.Id + " 보급·휴식 귀환 지시";
                         RecordReport(MinisterDepartment.Defense, tick, true, supplyMsg);
                         if (events != null)
                             events.Add(new DirectorEvent(tick, DirectorEventKind.MinisterActionExecuted, u.Id, u.HomeBaseCell, u.Hp, supplyMsg));
                         return;
                     }
+                    supplyHold = "식량 보존선 " + p.FoodReserveFloor + " 유지 · 보급 보류";
                 }
 
                 if (u.Tier < u.Def.MaxTier)
@@ -469,7 +478,7 @@ namespace LivingNation.ZeldaDirector
                 }
             }
 
-            RecordReport(MinisterDepartment.Defense, tick, false, "전선 병력 보급·장비 기준 충족 대기");
+            RecordReport(MinisterDepartment.Defense, tick, false, supplyHold ?? "전선 병력 보급·장비 기준 충족 대기");
         }
 
         private void RunScienceMinister(IResourceLedger ledger, List<DirectorEvent> events, long tick)

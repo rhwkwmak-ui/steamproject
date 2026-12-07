@@ -18,6 +18,7 @@ internal static class DirectorCoreTests
         Run("tactical_stance_toggle_and_field_ration_supply", TestStanceToggleAndRationSupply);
         Run("hero_skills_landmarks_and_dragon_water_weakness", TestHeroAndDragonBoss);
         Run("civic_famine_recovery_castle_d012_and_ministers", TestCivicAndMinisters);
+        Run("minister_supply_uses_live_budget_after_restore_and_allows_manual_override", TestMinisterSupplyBudget);
         Run("camera_occlusion_and_spring_convergence", TestCameraAndOcclusion);
         Run("integrated_world_director_snapshot_determinism", TestIntegratedWorldDirectorSaveRestore);
 
@@ -199,6 +200,53 @@ internal static class DirectorCoreTests
             hero.Update(0.1, 0, ledger, null, 3 + t);
 
         Expect(dragon.Cleared && hero.EquippedRelicId == "relic_sunblade", "Defeated Flame Dragon should award and equip Sunblade");
+    }
+
+    private static void TestMinisterSupplyBudget()
+    {
+        var rules = DirectorRules.CreateDefaultExperimental();
+        var chemistry = new WorldChemistrySystem(8, 8, rules);
+        var tactical = new TacticalCommandSystem(rules, chemistry);
+        var civic = new CivicVitalityAndMinisterSystem(rules, tactical);
+        var home = new GridCoord(3, 3);
+        var soldier = tactical.SpawnCombatUnit(0, "raider_hostile", home, home);
+        soldier.FieldRation = 0;
+        var ledger = Ledger(54, 0, 0, 0);
+        civic.ToggleMinister(MinisterDepartment.Defense);
+        civic.Update(rules.MinisterIntervalSeconds, 0, 1, 10, 0, false, ledger, null, 1);
+        Expect(soldier.MinisterSupply && soldier.Order == TacticalOrderKind.RestAndSupply, "Minister should dispatch low-ration soldier");
+        int id = soldier.Id;
+        tactical.Restore(tactical.Capture());
+        soldier = tactical.FindUnit(id);
+        var policy = civic.GetPolicy(MinisterDepartment.Defense);
+        civic.AdjustReserveFloor(MinisterDepartment.Defense, 0, 3);
+        tactical.Update(0.1, 0, ledger, null, 2, policy);
+        Expect(ledger.Amount("food") == 53 && soldier.FieldRation == 5, "Draw only unreserved food after loading");
+        ledger.Deposit("food", 4);
+        civic.ToggleMinister(MinisterDepartment.Defense);
+        tactical.Update(0.1, 0, ledger, null, 3, policy);
+        Expect(ledger.Amount("food") == 57, "Suspended minister must stop automatic spending");
+        tactical.IssueRestAndSupply(0, new[] { id }, home, null, 4);
+        tactical.Update(0.1, 0, ledger, null, 4, policy);
+        Expect(soldier.FieldRation == soldier.EffectiveMaxRation, "Direct order must still resupply");
+
+        var terrain = new TerrainDef[64];
+        var grass = new TerrainDef("grass", "Grass", '.', true);
+        for (int i = 0; i < terrain.Length; i++) terrain[i] = grass;
+        var map = new GridMap(8, 8, terrain);
+        tactical.UseCityNavigation(map, new Pathfinder(map));
+        var field = new GridCoord(5, 3);
+        tactical.IssueDefendPost(0, new[] { id }, field, 2, null, 5);
+        soldier.X = field.X + 0.5;
+        soldier.Y = field.Y + 0.5;
+        map.SetBuilding(new Cell(home.X, home.Y), 1);
+        soldier.FieldRation = 0;
+        ledger.Deposit("food", 100);
+        civic.ToggleMinister(MinisterDepartment.Defense);
+        civic.Update(rules.MinisterIntervalSeconds, 0, 1, 10, 0, false, ledger, null, 6);
+        MinisterReport report = civic.GetLastReport(MinisterDepartment.Defense);
+        Expect(!report.Executed && report.Summary.Contains("경로") && soldier.Order == TacticalOrderKind.DefendPost,
+            "Minister must report an unreachable return route and preserve the field order");
     }
 
     private static void TestCivicAndMinisters()

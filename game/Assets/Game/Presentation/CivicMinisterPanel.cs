@@ -70,24 +70,14 @@ namespace LivingNation.Presentation
                 toggleButtons[idx] = toggle;
                 topRow.Add(toggle);
 
-                topRow.Add(MakeButton("금화 보존 -50", "minister-gold-down-" + idx, delegate
-                {
-                    if (!this.world.HasDirector) return;
-                    this.world.Director.Civic.AdjustReserveFloor(dept, -50, 0);
-                    Refresh();
-                }));
-                topRow.Add(MakeButton("금화 보존 +50", "minister-gold-up-" + idx, delegate
-                {
-                    if (!this.world.HasDirector) return;
-                    this.world.Director.Civic.AdjustReserveFloor(dept, 50, 0);
-                    Refresh();
-                }));
-                topRow.Add(MakeButton("식량 보존 +20", "minister-food-up-" + idx, delegate
-                {
-                    if (!this.world.HasDirector) return;
-                    this.world.Director.Civic.AdjustReserveFloor(dept, 0, 20);
-                    Refresh();
-                }));
+                if (dept != MinisterDepartment.Economy)
+                    AddReserveButtons(topRow, dept, "gold", "금화", 50, n => world.Director.Civic.AdjustReserveFloor(dept, n, 0));
+                if (dept == MinisterDepartment.Defense || dept == MinisterDepartment.Civic)
+                    AddReserveButtons(topRow, dept, "food", "식량", 20, n => world.Director.Civic.AdjustReserveFloor(dept, 0, n));
+                if (dept == MinisterDepartment.Economy)
+                    AddReserveButtons(topRow, dept, "wood", "목재", 10, n => world.Director.Civic.AdjustReserveFloor(dept, 0, 0, n));
+                if (dept == MinisterDepartment.Defense)
+                    AddReserveButtons(topRow, dept, "iron", "철", 10, n => world.Director.Civic.AdjustReserveFloor(dept, 0, 0, 0, n));
 
                 if (dept == MinisterDepartment.Science)
                 {
@@ -145,14 +135,22 @@ namespace LivingNation.Presentation
                 MinisterPolicy p = civic.GetPolicy(dept);
                 MinisterReport r = civic.GetLastReport(dept);
 
-                ministerTitles[i].text = CivicVitalityAndMinisterSystem.DepartmentLabel(dept)
-                    + "   [금화 보존선 " + p.GoldReserveFloor + " · 식량 보존선 " + p.FoodReserveFloor + "]";
+                string reserves = dept == MinisterDepartment.Economy ? "목재 " + p.WoodReserveFloor : "금화 " + p.GoldReserveFloor;
+                if (dept == MinisterDepartment.Defense || dept == MinisterDepartment.Civic) reserves += " · 식량 " + p.FoodReserveFloor;
+                if (dept == MinisterDepartment.Defense) reserves += " · 철 " + p.UpgradeIronFloor;
+                ministerTitles[i].text = CivicVitalityAndMinisterSystem.DepartmentLabel(dept) + "   [보존선 · " + reserves + "]";
                 toggleButtons[i].text = p.Enabled ? "위임 중 · 중지" : "직접 관리 · 위임하기";
                 toggleButtons[i].style.backgroundColor = p.Enabled
                     ? new Color(0.72f, 0.94f, 0.78f)
                     : new Color(0.75f, 0.78f, 0.80f);
                 ministerReports[i].text = "최근 보고: " + r.Summary;
             }
+        }
+
+        private void AddReserveButtons(VisualElement row, MinisterDepartment department, string key, string label, int step, Action<int> adjust)
+        {
+            row.Add(MakeButton(label + " -" + step, "minister-" + key + "-down-" + (int)department, () => { adjust(-step); Refresh(); }));
+            row.Add(MakeButton(label + " +" + step, "minister-" + key + "-up-" + (int)department, () => { adjust(step); Refresh(); }));
         }
 
         private static Label MakeLabel(string text, int fontSize)

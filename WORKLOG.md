@@ -394,3 +394,10 @@
 - 결정한 것: 도시 격자와 기존 경로 탐색기를 공유한다. 도달할 수 없는 새 명령은 거절하고 이전 명령을 유지한다.
 - 다음 할 일:
   - [ ] 대규모 교전의 이동 비용과 길목 가독성을 실제 플레이에서 평가한다. 대륙 원정·공성은 후속이다.
+
+## 2026-12-07 [GPT]
+- 한 일: 자동 보급 귀환 지시의 수락 여부와 보고를 일치시키고, 지급 시점의 국방 식량 비축선을 보존하도록 수정했다. 부분 지급·복원·위임 중지·직접 명령·막힌 귀환로를 검사했다. 장관마다 사용하는 자원의 증감 버튼과 금액을 표시한다.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/{CivicVitalityAndMinisterSystem,DirectorWorldCoordinator,TacticalCommandSystem}.cs, game/Assets/Game/Presentation/CivicMinisterPanel.cs, game/Assets/Game/Tests/PlayMode/DirectorUiPlayTests.cs, tests/Core/DirectorCoreTests.cs, docs/19_현재상태.md, docs/ASSET_LICENSES.md, WORKLOG.md.
+- 결정한 것: 자동 보급은 현행 예산을 따르고, 왕이 직접 내린 보급 지시는 기존 권한을 유지한다. Core, Unity EditMode 29/29·PlayMode 7/7, Windows Build, 공유 문서 검사 통과.
+- 다음 할 일:
+  - [ ] 대륙 수송·공성과 승리 조건의 연결 및 사람의 한 판 완주 평가.

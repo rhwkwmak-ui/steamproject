@@ -48,6 +48,7 @@ namespace LivingNation.ZeldaDirector
         public GridCoord OrderCell { get; internal set; }
         public int OrderRadius { get; internal set; }
         public int FocusTargetId { get; internal set; }
+        internal bool MinisterSupply;
         public GridCoord HomeBaseCell { get; internal set; }
         public RetreatPolicy Policy { get; internal set; }
         internal double AttackCooldown;
@@ -150,6 +151,7 @@ namespace LivingNation.ZeldaDirector
         public GridCoord OrderCell;
         public int OrderRadius;
         public int FocusTargetId;
+        public bool MinisterSupply;
         public GridCoord HomeBase;
         public int Policy;
         public double Cooldown;
@@ -427,6 +429,7 @@ namespace LivingNation.ZeldaDirector
                 if (!CanReach(u.Cell, cell) && !(kind == TacticalOrderKind.FocusTarget &&
                     u.Cell.DistanceSquared(cell) <= u.Def.AttackRangeCells * u.Def.AttackRangeCells)) continue;
                 u.Order = kind;
+                u.MinisterSupply = false;
                 u.OrderCell = cell;
                 u.OrderRadius = radius;
                 u.FocusTargetId = targetId;
@@ -537,7 +540,7 @@ namespace LivingNation.ZeldaDirector
             return hits;
         }
 
-        public void Update(double dt, int playerFactionIndex, IResourceLedger playerLedger, List<DirectorEvent> events, long tick)
+        public void Update(double dt, int playerFactionIndex, IResourceLedger playerLedger, List<DirectorEvent> events, long tick, MinisterPolicy defensePolicy = null)
         {
             if (dt <= 0.0) return;
 
@@ -597,7 +600,7 @@ namespace LivingNation.ZeldaDirector
                     }
                 }
 
-                ExecuteAutonomousOrder(u, dt, playerFactionIndex, playerLedger, events, tick);
+                ExecuteAutonomousOrder(u, dt, playerFactionIndex, playerLedger, events, tick, defensePolicy);
             }
 
             CleanupDefeated();
@@ -628,7 +631,7 @@ namespace LivingNation.ZeldaDirector
             }
         }
 
-        private void ExecuteAutonomousOrder(CombatUnit u, double dt, int playerFactionIndex, IResourceLedger playerLedger, List<DirectorEvent> events, long tick)
+        private void ExecuteAutonomousOrder(CombatUnit u, double dt, int playerFactionIndex, IResourceLedger playerLedger, List<DirectorEvent> events, long tick, MinisterPolicy defensePolicy)
         {
             if (u.Order == TacticalOrderKind.Retreating)
             {
@@ -658,14 +661,18 @@ namespace LivingNation.ZeldaDirector
                     if (u.FactionIndex == playerFactionIndex && playerLedger != null)
                     {
                         int foodNeeded = Math.Max(1, (int)Math.Ceiling(deficit / 5.0));
+                        if (u.MinisterSupply && (defensePolicy == null || !defensePolicy.Enabled)) return;
+                        int floor = u.MinisterSupply ? defensePolicy.FoodReserveFloor : 0;
+                        int foodDrawn = Math.Min(foodNeeded, playerLedger.Amount("food") - floor);
+                        if (foodDrawn <= 0) return;
                         string missing;
-                        if (playerLedger.TrySpend(new LedgerCost[] { new LedgerCost("food", foodNeeded) }, out missing))
+                        if (playerLedger.TrySpend(new LedgerCost[] { new LedgerCost("food", foodDrawn) }, out missing))
                         {
-                            u.FieldRation = u.EffectiveMaxRation;
+                            u.FieldRation = Math.Min(u.EffectiveMaxRation, u.FieldRation + foodDrawn * 5.0);
                             if (events != null)
                             {
-                                events.Add(new DirectorEvent(tick, DirectorEventKind.UnitResupplied, u.Id, u.Cell, foodNeeded,
-                                    u.Def.DisplayName + " #" + u.Id + " 휴대 식량 재보충 완료"));
+                                events.Add(new DirectorEvent(tick, DirectorEventKind.UnitResupplied, u.Id, u.Cell, foodDrawn,
+                                    u.Def.DisplayName + " #" + u.Id + " 휴대 식량 보충 · 국가 식량 " + foodDrawn + " 사용"));
                             }
                         }
                     }
@@ -967,6 +974,7 @@ namespace LivingNation.ZeldaDirector
                     OrderCell = u.OrderCell,
                     OrderRadius = u.OrderRadius,
                     FocusTargetId = u.FocusTargetId,
+                    MinisterSupply = u.MinisterSupply,
                     HomeBase = u.HomeBaseCell,
                     Policy = (int)u.Policy,
                     Cooldown = u.AttackCooldown,
@@ -1046,6 +1054,7 @@ namespace LivingNation.ZeldaDirector
                     OrderCell = s.OrderCell,
                     OrderRadius = Math.Max(1, s.OrderRadius),
                     FocusTargetId = s.FocusTargetId,
+                    MinisterSupply = s.MinisterSupply,
                     AttackCooldown = Math.Max(0.0, s.Cooldown),
                     BurnDamageAccumulator = s.BurnAccumulator
                 };
