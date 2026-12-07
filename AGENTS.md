@@ -54,3 +54,6 @@ Unity+C#은 사용자가 이 공유 폴더에서도 유지한다고 확인했다
 ## 작업 완료와 GitHub 백업
 
 사용자 지시(2026-12-07)에 따라 작업 종료 시 이번 작업에서 검증한 파일만 명시해 커밋하고, 지정된 GitHub 원격에 푸시한 뒤 원격 브랜치의 커밋을 확인한다. 원격 주소·권한이 없으면 로컬 커밋 해시와 필요한 정보를 공유한다. 다른 담당자의 변경은 해당 커밋에 섞지 않는다.
+
+### Google Drive 자동 백업 (2026-12-07)
+이 PC의 프로젝트는 Git 커밋 직후 tools/hooks/post-commit을 실행한다. GitHub 푸시와 함께 Google Drive의 STAEM_MAKER/commits에 커밋별 복구 번들을 보관한다. 유니티 캐시·로컬 빌드 등 Git 제외 파일은 대상에서 제외한다. 실패 시 artifacts/backup의 로컬 사본을 유지하며 연결 복구 후 git hook run post-commit으로 현재 커밋을 재시도한다. 새 복제본에는 git config --local core.hooksPath tools/hooks 및 해당 Google 계정의 rclone 연결이 필요하다.

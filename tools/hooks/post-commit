@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+sha=$(git rev-parse HEAD)
+mkdir -p artifacts/backup
+bundle="artifacts/backup/drive-$sha-$$.bundle"
+git bundle create "$bundle" HEAD --branches
+git bundle verify "$bundle" >/dev/null
+test "$(git bundle list-heads "$bundle" HEAD)" = "$sha HEAD"
+bin=$(command -v rclone || true)
+if test -z "$bin"; then
+    packages="$(cygpath -u "$LOCALAPPDATA")/Microsoft/WinGet/Packages"
+    for exe in "$packages"/Rclone.Rclone_*/*/rclone.exe; do
+        if test -f "$exe"; then bin="$exe"; break; fi
+    done
+fi
+if test -z "$bin" || ! "$bin" listremotes | grep -Fxq 'steamproject-drive:'; then
+    echo "Google Drive connection pending. Local backup: $bundle" >&2
+    exit 1
+fi
+target="steamproject-drive:STAEM_MAKER/commits/$sha.bundle"
+"$bin" copyto "$bundle" "$target" --checksum
+remote=$("$bin" md5sum "$target")
+local_sum=$(md5sum "$bundle")
+test "${remote%% *}" = "${local_sum%% *}"
+rm -- "$bundle"
+echo "Verified Google Drive backup: $target"

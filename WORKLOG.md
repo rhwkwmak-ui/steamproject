@@ -373,3 +373,10 @@
 - 결정한 것: GitHub 백업 대상은 https://github.com/rhwkwmak-ui/steamproject.git 의 main이다.
 - 다음 할 일:
   - [ ] 작업 종료마다 해당 작업 커밋을 푸시하고 원격 main 해시를 대조한다.
+
+## 2026-12-07 [GPT]
+- 한 일: 커밋 직후 Google Drive에 Git 이력 번들을 올리고 원격 체크섬을 확인하도록 프로젝트 전용 훅을 구성했다. 첫 계정 연결을 요청했다.
+- 바꾼/만든 파일: .gitattributes, tools/hooks/post-commit, AGENTS.md, CLAUDE.md, WORKLOG.md.
+- 결정한 것: 백업 폴더는 STAEM_MAKER/commits, 범위는 커밋한 파일과 이력. 전송 실패 시 로컬 번들을 보관한다.
+- 다음 할 일:
+  - [ ] 첫 계정 인증과 첫 원격 파일 검증 결과 확인.
