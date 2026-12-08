@@ -157,6 +157,10 @@ namespace LivingNation.Presentation
 
             // Top bar: 12px pixel resource icons + numbers, population, date/time, compact speed controls, menu button.
             var top = FramePanel(texTopBar, 5);
+            top.style.backgroundImage = StyleKeyword.None;
+            top.style.backgroundColor = new Color(.055f,.105f,.13f,.97f);
+            top.style.borderBottomWidth = 2;
+            top.style.borderBottomColor = new Color(.76f,.64f,.41f);
             top.name = "top-bar";
             top.style.top = 8; top.style.left = 8; top.style.right = 8;
             top.style.flexDirection = FlexDirection.Row;
@@ -333,8 +337,18 @@ namespace LivingNation.Presentation
             buildPanel.style.right = 8; buildPanel.style.bottom = 8; buildPanel.style.width = 228;
             var buildHeader = Row();
             buildHeader.style.justifyContent = Justify.SpaceBetween;
-            var buildTitle = Bold(new Label("건설"));
-            buildTitle.style.fontSize = 15; buildTitle.style.color = InkText;
+            var buildBody = new VisualElement();
+            buildBody.style.display = DisplayStyle.None;
+            Button buildTitle = null;
+            buildTitle = ActionButton("건설 목록 열기  ▴", () =>
+            {
+                bool open = buildBody.style.display.value == DisplayStyle.None;
+                buildBody.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                buildTitle.text = open ? "건설 목록 접기  ▾" : "건설 목록 열기  ▴";
+            }, 0);
+            buildTitle.name = "build-drawer-toggle";
+            buildTitle.style.flexGrow = 1;
+            buildTitle.style.fontSize = 16; buildTitle.style.color = InkText;
             buildHeader.Add(buildTitle);
             buildModeBadge = Bold(new Label("배치 중"));
             buildModeBadge.style.fontSize = 12;
@@ -347,6 +361,7 @@ namespace LivingNation.Presentation
             buildModeBadge.style.display = DisplayStyle.None;
             buildHeader.Add(buildModeBadge);
             buildPanel.Add(buildHeader);
+            buildPanel.Add(buildBody);
             foreach (BuildOption option in buildOptions)
             {
                 string id = option.Id;
@@ -388,7 +403,7 @@ namespace LivingNation.Presentation
                 button.RegisterCallback<PointerEnterEvent>(delegate { hoveredBuildId = id; RefreshBuildInfo(); });
                 button.RegisterCallback<PointerLeaveEvent>(delegate { if (hoveredBuildId == id) { hoveredBuildId = null; RefreshBuildInfo(); } });
                 buildButtons[id] = new BuildButtonEntry { Button = button, Name = option.Name, Cost = option.Cost };
-                buildPanel.Add(button);
+                buildBody.Add(button);
             }
             buildInfoLabel = new Label();
             buildInfoLabel.style.whiteSpace = WhiteSpace.Normal;
@@ -409,7 +424,7 @@ namespace LivingNation.Presentation
             help.style.fontSize = 12;
             help.style.color = SubtleInk;
             help.style.marginTop = 6;
-            buildPanel.Add(help);
+            buildBody.Add(help);
             Root.Add(buildPanel);
 
             dragBox = new VisualElement { name = "drag-box" };
@@ -626,9 +641,12 @@ namespace LivingNation.Presentation
 
         private void StyleRealmButton(Button button, Texture2D iconTex)
         {
-            ApplyNineSlice(button, texBtnBig, 5);
-            button.style.color = InkText;
-            button.style.fontSize = 14;
+            button.style.backgroundImage = StyleKeyword.None;
+            button.style.backgroundColor = new Color(.09f,.17f,.19f,.97f);
+            button.style.color = new Color(.96f,.93f,.83f);
+            button.style.borderBottomWidth = 2;
+            button.style.borderBottomColor = new Color(.62f,.53f,.35f);
+            button.style.fontSize = 16;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             button.style.height = 38;
             button.style.minHeight = 38;
@@ -684,10 +702,15 @@ namespace LivingNation.Presentation
             var box = Row();
             box.style.marginRight = 12;
             box.tooltip = tooltip;
-            box.Add(PixelIcon(OwnTex(SpriteFactory.CreateResourceIcon(id)), 14, 4));
+            box.Add(PixelIcon(OwnTex(SpriteFactory.CreateResourceIcon(id)), 18, 4));
+            var def = id == "wood" ? "목재" : id == "stone" ? "석재" : id == "food" ? "식량" : id == "iron" ? "철" : "금화";
+            var caption = new Label(def);
+            caption.style.color = new Color(.82f,.88f,.83f);
+            caption.style.fontSize = 14;
+            box.Add(caption);
             var value = Bold(new Label("0"));
             value.style.color = CreamText;
-            value.style.fontSize = 14;
+            value.style.fontSize = 17;
             box.Add(value);
             resourceRow.Add(box);
             slot = new ResourceSlot { Container = box, ValueLabel = value };

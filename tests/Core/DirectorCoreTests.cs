@@ -21,6 +21,8 @@ internal static class DirectorCoreTests
         Run("minister_supply_uses_live_budget_after_restore_and_allows_manual_override", TestMinisterSupplyBudget);
         Run("camera_occlusion_and_spring_convergence", TestCameraAndOcclusion);
         Run("integrated_world_director_snapshot_determinism", TestIntegratedWorldDirectorSaveRestore);
+        Run("racial_12_roster_traits_and_counters", TestRacialRosterTraitsAndCounters);
+        Run("multi_resource_tier5_and_specialization_branches", TestMultiResourceTier5AndSpecializations);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -321,5 +323,93 @@ internal static class DirectorCoreTests
                Math.Abs(worldA.Director.Civic.Happiness - worldB.Director.Civic.Happiness) < 1e-12 &&
                worldA.Player.City.Stock.Amount("gold") == worldB.Player.City.Stock.Amount("gold"),
                "Restored IntegratedWorld + Director diverged after 50 ticks");
+    }
+
+    private static void TestRacialRosterTraitsAndCounters()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        string[] races = { "human", "elf", "druid", "zerg" };
+        var roster = new List<CombatUnitDef>();
+        for (int r = 0; r < races.Length; r++)
+        {
+            rules.GetCombatUnitsForRace(races[r], roster);
+            Expect(roster.Count == 3, "Each race must have 3 combat units (Melee, Ranged, Elite): " + races[r]);
+            CombatUnitDef melee = rules.FindCombatUnitByRole(races[r], CombatUnitRole.Melee);
+            CombatUnitDef ranged = rules.FindCombatUnitByRole(races[r], CombatUnitRole.Ranged);
+            CombatUnitDef elite = rules.FindCombatUnit(races[r] + "_elite");
+            Expect(melee != null && melee.AttackRangeCells == 1, "Melee unit must be range 1: " + races[r]);
+            Expect(ranged != null && ranged.AttackRangeCells >= 3, "Ranged unit must be range >= 3: " + races[r]);
+            Expect(elite != null && elite.Role == CombatUnitRole.Elite && elite.Trait != CombatUnitTrait.None,
+                "Elite unit must have Elite role and racial trait: " + races[r]);
+        }
+
+        var chem = new WorldChemistrySystem(20, 20, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var ledger = Ledger(500, 500, 2000, 500);
+
+        // 1) Human ShieldWall: nearby ally raises EffectiveDefense by +3
+        CombatUnit f1 = tac.SpawnCombatUnit(0, "human_footman", new GridCoord(5, 5), new GridCoord(2, 2));
+        int soloDef = f1.EffectiveDefense;
+        tac.SpawnCombatUnit(0, "human_crossbow", new GridCoord(6, 5), new GridCoord(2, 2));
+        tac.Update(0.1, 0, ledger, null, 1);
+        Expect(f1.EffectiveDefense == soloDef + 3, "Human ShieldWall must grant +3 Defense with nearby ally");
+
+        // 2) Druid Thornweaver slows target + Zerg Stalker corrodes target defense + Zerg Ravager leeches HP
+        CombatUnit thorn = tac.SpawnCombatUnit(0, "druid_thornweaver", new GridCoord(10, 13), new GridCoord(2, 2));
+        CombatUnit stalker = tac.SpawnCombatUnit(0, "zerg_stalker", new GridCoord(10, 12), new GridCoord(2, 2));
+        CombatUnit ravager = tac.SpawnCombatUnit(0, "zerg_ravager", new GridCoord(10, 11), new GridCoord(2, 2));
+        ravager.Hp = 60;
+
+        CombatUnit victim = tac.SpawnCombatUnit(1, "druid_guardian", new GridCoord(10, 10), new GridCoord(18, 18));
+        victim.Policy = RetreatPolicy.HoldToLast;
+        tac.IssueRestAndSupply(1, new int[] { victim.Id }, new GridCoord(10, 10), null, 1); // passive target dummy
+        double baseVictimSpeed = victim.EffectiveMoveSpeed;
+        int baseVictimDef = victim.EffectiveDefense;
+
+        tac.IssueFocusTarget(0, new int[] { thorn.Id, stalker.Id, ravager.Id }, victim.Id, null, 2);
+        tac.Update(0.1, 0, ledger, null, 3);
+
+        Expect(victim.EffectiveMoveSpeed < baseVictimSpeed * 0.75, "EntanglingThorns must slow target move speed by 30%");
+        Expect(victim.EffectiveDefense == baseVictimDef - 3, "CorrosiveSpines must shred target defense by 3");
+        Expect(ravager.Hp > 60, "FrenzyLeech must restore HP on melee hit");
+    }
+
+    private static void TestMultiResourceTier5AndSpecializations()
+    {
+        DirectorRules rules = DirectorRules.CreateDefaultExperimental();
+        var chem = new WorldChemistrySystem(20, 20, rules);
+        var tac = new TacticalCommandSystem(rules, chem);
+        var ledger = Ledger(600, 600, 4000, 600);
+
+        CombatUnit archer;
+        string msg;
+        Expect(tac.RecruitPlayerCombatUnitByRole(0, "human", CombatUnitRole.Ranged, new GridCoord(4, 4), new GridCoord(2, 2),
+            ledger, null, 1, out archer, out msg) && archer.Def.Id == "human_crossbow", "Ranged recruitment failed");
+
+        int baseRange = archer.EffectiveAttackRangeCells;
+        int woodBeforeSpec = ledger.Amount("wood");
+        Expect(tac.SpecializeUnit(archer.Id, CombatSpecialization.DeadeyeWeapons, ledger, null, 2, out msg), msg);
+        Expect(archer.Specialization == CombatSpecialization.DeadeyeWeapons, "Deadeye specialization not applied");
+        Expect(archer.EffectiveAttackRangeCells == baseRange + 1, "DeadeyeWeapons must add +1 range to ranged units");
+        Expect(ledger.Amount("wood") < woodBeforeSpec, "DeadeyeWeapons must spend wood + iron + gold");
+
+        // Pour extra resources all the way from Tier 1 -> Tier 5 (including stone/wood overcharge tiers)!
+        while (archer.Tier < archer.Def.MaxTier)
+        {
+            Expect(tac.UpgradeUnit(archer.Id, ledger, null, 10 + archer.Tier, out msg), "Upgrade failed: " + msg);
+        }
+        Expect(archer.Tier == 5, "Unit should reach MaxTier 5");
+
+        // Snapshot roundtrip must preserve Specialization and Tier 5 stats!
+        TacticalSnapshot snap = tac.Capture();
+        var restoredTac = new TacticalCommandSystem(rules, chem);
+        restoredTac.Restore(snap);
+        CombatUnit restoredArcher = restoredTac.FindUnit(archer.Id);
+        Expect(restoredArcher != null &&
+               restoredArcher.Tier == 5 &&
+               restoredArcher.Specialization == CombatSpecialization.DeadeyeWeapons &&
+               restoredArcher.EffectiveAttackRangeCells == baseRange + 1 &&
+               restoredArcher.EffectiveAttack == archer.EffectiveAttack,
+               "Restored specialized Tier 5 unit stats mismatch");
     }
 }

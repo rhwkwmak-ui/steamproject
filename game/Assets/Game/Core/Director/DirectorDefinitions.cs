@@ -284,7 +284,41 @@ namespace LivingNation.ZeldaDirector
         MinisterActionExecuted = 17,
         MinisterActionBlocked = 18,
         UnitRecruited = 19,
-        ZoneTributeReceived = 20
+        ZoneTributeReceived = 20,
+        UnitSpecialized = 21,
+        RaceTechUnlocked = 22
+    }
+
+    public enum CombatUnitRole
+    {
+        Melee = 0,
+        Ranged = 1,
+        Elite = 2
+    }
+
+    public enum CombatUnitTrait
+    {
+        None = 0,
+        ShieldWall = 1,
+        ArmorPiercingBolt = 2,
+        GunpowderVolley = 3,
+        ArcaneParry = 4,
+        WindstriderShot = 5,
+        StarlightArc = 6,
+        VerdantRegen = 7,
+        EntanglingThorns = 8,
+        PackCharge = 9,
+        FrenzyLeech = 10,
+        CorrosiveSpines = 11,
+        ChitinCarapace = 12
+    }
+
+    public enum CombatSpecialization
+    {
+        None = 0,
+        BulwarkArmor = 1,
+        DeadeyeWeapons = 2,
+        SwiftVanguard = 3
     }
 
     [Serializable]
@@ -313,6 +347,10 @@ namespace LivingNation.ZeldaDirector
         public readonly string Id;
         public readonly string DisplayName;
         public readonly string RaceId;
+        public readonly CombatUnitRole Role;
+        public readonly CombatUnitTrait Trait;
+        public readonly string TraitTitle;
+        public readonly string TraitDescription;
         public readonly int MaxHp;
         public readonly int Attack;
         public readonly int Defense;
@@ -323,8 +361,12 @@ namespace LivingNation.ZeldaDirector
         public readonly int GoldUpkeepPerMinute;
         public readonly int RecruitFoodCost;
         public readonly int RecruitIronCost;
+        public readonly int RecruitWoodCost;
         public readonly int RecruitGoldCost;
         public readonly int UpgradeBaseIron;
+        public readonly int UpgradeBaseWood;
+        public readonly int UpgradeBaseStone;
+        public readonly int UpgradeBaseFood;
         public readonly int UpgradeBaseGold;
         public readonly int MaxTier;
 
@@ -332,6 +374,61 @@ namespace LivingNation.ZeldaDirector
             int attackRangeCells, double moveSpeed, double maxRation, double foodUpkeepPerMinute,
             int goldUpkeepPerMinute, int recruitFoodCost, int recruitIronCost, int recruitGoldCost,
             int upgradeBaseIron, int upgradeBaseGold, int maxTier)
+            : this(
+                id,
+                displayName,
+                raceId,
+                attackRangeCells >= 2 ? CombatUnitRole.Ranged : CombatUnitRole.Melee,
+                CombatUnitTrait.None,
+                "기본 전술",
+                "표준 제식 훈련을 받은 정규 병력",
+                maxHp,
+                attack,
+                defense,
+                attackRangeCells,
+                moveSpeed,
+                maxRation,
+                foodUpkeepPerMinute,
+                goldUpkeepPerMinute,
+                recruitFoodCost,
+                recruitIronCost,
+                0,
+                recruitGoldCost,
+                upgradeBaseIron,
+                0,
+                0,
+                0,
+                upgradeBaseGold,
+                maxTier)
+        {
+        }
+
+        public CombatUnitDef(
+            string id,
+            string displayName,
+            string raceId,
+            CombatUnitRole role,
+            CombatUnitTrait trait,
+            string traitTitle,
+            string traitDescription,
+            int maxHp,
+            int attack,
+            int defense,
+            int attackRangeCells,
+            double moveSpeed,
+            double maxRation,
+            double foodUpkeepPerMinute,
+            int goldUpkeepPerMinute,
+            int recruitFoodCost,
+            int recruitIronCost,
+            int recruitWoodCost,
+            int recruitGoldCost,
+            int upgradeBaseIron,
+            int upgradeBaseWood,
+            int upgradeBaseStone,
+            int upgradeBaseFood,
+            int upgradeBaseGold,
+            int maxTier)
         {
             if (string.IsNullOrEmpty(id)) throw new ArgumentException("CombatUnitDef id is required.");
             if (maxHp <= 0 || attack <= 0 || defense < 0 || attackRangeCells < 1)
@@ -340,13 +437,18 @@ namespace LivingNation.ZeldaDirector
                 throw new ArgumentException("MoveSpeed and MaxRation must be positive for " + id);
             if (foodUpkeepPerMinute < 0 || double.IsNaN(foodUpkeepPerMinute) || double.IsInfinity(foodUpkeepPerMinute))
                 throw new ArgumentException("Invalid food upkeep for " + id);
-            if (goldUpkeepPerMinute < 0 || recruitFoodCost < 0 || recruitIronCost < 0 || recruitGoldCost < 0 ||
-                upgradeBaseIron < 0 || upgradeBaseGold < 0 || maxTier < 1 || maxTier > 5)
+            if (goldUpkeepPerMinute < 0 || recruitFoodCost < 0 || recruitIronCost < 0 || recruitWoodCost < 0 || recruitGoldCost < 0 ||
+                upgradeBaseIron < 0 || upgradeBaseWood < 0 || upgradeBaseStone < 0 || upgradeBaseFood < 0 || upgradeBaseGold < 0 ||
+                maxTier < 1 || maxTier > 5)
                 throw new ArgumentException("Invalid upgrade/upkeep/recruit bounds for " + id);
 
             Id = id;
             DisplayName = string.IsNullOrEmpty(displayName) ? id : displayName;
             RaceId = raceId ?? "human";
+            Role = role;
+            Trait = trait;
+            TraitTitle = string.IsNullOrEmpty(traitTitle) ? "기본 전술" : traitTitle;
+            TraitDescription = string.IsNullOrEmpty(traitDescription) ? "" : traitDescription;
             MaxHp = maxHp;
             Attack = attack;
             Defense = defense;
@@ -357,8 +459,12 @@ namespace LivingNation.ZeldaDirector
             GoldUpkeepPerMinute = goldUpkeepPerMinute;
             RecruitFoodCost = recruitFoodCost;
             RecruitIronCost = recruitIronCost;
+            RecruitWoodCost = recruitWoodCost;
             RecruitGoldCost = recruitGoldCost;
             UpgradeBaseIron = upgradeBaseIron;
+            UpgradeBaseWood = upgradeBaseWood;
+            UpgradeBaseStone = upgradeBaseStone;
+            UpgradeBaseFood = upgradeBaseFood;
             UpgradeBaseGold = upgradeBaseGold;
             MaxTier = maxTier;
         }
@@ -524,9 +630,35 @@ namespace LivingNation.ZeldaDirector
 
         public CombatUnitDef FindCombatUnitForRace(string raceId)
         {
+            CombatUnitDef byMelee = FindCombatUnitByRole(raceId, CombatUnitRole.Melee);
+            if (byMelee != null) return byMelee;
             CombatUnitDef v;
             if (raceId != null && unitByRace.TryGetValue(raceId, out v)) return v;
             return CombatUnits[0];
+        }
+
+        public CombatUnitDef FindCombatUnitByRole(string raceId, CombatUnitRole role)
+        {
+            if (string.IsNullOrEmpty(raceId)) return CombatUnits[0];
+            for (int i = 0; i < CombatUnits.Count; i++)
+            {
+                CombatUnitDef u = CombatUnits[i];
+                if (u.RaceId == raceId && u.Role == role) return u;
+            }
+            CombatUnitDef fallback;
+            return unitByRace.TryGetValue(raceId, out fallback) ? fallback : CombatUnits[0];
+        }
+
+        public void GetCombatUnitsForRace(string raceId, List<CombatUnitDef> into)
+        {
+            if (into == null) return;
+            into.Clear();
+            if (string.IsNullOrEmpty(raceId)) return;
+            for (int i = 0; i < CombatUnits.Count; i++)
+            {
+                if (CombatUnits[i].RaceId == raceId)
+                    into.Add(CombatUnits[i]);
+            }
         }
 
         public HeroRelicDef FindRelic(string id)
@@ -541,16 +673,118 @@ namespace LivingNation.ZeldaDirector
             return id != null && landmarkById.TryGetValue(id, out v) ? v : null;
         }
 
-        // User Decision #4: Provisional race ID "zerg" ("저그" 가칭) preserved.
+        // User Decision #4 & R07: 4 races ("human", "elf", "druid", provisional "zerg") x 3 distinct roles (Melee / Ranged / Elite).
         public static DirectorRules CreateDefaultExperimental()
         {
             var units = new CombatUnitDef[]
             {
-                new CombatUnitDef("human_footman", "왕국 보병", "human", 125, 17, 5, 1, 2.4, 30.0, 2.0, 1, 15, 10, 25, 15, 40, 3),
-                new CombatUnitDef("elf_ranger", "정령 궁수", "elf", 95, 21, 3, 4, 2.8, 24.0, 1.5, 2, 12, 8, 35, 12, 50, 3),
-                new CombatUnitDef("druid_guardian", "숲의 수호수", "druid", 155, 18, 6, 1, 2.6, 35.0, 2.5, 1, 18, 8, 20, 14, 35, 3),
-                new CombatUnitDef("zerg_stalker", "군체 추적체", "zerg", 100, 19, 2, 2, 3.2, 25.0, 2.0, 0, 14, 6, 15, 10, 30, 3),
-                new CombatUnitDef("raider_hostile", "야생 약탈병", "neutral", 85, 12, 2, 1, 2.2, 40.0, 0.0, 0, 0, 0, 0, 10, 20, 3)
+                // ---- HUMAN (인간: 방진 보병 + 철갑 석궁 + 화약 화승총 정예) ----
+                new CombatUnitDef(
+                    "human_footman", "왕국 보병", "human",
+                    CombatUnitRole.Melee, CombatUnitTrait.ShieldWall,
+                    "방진 결속", "2칸 내 아군과 동반 시 방어 +3 및 원거리 피격 -20%",
+                    130, 17, 5, 1, 2.4, 30.0, 2.0, 1,
+                    15, 10, 0, 25,
+                    14, 0, 4, 0, 38, 5),
+                new CombatUnitDef(
+                    "human_crossbow", "석궁 사수", "human",
+                    CombatUnitRole.Ranged, CombatUnitTrait.ArmorPiercingBolt,
+                    "철갑 볼트", "중장갑 적의 방어력 50% 관통 사격",
+                    95, 21, 3, 4, 2.3, 26.0, 1.8, 1,
+                    14, 8, 8, 30,
+                    11, 8, 0, 0, 42, 5),
+                new CombatUnitDef(
+                    "human_elite", "왕립 화승총병", "human",
+                    CombatUnitRole.Elite, CombatUnitTrait.GunpowderVolley,
+                    "화약 제압사격", "명중 시 적 사기 -4 제압 및 근접 전열 상대 +25% 화력",
+                    108, 29, 4, 5, 2.2, 30.0, 2.0, 2,
+                    18, 18, 6, 45,
+                    16, 6, 4, 0, 48, 5),
+
+                // ---- ELF (엘프: 은빛 검방패 근접 + 바람 장궁 원거리 + 별빛 비전 정예) ----
+                new CombatUnitDef(
+                    "elf_warden", "은빛 파수병", "elf",
+                    CombatUnitRole.Melee, CombatUnitTrait.ArcaneParry,
+                    "비전 회피", "근접 피격 피해 -20% 흘리기 및 마나·성역 지형 공격속도 +20%",
+                    118, 18, 5, 1, 2.7, 26.0, 1.4, 1,
+                    10, 10, 0, 30,
+                    12, 4, 4, 0, 44, 5),
+                new CombatUnitDef(
+                    "elf_ranger", "정령 궁수", "elf",
+                    CombatUnitRole.Ranged, CombatUnitTrait.WindstriderShot,
+                    "바람살 사격", "기후 명중 저하 면역 · 이동 +10% · 근접 접근 시 자동 반보 사격",
+                    95, 21, 3, 4, 2.9, 24.0, 1.5, 2,
+                    12, 8, 8, 35,
+                    10, 8, 0, 0, 48, 5),
+                new CombatUnitDef(
+                    "elf_elite", "별빛 술사", "elf",
+                    CombatUnitRole.Elite, CombatUnitTrait.StarlightArc,
+                    "성운 공명", "적 방어력 60% 무시 비전 타격 · 젖은/감전 지형 적 +30% 피해",
+                    88, 34, 3, 6, 2.5, 24.0, 1.2, 3,
+                    14, 12, 8, 65,
+                    12, 8, 6, 0, 58, 5),
+
+                // ---- DRUID (드루이드: 재생 고목 수호병 + 구속 가시 투척수 + 대원거리 달늑대 기병) ----
+                new CombatUnitDef(
+                    "druid_guardian", "숲의 수호수", "druid",
+                    CombatUnitRole.Melee, CombatUnitTrait.VerdantRegen,
+                    "대지의 재생", "비·젖은 지형·진지 방어 중 초당 체력 자동 재생",
+                    160, 18, 6, 1, 2.5, 35.0, 2.4, 1,
+                    18, 8, 6, 20,
+                    12, 8, 6, 4, 34, 5),
+                new CombatUnitDef(
+                    "druid_thornweaver", "가시덩굴 투척수", "druid",
+                    CombatUnitRole.Ranged, CombatUnitTrait.EntanglingThorns,
+                    "뿌리 올가미", "명중 시 2.5초간 적 이동 속도 30% 둔화 저지",
+                    104, 19, 3, 4, 2.6, 30.0, 2.0, 1,
+                    15, 5, 10, 24,
+                    8, 10, 0, 4, 36, 5),
+                new CombatUnitDef(
+                    "druid_elite", "달늑대 기수", "druid",
+                    CombatUnitRole.Elite, CombatUnitTrait.PackCharge,
+                    "맹수 돌격", "쾌속 기동 기병 · 원거리 병종 타격 시 +35% 추격 피해",
+                    142, 24, 4, 1, 4.3, 45.0, 2.2, 1,
+                    24, 10, 8, 32,
+                    14, 8, 0, 8, 42, 5),
+
+                // ---- ZERG 가칭 (저그: 흡혈 근접 갈퀴충 + 부식 원거리 추적체 + 중장갑 갑각 파쇄체) ----
+                new CombatUnitDef(
+                    "zerg_ravager", "군체 갈퀴충", "zerg",
+                    CombatUnitRole.Melee, CombatUnitTrait.FrenzyLeech,
+                    "포식 광란", "근접 타격 피해량의 25%만큼 자신의 체력 즉시 흡수 회복",
+                    116, 20, 3, 1, 3.3, 28.0, 2.2, 0,
+                    16, 5, 0, 14,
+                    8, 0, 4, 10, 28, 5),
+                new CombatUnitDef(
+                    "zerg_stalker", "군체 추적체", "zerg",
+                    CombatUnitRole.Ranged, CombatUnitTrait.CorrosiveSpines,
+                    "산성 부식", "원거리 가시 명중 시 3초간 적 방어력 -3 부식 약화",
+                    98, 19, 2, 3, 3.1, 25.0, 2.0, 0,
+                    14, 6, 0, 16,
+                    9, 0, 4, 10, 30, 5),
+                new CombatUnitDef(
+                    "zerg_elite", "갑각 파쇄체", "zerg",
+                    CombatUnitRole.Elite, CombatUnitTrait.ChitinCarapace,
+                    "경화 키틴질", "모든 피격 피해 고정 -3 경감 · 근접 전열 상대 +25% 분쇄 피해",
+                    190, 26, 8, 1, 2.5, 24.0, 3.5, 1,
+                    24, 12, 0, 26,
+                    14, 0, 8, 12, 36, 5),
+
+                // ---- HOSTILE FRONTIER RAIDERS ----
+                new CombatUnitDef(
+                    "raider_hostile", "야생 약탈병", "neutral",
+                    CombatUnitRole.Melee, CombatUnitTrait.None,
+                    "약탈 습격", "변경 요충지를 점거한 호전적 무장 약탈자",
+                    85, 12, 2, 1, 2.2, 40.0, 0.0, 0,
+                    0, 0, 0, 0,
+                    10, 0, 0, 0, 20, 3),
+                new CombatUnitDef(
+                    "raider_bowman", "약탈 석궁병", "neutral",
+                    CombatUnitRole.Ranged, CombatUnitTrait.None,
+                    "매복 사격", "봉화대 고지에서 원거리 화살을 퍼붓는 약탈 사수",
+                    72, 13, 1, 3, 2.3, 40.0, 0.0, 0,
+                    0, 0, 0, 0,
+                    10, 4, 0, 0, 20, 3)
             };
 
             var relics = new HeroRelicDef[]

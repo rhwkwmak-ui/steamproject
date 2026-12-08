@@ -20,11 +20,14 @@ namespace LivingNation.Presentation
                 CastHeroSkill = CastHeroSkillFromUi,
                 InteractOrRetreatBoss = InteractLandmarkOrRetreatFromUi,
                 RecruitSoldier = RecruitSoldierFromUi,
+                RecruitRanged = RecruitRangedFromUi,
+                RecruitSpecialist = RecruitOrUnlockEliteFromUi,
                 SelectAllSoldiers = SelectAllFriendlySoldiers,
                 BeginTacticalTool = ToggleTacticalTool,
                 OrderRestAndSupply = OrderRestAndSupplyFromUi,
                 ToggleDefaultStance = ToggleDefaultStanceFromUi,
                 UpgradeSelectedCombatUnit = UpgradeSelectedCombatUnitFromUi,
+                SpecializeSelectedCombatUnit = SpecializeSelectedCombatUnitFromUi,
                 ToggleSelectedCombatUnitStance = ToggleSelectedCombatUnitStanceFromUi
             };
             directorHud = new DirectorHudPanel(hud.Root, actions);
@@ -263,6 +266,8 @@ namespace LivingNation.Presentation
             switch (key)
             {
                 case KeyCode.G: RecruitSoldierFromUi(); return true;
+                case KeyCode.Y: RecruitRangedFromUi(); return true;
+                case KeyCode.U: RecruitOrUnlockEliteFromUi(); return true;
                 case KeyCode.F: SelectAllFriendlySoldiers(); return true;
                 case KeyCode.Q: ToggleTacticalTool(PendingTacticalTool.CaptureZone); return true;
                 case KeyCode.R: ToggleTacticalTool(PendingTacticalTool.DefendPost); return true;
@@ -330,14 +335,38 @@ namespace LivingNation.Presentation
 
         public void RecruitSoldierFromUi()
         {
+            RecruitRoleFromUi(CombatUnitRole.Melee);
+        }
+
+        public void RecruitRangedFromUi()
+        {
+            RecruitRoleFromUi(CombatUnitRole.Ranged);
+        }
+
+        public void RecruitOrUnlockEliteFromUi()
+        {
+            if (world == null || !world.HasDirector) return;
+            if (world.Director.RaceTechnology < 2)
+            {
+                string unlockMsg;
+                bool unlocked = world.TryUnlockEliteDoctrine(out unlockMsg);
+                hud.ShowNotice(unlockMsg, !unlocked, Time.unscaledTime);
+                return;
+            }
+            RecruitRoleFromUi(CombatUnitRole.Elite);
+        }
+
+        private void RecruitRoleFromUi(CombatUnitRole role)
+        {
             if (world == null || !world.HasDirector) return;
             DirectorWorldCoordinator dir = world.Director;
             GridCoord spawn = world.FindSpawnNearCastle();
             CombatUnit unit;
             string msg;
-            bool ok = dir.Tactical.RecruitPlayerCombatUnit(
+            bool ok = dir.Tactical.RecruitPlayerCombatUnitByRole(
                 world.PlayerIndex,
                 world.Player.Race.id,
+                role,
                 spawn,
                 spawn,
                 world.PlayerDirectorLedger,
@@ -414,6 +443,20 @@ namespace LivingNation.Presentation
             string msg;
             bool ok = world.Director.Tactical.UpgradeUnit(
                 view.SelectedCombatUnitId,
+                world.PlayerDirectorLedger,
+                null,
+                world.Director.TickCount,
+                out msg);
+            hud.ShowNotice(msg, !ok, Time.unscaledTime);
+        }
+
+        public void SpecializeSelectedCombatUnitFromUi(CombatSpecialization spec)
+        {
+            if (world == null || !world.HasDirector || view.SelectedCombatUnitId == 0) return;
+            string msg;
+            bool ok = world.Director.Tactical.SpecializeUnit(
+                view.SelectedCombatUnitId,
+                spec,
                 world.PlayerDirectorLedger,
                 null,
                 world.Director.TickCount,

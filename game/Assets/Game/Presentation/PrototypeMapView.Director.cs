@@ -16,6 +16,8 @@ namespace LivingNation.Presentation
             public SpriteRenderer BarBack;
             public SpriteRenderer HpFill;
             public SpriteRenderer RationFill;
+            public SpriteRenderer SpecCrest;
+            public SpriteRenderer Projectile;
             public MeshFilter ShadowFilter;
             public MeshRenderer ShadowRenderer;
             public Vector3 World;
@@ -153,8 +155,8 @@ namespace LivingNation.Presentation
                     if (v.ShadowFilter != null) ShowShadow(v.ShadowFilter, v.ShadowRenderer, frame);
                 }
 
-                // Scale slightly up by upgrade tier so veterans look imposing!
-                float tierScale = 1f + (u.Tier - 1) * 0.10f;
+                // Scale slightly up by upgrade tier (Tier 1..5) so veterans look imposing!
+                float tierScale = 1f + (u.Tier - 1) * 0.08f;
                 v.Body.transform.localScale = new Vector3(tierScale, tierScale, 1f);
 
                 int order = IsoProjection.SortOrder(iso.y, 2);
@@ -163,10 +165,18 @@ namespace LivingNation.Presentation
 
                 bool isFriendly = u.FactionIndex == playerFaction;
                 bool isSelected = SelectedCombatUnitId == u.Id || selectedSquadIds.Contains(u.Id);
-                v.Ring.enabled = isSelected || !isFriendly;
-                v.Ring.color = isSelected
-                    ? new Color(1f, 0.92f, 0.30f, 0.95f)
-                    : new Color(0.95f, 0.28f, 0.24f, 0.72f);
+                bool hasSpec = u.Specialization != CombatSpecialization.None;
+                v.Ring.enabled = isSelected || !isFriendly || (isFriendly && hasSpec);
+                if (isSelected)
+                    v.Ring.color = new Color(1f, 0.92f, 0.30f, 0.95f);
+                else if (!isFriendly)
+                    v.Ring.color = new Color(0.95f, 0.28f, 0.24f, 0.72f);
+                else if (u.Specialization == CombatSpecialization.BulwarkArmor)
+                    v.Ring.color = new Color(0.32f, 0.72f, 1f, 0.60f);
+                else if (u.Specialization == CombatSpecialization.DeadeyeWeapons)
+                    v.Ring.color = new Color(1f, 0.42f, 0.28f, 0.60f);
+                else
+                    v.Ring.color = new Color(0.28f, 0.95f, 0.62f, 0.60f);
 
                 float hpFrac = Mathf.Clamp01((float)u.Hp / Mathf.Max(1, u.EffectiveMaxHp));
                 float rationFrac = Mathf.Clamp01((float)u.FieldRation / Mathf.Max(1f, (float)u.EffectiveMaxRation));
@@ -175,6 +185,40 @@ namespace LivingNation.Presentation
                 v.RationFill.enabled = isFriendly;
                 if (isFriendly)
                     v.RationFill.transform.localScale = new Vector3(16f * rationFrac, 1.4f, 1f);
+
+                // Specialization Crest beside HP bar
+                Sprite crest = directorArt.SpecializationCrest(u.Specialization);
+                v.SpecCrest.enabled = crest != null;
+                if (crest != null) v.SpecCrest.sprite = crest;
+
+                // Ranged Projectile Volley Streak when firing at a target!
+                bool showShot = false;
+                if (u.EffectiveAttackRangeCells >= 2 && u.LastTargetId != 0 && u.LastShotCooldownMark > 0.1)
+                {
+                    double elapsed = u.LastShotCooldownMark - u.AttackCooldown;
+                    if (elapsed >= 0.0 && elapsed <= 0.26)
+                    {
+                        CombatUnit targetUnit = dir.Tactical.FindUnit(u.LastTargetId);
+                        if (targetUnit != null)
+                        {
+                            float tProg = Mathf.Clamp01((float)(elapsed / 0.26));
+                            Vector3 targetGround = IsoProjection.MapToGround((float)targetUnit.X, (float)targetUnit.Y);
+                            Vector3 delta = targetGround - v.Root.transform.localPosition;
+                            v.Projectile.transform.position = Vector3.Lerp(
+                                v.Root.transform.position + Vector3.up * 0.42f,
+                                v.Root.transform.parent != null
+                                    ? v.Root.transform.parent.TransformPoint(targetGround + Vector3.up * 0.42f)
+                                    : (targetGround + Vector3.up * 0.42f),
+                                tProg);
+                            v.Projectile.color = u.Def.RaceId == "elf" ? new Color(0.45f, 1f, 0.96f)
+                                : u.Def.RaceId == "druid" ? new Color(0.45f, 1f, 0.48f)
+                                : u.Def.RaceId == "zerg" ? new Color(0.68f, 1f, 0.28f)
+                                : new Color(1f, 0.88f, 0.42f);
+                            showShot = delta.sqrMagnitude > 0.01f;
+                        }
+                    }
+                }
+                v.Projectile.enabled = showShot;
             }
 
             RemoveStale(combatViews, delegate(CombatUnitView v) { UnityEngine.Object.Destroy(v.Root); });
@@ -199,6 +243,12 @@ namespace LivingNation.Presentation
             v.HpFill.sortingOrder = BarOrder + 1;
             v.RationFill = Child(v.Root, "RationFill", sprites.Pixel, new Color(0.98f, 0.80f, 0.30f), new Vector3(-0.25f, 0.78f, 0f), new Vector3(16f, 1.4f, 1f), true);
             v.RationFill.sortingOrder = BarOrder + 1;
+            v.SpecCrest = Child(v.Root, "SpecCrest", directorArt.SpecializationCrest(CombatSpecialization.BulwarkArmor), Color.white, new Vector3(-0.42f, 0.82f, 0f), new Vector3(0.85f, 0.85f, 1f), true);
+            v.SpecCrest.sortingOrder = BarOrder + 2;
+            v.SpecCrest.enabled = false;
+            v.Projectile = Child(v.Root, "Projectile", directorArt.ProjectileStreak, Color.white, new Vector3(0f, 0.45f, 0f), new Vector3(1.1f, 1.1f, 1f), true);
+            v.Projectile.sortingOrder = BarOrder + 3;
+            v.Projectile.enabled = false;
             return v;
         }
 

@@ -152,3 +152,13 @@ GPT 작성. 국방 장관의 보급 보류 사유, 병사 보급 시 국가 식�
 
 ## AI-TEXT-014 — 변경 개척 데모 (2026-12-08)
 GPT 작성. 목표·행동 안내·탐험과 주둔지 결말·저장/종료 메시지와 Windows 데모 동봉 플레이 안내에 사용. 별도 외부 원화·음악 도입 없음.
+
+
+## 2026-12-08 [Antigravity] R07 4종족 12병종 도트·개조 휘장·전술 UI 및 인계 반영
+
+| ID | 도구·날짜·출처 | 게임 내 실제 사용처 | 상태 |
+|---|---|---|---|
+| AI-VIS-010 | Antigravity(및 직전 CASUALRULE 인계분 포함), 2026-12-08. 외부 이미지·폰트·상용 에셋 복제 없이 절차 픽셀 및 USS 스타일 작성 | `Presentation/DirectorPixelArt.cs`, `PrototypeMapView.Director.cs`, `Resources/RoyalCouncil.uss`. 4종족 근접·원거리·정예 12병종 + 약탈병 2종(총 14종 4프레임 도트), 특화 개조 휘장 3종(방벽/화력/기동), 원거리 투사체 궤적, 왕국 집무실 스타일 | 프로토타입 렌더 포함. 정식 상업 원화 승인 아님 |
+| AI-TEXT-011 | Antigravity(및 직전 CASUALRULE 국정 방침 문구 인계분 포함), 2026-12-08. 사용자 결정 D-022에 맞춰 한국어 병종·특성·개조·국정 안내 작성 | `Core/Director/DirectorDefinitions.cs`·`TacticalCommandSystem.cs`, `Core/Sim/IntegratedWorld.Director.cs`·`IntegratedWorld.RealmDirection.cs`, `Presentation/DirectorHudPanel.cs`·`PrototypeBootstrap.Frontier.cs`·`PrototypeHud.cs` | 개발 플레이어 포함. 실시간 외부 LLM 호출 없음. 출시 전 문구·Steam 설문 대조 대기 |
+
+2026-12-08 [Antigravity] 수정 이력: AI-VIS-010/AI-TEXT-011 추가. 기존 항목은 수정하지 않았다.

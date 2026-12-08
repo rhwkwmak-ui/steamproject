@@ -19,11 +19,14 @@ namespace LivingNation.Presentation
         public Action<HeroSkillKind> CastHeroSkill;
         public Action InteractOrRetreatBoss;
         public Action RecruitSoldier;
+        public Action RecruitRanged;
+        public Action RecruitSpecialist;
         public Action SelectAllSoldiers;
         public Action<PendingTacticalTool> BeginTacticalTool;
         public Action OrderRestAndSupply;
         public Action ToggleDefaultStance;
         public Action UpgradeSelectedCombatUnit;
+        public Action<CombatSpecialization> SpecializeSelectedCombatUnit;
         public Action ToggleSelectedCombatUnitStance;
     }
 
@@ -52,6 +55,8 @@ namespace LivingNation.Presentation
         private readonly Button btnHeroInteract;
 
         private readonly Button btnRecruit;
+        private readonly Button btnRecruitRanged;
+        private readonly Button btnSpecialist;
         private readonly Button btnSelectAll;
         private readonly Button btnOrderCapture;
         private readonly Button btnOrderDefend;
@@ -61,9 +66,14 @@ namespace LivingNation.Presentation
         private readonly VisualElement unitCardPanel;
         private readonly Label unitCardTitle;
         private readonly Label unitCardBadge;
+        private readonly Label unitCardTrait;
         private readonly Label unitCardDetail;
         private readonly Button btnUnitUpgrade;
         private readonly Button btnUnitStance;
+        private readonly VisualElement specRow;
+        private readonly Button btnSpecBulwark;
+        private readonly Button btnSpecDeadeye;
+        private readonly Button btnSpecSwift;
 
         public DirectorHudPanel(VisualElement root, DirectorHudActions actions)
         {
@@ -99,11 +109,13 @@ namespace LivingNation.Presentation
             dockPanel.style.paddingRight = 10;
             dockPanel.style.paddingTop = 6;
             dockPanel.style.paddingBottom = 7;
-            ApplyNineSlice(dockPanel, texPanel, 5);
+            dockPanel.style.backgroundColor = new Color(.065f,.12f,.14f,.97f);
+            dockPanel.style.borderTopWidth = 2;
+            dockPanel.style.borderTopColor = new Color(.72f,.60f,.39f);
 
             dockHeader = new Label { name = "director-dock-header" };
-            dockHeader.style.fontSize = 12;
-            dockHeader.style.color = SubtleInk;
+            dockHeader.style.fontSize = 15;
+            dockHeader.style.color = new Color(.97f,.91f,.74f);
             dockHeader.style.unityFontStyleAndWeight = FontStyle.Bold;
             dockHeader.style.marginBottom = 4;
             dockHeader.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -124,14 +136,19 @@ namespace LivingNation.Presentation
             dockPanel.Add(heroButtonRow);
 
             tacticalButtonRow = Row();
+            tacticalButtonRow.style.flexWrap = Wrap.Wrap;
             tacticalButtonRow.style.justifyContent = Justify.Center;
-            btnRecruit = MakeButton("병사 소집 [G]", "tac-recruit", actions.RecruitSoldier);
-            btnSelectAll = MakeButton("전군 선택 [F]", "tac-select-all", actions.SelectAllSoldiers);
+            btnRecruit = MakeButton("근접 소집 [G]", "tac-recruit", actions.RecruitSoldier);
+            btnRecruitRanged = MakeButton("원거리 소집 [Y]", "tac-recruit-ranged", actions.RecruitRanged);
+            btnSpecialist = MakeButton("정예 해금 [U]", "tac-recruit-specialist", actions.RecruitSpecialist);
+            btnSelectAll = MakeButton("전군 [F]", "tac-select-all", actions.SelectAllSoldiers);
             btnOrderCapture = MakeButton("점령·어택땅 [Q]", "tac-order-capture", delegate { actions.BeginTacticalTool(PendingTacticalTool.CaptureZone); });
             btnOrderDefend = MakeButton("진지 방어 [R]", "tac-order-defend", delegate { actions.BeginTacticalTool(PendingTacticalTool.DefendPost); });
             btnOrderRest = MakeButton("휴식·보급 [B]", "tac-order-rest", actions.OrderRestAndSupply);
             btnDefaultStance = MakeButton("태세: 신중 후퇴", "tac-toggle-stance", actions.ToggleDefaultStance);
             tacticalButtonRow.Add(btnRecruit);
+            tacticalButtonRow.Add(btnRecruitRanged);
+            tacticalButtonRow.Add(btnSpecialist);
             tacticalButtonRow.Add(btnSelectAll);
             tacticalButtonRow.Add(btnOrderCapture);
             tacticalButtonRow.Add(btnOrderDefend);
@@ -140,14 +157,14 @@ namespace LivingNation.Presentation
             dockPanel.Add(tacticalButtonRow);
             root.Add(dockPanel);
 
-            // 3. Left-Bottom Combat Unit Status & Upgrade Card (SOURCE-005 + Stance Toggle)
+            // 3. Left-Bottom Combat Unit Status, Multi-Resource Upgrade & Specialization Card
             unitCardPanel = new VisualElement { name = "director-unit-card" };
             unitCardPanel.style.position = Position.Absolute;
             unitCardPanel.style.left = 8;
             unitCardPanel.style.bottom = 8;
-            unitCardPanel.style.width = 336;
-            unitCardPanel.style.paddingLeft = 12;
-            unitCardPanel.style.paddingRight = 12;
+            unitCardPanel.style.width = 340;
+            unitCardPanel.style.paddingLeft = 10;
+            unitCardPanel.style.paddingRight = 10;
             unitCardPanel.style.paddingTop = 8;
             unitCardPanel.style.paddingBottom = 8;
             unitCardPanel.style.display = DisplayStyle.None;
@@ -172,21 +189,43 @@ namespace LivingNation.Presentation
             cardHeader.Add(unitCardBadge);
             unitCardPanel.Add(cardHeader);
 
+            unitCardTrait = new Label { name = "unit-card-trait" };
+            unitCardTrait.style.fontSize = 12;
+            unitCardTrait.style.color = new Color(0.14f, 0.34f, 0.24f);
+            unitCardTrait.style.unityFontStyleAndWeight = FontStyle.Bold;
+            unitCardTrait.style.whiteSpace = WhiteSpace.Normal;
+            unitCardTrait.style.marginTop = 3;
+            unitCardPanel.Add(unitCardTrait);
+
             unitCardDetail = new Label();
-            unitCardDetail.style.fontSize = 13;
+            unitCardDetail.style.fontSize = 12;
             unitCardDetail.style.color = SubtleInk;
             unitCardDetail.style.whiteSpace = WhiteSpace.Normal;
-            unitCardDetail.style.marginTop = 4;
+            unitCardDetail.style.marginTop = 3;
             unitCardPanel.Add(unitCardDetail);
 
             var cardActions = Row();
             cardActions.style.marginTop = 6;
             cardActions.style.flexWrap = Wrap.Wrap;
-            btnUnitUpgrade = MakeButton("장비 강화", "unit-upgrade-btn", actions.UpgradeSelectedCombatUnit);
-            btnUnitStance = MakeButton("태세 전환", "unit-stance-btn", actions.ToggleSelectedCombatUnitStance);
+            btnUnitUpgrade = MakeCompactCardButton("장비 강화", "unit-upgrade-btn", actions.UpgradeSelectedCombatUnit);
+            btnUnitStance = MakeCompactCardButton("태세 전환", "unit-stance-btn", actions.ToggleSelectedCombatUnitStance);
             cardActions.Add(btnUnitUpgrade);
             cardActions.Add(btnUnitStance);
             unitCardPanel.Add(cardActions);
+
+            specRow = Row();
+            specRow.style.marginTop = 4;
+            specRow.style.flexWrap = Wrap.Wrap;
+            btnSpecBulwark = MakeCompactCardButton("방벽 개조", "unit-spec-bulwark", delegate { if (actions.SpecializeSelectedCombatUnit != null) actions.SpecializeSelectedCombatUnit(CombatSpecialization.BulwarkArmor); });
+            btnSpecDeadeye = MakeCompactCardButton("화력 개조", "unit-spec-deadeye", delegate { if (actions.SpecializeSelectedCombatUnit != null) actions.SpecializeSelectedCombatUnit(CombatSpecialization.DeadeyeWeapons); });
+            btnSpecSwift = MakeCompactCardButton("기동 개조", "unit-spec-swift", delegate { if (actions.SpecializeSelectedCombatUnit != null) actions.SpecializeSelectedCombatUnit(CombatSpecialization.SwiftVanguard); });
+            btnSpecBulwark.tooltip = "중장갑 방벽 개조 (철 18·석재 10·금 35): 최대 체력 +45, 방어 +4, 원거리 피격 -25%";
+            btnSpecDeadeye.tooltip = "화력·관통 개조 (철 16·목재 14·금 40): 공격 +7, 원거리 사거리 +1칸 / 근접 방어관통 35%, 공속 상승";
+            btnSpecSwift.tooltip = "기동·군량 개조 (식량 22·목재 12·금 30): 이동 +0.65, 휴대 식량 +18, 식량 소모 -35%, 점령 가속";
+            specRow.Add(btnSpecBulwark);
+            specRow.Add(btnSpecDeadeye);
+            specRow.Add(btnSpecSwift);
+            unitCardPanel.Add(specRow);
             root.Add(unitCardPanel);
         }
 
@@ -290,60 +329,134 @@ namespace LivingNation.Presentation
                     : activeTool == PendingTacticalTool.DefendPost ? " · [지도 좌클릭: 방어 진지 지정]" : "";
                 SetText(dockHeader, "아군 병력 " + ownedCount + "기 (선택 " + selectedSquadCount + "기) · 확보 요충지 " + ownedZones + "/" + zones.Count + " · 적 위협 " + hostiles + "기" + toolHint);
 
-                CombatUnitDef raceUnit = dir.Rules.FindCombatUnitForRace(world.Player.Race.id);
-                SetText(btnRecruit, raceUnit.DisplayName + " 소집 [G]");
-                bool canRecruit = world.Player.City.Stock.Amount("food") >= raceUnit.RecruitFoodCost
-                    && world.Player.City.Stock.Amount("iron") >= raceUnit.RecruitIronCost
-                    && world.Player.City.Stock.Amount("gold") >= raceUnit.RecruitGoldCost;
-                btnRecruit.style.opacity = canRecruit ? 1f : 0.55f;
+                string raceId = world.Player.Race.id;
+                CombatUnitDef meleeUnit = dir.Rules.FindCombatUnitByRole(raceId, CombatUnitRole.Melee);
+                CombatUnitDef rangedUnit = dir.Rules.FindCombatUnitByRole(raceId, CombatUnitRole.Ranged);
+                CombatUnitDef eliteUnit = dir.Rules.FindCombatUnit(raceId + "_elite");
+                Stockpile stock = world.Player.City.Stock;
+
+                SetText(btnRecruit, meleeUnit.DisplayName + " [G]");
+                btnRecruit.tooltip = "[근거리 전열] 식량 " + meleeUnit.RecruitFoodCost + "·철 " + meleeUnit.RecruitIronCost + "·금 " + meleeUnit.RecruitGoldCost + " | " + meleeUnit.TraitTitle + ": " + meleeUnit.TraitDescription;
+                btnRecruit.style.opacity = CanAffordDef(stock, meleeUnit) ? 1f : 0.55f;
+
+                SetText(btnRecruitRanged, rangedUnit.DisplayName + " [Y]");
+                btnRecruitRanged.tooltip = "[원거리 화력·사거리 " + rangedUnit.AttackRangeCells + "] 식량 " + rangedUnit.RecruitFoodCost + "·철 " + rangedUnit.RecruitIronCost + (rangedUnit.RecruitWoodCost > 0 ? ("·목재 " + rangedUnit.RecruitWoodCost) : "") + "·금 " + rangedUnit.RecruitGoldCost + " | " + rangedUnit.TraitTitle + ": " + rangedUnit.TraitDescription;
+                btnRecruitRanged.style.opacity = CanAffordDef(stock, rangedUnit) ? 1f : 0.55f;
+
+                btnSpecialist.style.display = DisplayStyle.Flex;
+                if (dir.RaceTechnology >= 2 && eliteUnit != null)
+                {
+                    SetText(btnSpecialist, eliteUnit.DisplayName + " [U]");
+                    btnSpecialist.tooltip = "[종족 정예] " + eliteUnit.TraitTitle + ": " + eliteUnit.TraitDescription;
+                    btnSpecialist.style.opacity = CanAffordDef(stock, eliteUnit) ? 1f : 0.55f;
+                    StyleButton(btnSpecialist, false);
+                }
+                else
+                {
+                    string eName = eliteUnit != null ? eliteUnit.DisplayName : "종족 정예";
+                    SetText(btnSpecialist, "정예 해금: " + eName + " [U]");
+                    btnSpecialist.tooltip = "금 " + IntegratedWorld.EliteUnlockGoldCost + " · 철 " + IntegratedWorld.EliteUnlockIronCost + " 투입 시 종족 고유 정예 병종 즉시 해금";
+                    bool canUnlock = stock.Amount("gold") >= IntegratedWorld.EliteUnlockGoldCost
+                        && stock.Amount("iron") >= IntegratedWorld.EliteUnlockIronCost;
+                    btnSpecialist.style.opacity = canUnlock ? 1f : 0.55f;
+                    StyleButton(btnSpecialist, false);
+                }
 
                 StyleButton(btnOrderCapture, activeTool == PendingTacticalTool.CaptureZone);
                 StyleButton(btnOrderDefend, activeTool == PendingTacticalTool.DefendPost);
 
-                string stanceLabel = "기본 태세: " + TacticalCommandSystem.PolicyLabel(dir.Tactical.DefaultPlayerPolicy);
+                string stanceLabel = "태세: " + TacticalCommandSystem.PolicyLabel(dir.Tactical.DefaultPlayerPolicy);
                 SetText(btnDefaultStance, stanceLabel);
                 StyleButton(btnDefaultStance, dir.Tactical.DefaultPlayerPolicy == RetreatPolicy.HoldToLast);
             }
 
-            // 4. Combat Unit Status Card (shown only when no worker/building selection panel is active)
+            // 4. Combat Unit Status, Multi-Resource Upgrade & Specialization Card
             CombatUnitStatusCard card;
             if (!standardSelectionActive && selectedCombatUnitId != 0 && dir.Tactical.TryInspectUnit(selectedCombatUnitId, out card))
             {
                 unitCardPanel.style.display = DisplayStyle.Flex;
                 bool isFriendly = card.FactionIndex == world.PlayerIndex;
-                SetText(unitCardTitle, card.DisplayName + " #" + card.UnitId + (isFriendly ? "" : " (적성 세력)"));
-                SetText(unitCardBadge, "★" + card.Tier + " · " + TacticalCommandSystem.PolicyLabel(card.Policy));
+                SetText(unitCardTitle, card.DisplayName + " #" + card.UnitId + (isFriendly ? "" : " (적성)"));
+                string specShort = TacticalCommandSystem.SpecializationShortLabel(card.Specialization);
+                string badgeText = "★" + card.Tier + (string.IsNullOrEmpty(specShort) ? "" : ("·" + specShort)) + " · " + TacticalCommandSystem.PolicyLabel(card.Policy);
+                SetText(unitCardBadge, badgeText);
+
+                string roleAndTrait = "[" + TacticalCommandSystem.RoleLabel(card.Role) + " · 사거리 " + card.AttackRangeCells + "칸 · 이동 " + card.MoveSpeed.ToString("0.1") + "]\n"
+                    + "★ " + card.TraitTitle + ": " + card.TraitDescription;
+                SetText(unitCardTrait, roleAndTrait);
+
+                string activeExtra = string.IsNullOrEmpty(card.ActiveEffectsSummary) ? "" : (" · " + card.ActiveEffectsSummary);
                 SetText(unitCardDetail,
-                    "체력 " + card.Hp + "/" + card.MaxHp + " · 사기 " + card.Morale + " · 명령: " + TacticalCommandSystem.OrderLabel(card.Order)
-                    + "\n휴대 식량 " + card.FieldRation.ToString("0.0") + "/" + card.MaxRation.ToString("0.0")
-                    + " · 유지비: 식량 " + card.FoodUpkeepPerMinute.ToString("0.#") + "/분 · 금화 " + card.GoldUpkeepPerMinute + "/분"
-                    + "\n공격 " + card.Attack + " · 방어 " + card.Defense + " · 사거리 " + card.AttackRangeCells + "칸");
+                    "개조: " + TacticalCommandSystem.SpecializationLabel(card.Specialization) + activeExtra
+                    + "\n체력 " + card.Hp + "/" + card.MaxHp + " · 공격 " + card.Attack + " · 방어 " + card.Defense + " · 사기 " + card.Morale
+                    + "\n군량 " + card.FieldRation.ToString("0.0") + "/" + card.MaxRation.ToString("0.0")
+                    + " (소모 " + card.FoodUpkeepPerMinute.ToString("0.#") + "/분) · 명령: " + TacticalCommandSystem.OrderLabel(card.Order));
 
                 btnUnitUpgrade.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
                 btnUnitStance.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
+                specRow.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
                 if (isFriendly)
                 {
+                    Stockpile stock = world.Player.City.Stock;
                     if (card.CanUpgrade)
                     {
-                        SetText(btnUnitUpgrade, "강화 ★" + (card.Tier + 1) + " (철 " + card.NextUpgradeIronCost + "·금 " + card.NextUpgradeGoldCost + ")");
-                        bool affordable = world.Player.City.Stock.Amount("iron") >= card.NextUpgradeIronCost
-                            && world.Player.City.Stock.Amount("gold") >= card.NextUpgradeGoldCost;
+                        string prefix = card.Tier >= 3 ? "한계돌파 ★" : "강화 ★";
+                        SetText(btnUnitUpgrade, prefix + (card.Tier + 1) + " (" + card.NextUpgradeCostSummary + ")");
+                        bool affordable = stock.Amount("iron") >= card.NextUpgradeIronCost
+                            && stock.Amount("wood") >= card.NextUpgradeWoodCost
+                            && stock.Amount("stone") >= card.NextUpgradeStoneCost
+                            && stock.Amount("food") >= card.NextUpgradeFoodCost
+                            && stock.Amount("gold") >= card.NextUpgradeGoldCost;
                         btnUnitUpgrade.style.opacity = affordable ? 1f : 0.55f;
                     }
                     else
                     {
-                        SetText(btnUnitUpgrade, "최고 등급 완료 (★" + card.Tier + ")");
+                        SetText(btnUnitUpgrade, "전설 등급 완료 (★" + card.Tier + ")");
                         btnUnitUpgrade.style.opacity = 0.55f;
                     }
 
-                    SetText(btnUnitStance, "태세 전환 (" + TacticalCommandSystem.PolicyLabel(card.Policy) + ")");
+                    SetText(btnUnitStance, "태세: " + TacticalCommandSystem.PolicyLabel(card.Policy));
                     StyleButton(btnUnitStance, card.Policy == RetreatPolicy.HoldToLast);
+
+                    RefreshSpecButton(btnSpecBulwark, "방벽(철18·석10·금35)", card.Specialization == CombatSpecialization.BulwarkArmor,
+                        stock.Amount("iron") >= 18 && stock.Amount("stone") >= 10 && stock.Amount("gold") >= 35);
+                    RefreshSpecButton(btnSpecDeadeye, "화력(철16·목14·금40)", card.Specialization == CombatSpecialization.DeadeyeWeapons,
+                        stock.Amount("iron") >= 16 && stock.Amount("wood") >= 14 && stock.Amount("gold") >= 40);
+                    RefreshSpecButton(btnSpecSwift, "기동(식22·목12·금30)", card.Specialization == CombatSpecialization.SwiftVanguard,
+                        stock.Amount("food") >= 22 && stock.Amount("wood") >= 12 && stock.Amount("gold") >= 30);
                 }
             }
             else
             {
                 unitCardPanel.style.display = DisplayStyle.None;
             }
+        }
+
+        private static bool CanAffordDef(Stockpile stock, CombatUnitDef def)
+        {
+            if (stock == null || def == null) return false;
+            return stock.Amount("food") >= def.RecruitFoodCost
+                && stock.Amount("iron") >= def.RecruitIronCost
+                && stock.Amount("wood") >= def.RecruitWoodCost
+                && stock.Amount("gold") >= def.RecruitGoldCost;
+        }
+
+        private void RefreshSpecButton(Button btn, string label, bool isCurrent, bool canAfford)
+        {
+            SetText(btn, isCurrent ? ("✓ " + label) : label);
+            StyleButton(btn, isCurrent);
+            btn.style.opacity = isCurrent ? 1f : (canAfford ? 1f : 0.55f);
+        }
+
+        private Button MakeCompactCardButton(string caption, string elementName, Action onClick)
+        {
+            Button b = MakeButton(caption, elementName, onClick);
+            b.style.minHeight = 25;
+            b.style.fontSize = 11;
+            b.style.paddingLeft = 6;
+            b.style.paddingRight = 6;
+            b.style.marginTop = 2;
+            return b;
         }
 
         private void UpdateSkillButton(Button btn, string baseLabel, double cooldown, bool ready)
@@ -371,7 +484,7 @@ namespace LivingNation.Presentation
             b.style.marginRight = 3;
             b.style.paddingLeft = 8;
             b.style.paddingRight = 8;
-            b.style.fontSize = 12;
+            b.style.fontSize = 14;
             b.style.color = InkText;
             b.style.unityFontStyleAndWeight = FontStyle.Bold;
             b.style.whiteSpace = WhiteSpace.NoWrap;
@@ -381,7 +494,10 @@ namespace LivingNation.Presentation
 
         private void StyleButton(Button b, bool active)
         {
-            ApplyNineSlice(b, active ? texBtnActive : texBtn, 4);
+            b.style.backgroundColor = active ? new Color(.93f,.80f,.55f) : new Color(.16f,.27f,.29f);
+            b.style.color = active ? InkText : new Color(.97f,.96f,.89f);
+            b.style.borderBottomWidth = 1;
+            b.style.borderBottomColor = active ? new Color(.99f,.90f,.67f) : new Color(.40f,.54f,.52f);
         }
 
         private static VisualElement Row()

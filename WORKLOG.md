@@ -408,3 +408,17 @@
 - 결정한 것: 본편 승리와 별도로 짧은 데모 챕터 두 결말을 적용했다. Core, Unity EditMode 37/37(8지도자 주둔지 완주), PlayMode 8/8(탐험 완주·복원·재시작), Windows Build 통과. builds/demo/LivingNation-Frontier-Demo-Windows.zip 67505966바이트, SHA256 F4FAD6749027D7BFE73499ADBD9E4C74F247EF43F5613664C331FDFE2AFA6CAB. ZIP을 별도 폴더에 풀어 실제 부팅 및 화면 확인(artifacts/frontier-demo-qa-1f0cc136/first-screen.png).
 - 다음 할 일:
   - [ ] 첫 이용자 관찰로 설명 없이 완주하는지와 난이도·가독성을 평가한다. 별도 PC 호환성 및 본편 캠페인 완주는 미검증.
+
+
+## 2026-12-08 [GPT] (4종족 12병종 근·원거리/정예 특성 및 다중 자원 특화 개조 — Antigravity R07)
+- 한 일: 사용자 요청("각 종족별로 전투유닛 및 업그레이드 디테일 살려줘 문명같은 게임에도 보면 원거리 유닛 근거리유닛, 그리고 각 유닛의 특징 있잖아 이 게임은 추가적으로 유닛에 추가 자원을 쏟아서 업그레이드 시킬 수 있어 시스템 구현해줘")과 3건 일괄 응답(`D-022`)에 따라 직전 중단된 `CASUALRULE` 미커밋 변경(왕국 집무실 국정 방침·`IntegratedWorld.RealmDirection.cs`·`RoyalCouncil.uss`)을 안전하게 인계·보존한 뒤 전투 병종·특성·다중 자원 업그레이드 체계를 전면 확장했다. ① 인간·엘프·드루이드·저그(가칭) 4종족 각각 `[근거리 전열]` + `[원거리 화력]` + `[종족 고유 정예]` 3병종(총 12병종 + 변경 약탈병 2종)과 12종 고유 패시브 특성(방진 결속·철갑 볼트·화약 제압사격·비전 회피·바람살 사격·성운 공명·대지의 재생·뿌리 올가미·맹수 돌격·포식 광란·산성 부식·경화 키틴질)을 시뮬레이션 코어에 구현했다. ② 철·금화 외에 목재·석재·식량을 추가 투입하는 `★1→★5` 한계돌파 강화와 3대 특화 개조 분기(`중장갑 방벽 개조` / `화력·관통 개조`[원거리 사거리+1·근접 방어관통] / `기동·군량 개조`[속도·군량 효율·점령 가속])를 추가했다. ③ 14종 병사 개별 4프레임 절차 도트·개조 휘장 3종·원거리 사격 투사체 궤적과 탑뷰 3병종 소집(`[G/Y/U]`, 수동 정예 해금 포함) 및 유닛 상태·특화 개조 카드를 구현했다.
+- 바꾼/만든 파일:
+  - Core: `game/Assets/Game/Core/Director/DirectorDefinitions.cs`·`DirectorWorldCoordinator.cs`·`TacticalCommandSystem.cs`, `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`·신규 인계 `IntegratedWorld.RealmDirection.cs`(+`.meta`).
+  - Presentation & Resources: `game/Assets/Game/Presentation/DirectorPixelArt.cs`·`PrototypeMapView.Director.cs`·`DirectorHudPanel.cs`·`PrototypeBootstrap.Director.cs`·`PrototypeBootstrap.Frontier.cs`·`PrototypeHud.cs`, 신규 인계 `game/Assets/Game/Resources/RoyalCouncil.uss`(+`.meta`).
+  - Tests: `tests/Core/DirectorCoreTests.cs`, `game/Assets/Game/Tests/EditMode/DirectorIntegrationTests.cs`·`PlayMode/DirectorUiPlayTests.cs`.
+  - 문서: 신규 `coordination/reports/R07-RACIAL-UNITS-UPGRADES.md`, 문서 끝 추가 `docs/06_결정기록_DEC-000.md`(D-022)·`docs/19_현재상태.md`·`docs/27_시스템목록_SYSTEMS-000.md`·`docs/ASSET_LICENSES.md`(AI-VIS-010/AI-TEXT-011)·`coordination/HANDOFF_LOG.md`·`WORKLOG.md`(이 항목만 Append).
+- 결정한 것: 사용자 확정 D-022(직전 CASUALRULE 잠금/변경 인계 보존, 종족당 근·원·정예 3병종 총 12병종 및 고유 특성, 다중 자원 투입 단계 강화 + 3분기 특화 개조 및 외형/휘장 반영). 세부 전투 수치·비용은 프로토타입 실험값으로 두었으며, `CombatUnitSnapshot`에 정수 필드만 추가해 저장 스키마 4 및 `Resources/*.json` 콘텐츠 해시 호환을 유지했다.
+- 검증(최종 코드 실제 실행): Core 107/107(`0.0041ms/tick`, 30분 Gen0 5회), Unity Compile(`20261208-222544-c34267e5`), EditMode 45/45(`20261208-222608-9b0e645d`), PlayMode 8/8(`20261208-222638-ac24dd59`), Windows Build(`20261208-222709-e4753dd6`), 자체 화면 캡처(`artifacts/visual/r07-final-hero/hero-follow.png`·`artifacts/visual/r07-final-top/top-view.png`) 육안 검수 및 `Player.log` 런타임 오류 0, `check_workspace.ps1` 통과.
+- 다음 할 일:
+  - [ ] 실제 플레이에서 4종족 12병종의 사거리·상성 체감과 3가지 특화 개조(`방벽`·`화력`·`기동`) 선택 비율 및 자원 소모 템포를 관찰한다.
+  - [ ] 대륙 지도(`RealmAtlas`) 8개국 간 원정·공성 함락 4선택(`D-010`)에 이번 12병종 편제와 특화 부대를 연결한다.

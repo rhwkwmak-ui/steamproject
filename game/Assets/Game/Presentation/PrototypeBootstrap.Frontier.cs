@@ -14,6 +14,9 @@ namespace LivingNation.Presentation
         private string firstFarm;
         private bool chapterFolded;
         private FrontierEnding displayedEnding;
+        private Label policyReport, policyResearch;
+        private Button civilPolicy, fieldPolicy, manualPolicy;
+        private VisualElement policyBox;
 
         private void InitializeFrontierChapter()
         {
@@ -24,7 +27,7 @@ namespace LivingNation.Presentation
             chapter.style.position = Position.Absolute;
             chapter.style.left = 10;
             chapter.style.top = 146;
-            chapter.style.width = 242;
+            chapter.style.width = 302;
             chapter.style.paddingLeft = chapter.style.paddingRight = 8;
             chapter.style.paddingBottom = 6;
             chapter.style.backgroundColor = new Color(.13f, .10f, .08f, .95f);
@@ -44,6 +47,32 @@ namespace LivingNation.Presentation
                 action.style.backgroundColor = new Color(.92f, .83f, .65f);
             }
             chapter.Add(chapterTitle);
+            var sheet = Resources.Load<StyleSheet>("RoyalCouncil");
+            if (sheet != null) hud.Root.styleSheets.Add(sheet);
+            chapter.AddToClassList("royal-council");
+            chapter.style.backgroundColor = new Color(.065f,.12f,.14f,.97f);
+            chapter.style.paddingLeft = chapter.style.paddingRight = 14;
+            chapter.style.paddingBottom = 12;
+            chapterTitle.style.fontSize = 19;
+            chapterTitle.style.backgroundColor = Color.clear;
+            chapterTitle.style.unityTextAlign = TextAnchor.MiddleLeft;
+            chapterTitle.style.color = new Color(1f,.92f,.74f);
+            policyBox = new VisualElement();
+            var policyRow = new VisualElement();
+            policyRow.AddToClassList("policy-row");
+            civilPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Prosperity)) { text = "정착 · 통상", name = "policy-prosperity" };
+            fieldPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Expansion)) { text = "군비 · 확장", name = "policy-expansion" };
+            civilPolicy.tooltip = "식량 시설과 노동을 맡기고 유적 탐사·협정·교역을 진행합니다.";
+            fieldPolicy.tooltip = "식량 시설과 노동을 맡기고 병력을 소집해 요충지를 확보합니다.";
+            policyRow.Add(civilPolicy); policyRow.Add(fieldPolicy);
+            policyBox.Add(policyRow);
+            policyReport = new Label { name = "policy-report" };
+            policyResearch = new Label { name = "policy-research" };
+            policyBox.Add(policyReport); policyBox.Add(policyResearch);
+            manualPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Manual)) { text = "국정 자동 집행 중지", name = "policy-stop" };
+            policyBox.Add(manualPolicy);
+            chapter.Add(policyBox);
+            chapterText.style.fontSize = 15;
             chapter.Add(chapterText);
             chapter.Add(chapterAction);
             chapter.Add(chapterExplore);
@@ -115,7 +144,18 @@ namespace LivingNation.Presentation
             var ending = world.Director.Ending;
             if (ending != displayedEnding) { chapterFolded = false; displayedEnding = ending; }
             bool done = ending != FrontierEnding.None;
-            chapterTitle.text = (done ? "변경 개척 · 데모 완주" : "데모 목표 · 변경 개척") + (chapterFolded ? "  ▸" : "  ▾");
+            chapterTitle.text = world.Player.Race.name + (done ? "  ·  변경 개척 완주" : "  ·  왕국 집무실") + (chapterFolded ? "  ▸" : "  ▾");
+            policyBox.style.display = chapterFolded ? DisplayStyle.None : DisplayStyle.Flex;
+            RealmDirection direction = world.Director.Direction;
+            civilPolicy.EnableInClassList("chosen", direction == RealmDirection.Prosperity);
+            fieldPolicy.EnableInClassList("chosen", direction == RealmDirection.Expansion);
+            manualPolicy.style.display = direction == RealmDirection.Manual ? DisplayStyle.None : DisplayStyle.Flex;
+            policyReport.text = direction == RealmDirection.Manual ? "방침을 선택하면 건설과 생산을 맡깁니다." :
+                (direction == RealmDirection.Prosperity ? "통상 집행 중  ·  " : "확장 집행 중  ·  ") + (world.DirectionReport ?? "다음 보고 대기");
+            int tier = world.Director.RaceTechnology;
+            string specialist = world.Director.Rules.FindCombatUnit(world.Player.Race.id + "_elite").DisplayName;
+            policyResearch.text = tier == 0 ? "첫 연구   " + world.HeritageStudy + " · 식량 증산" :
+                tier == 1 ? "다음 연구   " + specialist + " 양성" : "연구 완료   " + world.HeritageStudy + " · " + specialist;
             chapterText.style.display = chapterAction.style.display = chapterExplore.style.display = chapterFolded ? DisplayStyle.None : DisplayStyle.Flex;
             if (chapterFolded) return;
             if (done)

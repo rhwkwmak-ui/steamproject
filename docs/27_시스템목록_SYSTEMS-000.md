@@ -48,3 +48,10 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 시민 활력·4부 장관 | 행복도·식량 위기 4단계(`풍족`~`기근`)·본성 내구도 `>= 1` 보호(`D-012`)·경제/국방/과학/내정 4부 장관 예산 하한선 위임과 연구 단계 | `Core/Director/CivicVitalityAndMinisterSystem` + `CivicMinisterPanel`(`세계 집무실` 내 `내정 · 장관` 탭). 식량 확보 즉시 위기 완화 및 국고 하한선 미만 시 보류 사유 보고 |
 
 위 첫 표의 "전투·연구·승패·장관: 미구현" 행은 R06 기준으로 **도시 내 간접 전술 교전·요충지 점령·영웅 스킬/보스·시민 활력·4부 장관/기초 연구 프로토타입 구현 완료**(도시 간 원정·함락 네 선택·세 승리 최종 엔딩은 후속)로 갱신된다. 저장은 컨테이너 4 / 세계 3을 유지하며 `WorldSnapshot.director`를 선택 필드로 함께 보존한다.
+
+
+## 추가 갱신 — 4종족 12병종 역할·특성 및 다중 자원 특화 개조 (2026-12-08 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 종족별 12병종·특성·특화 개조 | 병과 역할(`Melee`/`Ranged`/`Elite`)·12종 고유 패시브 특성(방진/관통/제압/회피/바람살/성운/재생/둔화/기병돌격/흡혈/부식/키틴질)·다중 자원 단계 강화(`★1~★5`)·3대 특화 개조(`BulwarkArmor`/`DeadeyeWeapons`/`SwiftVanguard`) | `Core/Director/DirectorDefinitions`·`TacticalCommandSystem` + `DirectorPixelArt`·`PrototypeMapView.Director`·`DirectorHudPanel`. `CombatUnitSnapshot`에 개조·상태 틱을 정수 필드로 직렬화해 저장 스키마 4 호환 유지 ([D-022](06_결정기록_DEC-000.md)) |

@@ -111,12 +111,13 @@ namespace LivingNation.Core.Sim
         {
             int castleRegion = FindNearPassableRegion(city, castle);
 
-            // Spawn 2 royal guards flanking the castle courtyard (left/right in 2:1 iso view, distinct from workers).
-            CombatUnitDef guardDef = directorRules.FindCombatUnitForRace(Player.Race.id);
+            // Spawn 1 Melee Vanguard + 1 Ranged Support flanking the castle courtyard (combined arms from Day 1).
+            CombatUnitDef meleeDef = directorRules.FindCombatUnitByRole(Player.Race.id, CombatUnitRole.Melee);
+            CombatUnitDef rangedDef = directorRules.FindCombatUnitByRole(Player.Race.id, CombatUnitRole.Ranged);
             GridCoord guardSpot1 = FindReachableCellNear(city, new GridCoord(castle.X - 4, castle.Y - 1), castleRegion, castle, 2);
             GridCoord guardSpot2 = FindReachableCellNear(city, new GridCoord(castle.X - 1, castle.Y - 4), castleRegion, castle, 2);
-            CombatUnit g1 = director.Tactical.SpawnCombatUnit(PlayerIndex, guardDef.Id, guardSpot1, guardSpot1);
-            CombatUnit g2 = director.Tactical.SpawnCombatUnit(PlayerIndex, guardDef.Id, guardSpot2, guardSpot2);
+            CombatUnit g1 = director.Tactical.SpawnCombatUnit(PlayerIndex, meleeDef.Id, guardSpot1, guardSpot1);
+            CombatUnit g2 = director.Tactical.SpawnCombatUnit(PlayerIndex, rangedDef.Id, guardSpot2, guardSpot2);
             director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g1.Id }, guardSpot1, 4, null, 0);
             director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g2.Id }, guardSpot2, 4, null, 0);
 
@@ -141,9 +142,43 @@ namespace LivingNation.Core.Sim
             r1.Policy = RetreatPolicy.HoldToLast;
             director.Tactical.IssueDefendPost(hostileFaction, new int[] { r1.Id }, westZone, 2, null, 0);
 
-            CombatUnit r2 = director.Tactical.SpawnCombatUnit(hostileFaction, "raider_hostile", eastZone, eastZone);
+            CombatUnit r2 = director.Tactical.SpawnCombatUnit(hostileFaction, "raider_bowman", eastZone, eastZone);
             r2.Policy = RetreatPolicy.HoldToLast;
             director.Tactical.IssueDefendPost(hostileFaction, new int[] { r2.Id }, eastZone, 2, null, 0);
+        }
+
+        public const int EliteUnlockGoldCost = 120;
+        public const int EliteUnlockIronCost = 15;
+
+        public bool TryUnlockEliteDoctrine(out string message)
+        {
+            if (!HasDirector)
+            {
+                message = "전술 시스템이 초기화되지 않았습니다.";
+                return false;
+            }
+            if (director.RaceTechnology >= 2)
+            {
+                CombatUnitDef unlocked = directorRules.FindCombatUnit(Player.Race.id + "_elite");
+                message = (unlocked != null ? unlocked.DisplayName : "정예 병종") + " 편제가 이미 해금되어 있습니다.";
+                return false;
+            }
+            var costs = new List<LedgerCost>
+            {
+                new LedgerCost("gold", EliteUnlockGoldCost),
+                new LedgerCost("iron", EliteUnlockIronCost)
+            };
+            string missing;
+            if (!playerDirectorLedger.TrySpend(costs, out missing))
+            {
+                message = "정예 병종 해금 자원 부족 (" + missing + ") · 필요 금 " + EliteUnlockGoldCost + " · 철 " + EliteUnlockIronCost;
+                return false;
+            }
+            director.RaceTechnology = 2;
+            CombatUnitDef eliteDef = directorRules.FindCombatUnit(Player.Race.id + "_elite");
+            string eliteName = eliteDef != null ? eliteDef.DisplayName : "종족 정예";
+            message = "[" + eliteName + "] 정예 병종 연구 완료! 이제 즉시 소집할 수 있습니다.";
+            return true;
         }
 
         private static int FindNearPassableRegion(GameSimulation city, GridCoord anchor)
@@ -257,6 +292,7 @@ namespace LivingNation.Core.Sim
             double hour = city.MinuteOfDay / 60.0;
             int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
             director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger);
+            if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
             {
                 foreach (var landmark in director.Hero.Landmarks)
@@ -278,7 +314,7 @@ namespace LivingNation.Core.Sim
             if (!HasDirector || nation != Player || building == null) return 1.0;
             double chem = director.Chemistry.GetCropYieldMultiplier(new GridCoord(building.Origin.X, building.Origin.Y), building.Def.Size);
             double civic = director.Civic.ProductivityFactor;
-            return chem * civic;
+            return chem * civic * (director.RaceTechnology > 0 ? HeritageYield : 1.0);
         }
     }
 }

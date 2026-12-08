@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace LivingNation.ZeldaDirector
 {
     public enum FrontierEnding { None, Expedition, Garrison }
+    public enum RealmDirection { Manual, Prosperity, Expansion }
 
     [Serializable]
     public sealed class DirectorWorldSnapshot
@@ -13,6 +14,7 @@ namespace LivingNation.ZeldaDirector
         public uint RngState;
         public int PlayerFactionIndex;
         public int FrontierEnding;
+        public int RealmDirection, RaceTechnology;
         public ChemistrySnapshot Chemistry;
         public TacticalSnapshot Tactical;
         public HeroExpeditionSnapshot Hero;
@@ -34,6 +36,8 @@ namespace LivingNation.ZeldaDirector
         public int PlayerFactionIndex { get; private set; }
         public long TickCount { get; private set; }
         public FrontierEnding Ending { get; internal set; }
+        public RealmDirection Direction { get; internal set; }
+        public int RaceTechnology { get; internal set; }
 
         private readonly List<DirectorEvent> events = new List<DirectorEvent>();
 
@@ -95,6 +99,8 @@ namespace LivingNation.ZeldaDirector
                 SchemaVersion = CurrentSchemaVersion,
                 TickCount = TickCount,
                 FrontierEnding = (int)Ending,
+                RealmDirection = (int)Direction,
+                RaceTechnology = RaceTechnology,
                 RngState = Rng.State,
                 PlayerFactionIndex = PlayerFactionIndex,
                 Chemistry = Chemistry.Capture(),
@@ -108,6 +114,7 @@ namespace LivingNation.ZeldaDirector
         {
             if (rules == null) throw new ArgumentNullException("rules");
             if (save == null || save.SchemaVersion != CurrentSchemaVersion ||
+                !Enum.IsDefined(typeof(RealmDirection), save.RealmDirection) || save.RaceTechnology < 0 || save.RaceTechnology > 2 ||
                 save.TickCount < 0 || !Enum.IsDefined(typeof(FrontierEnding), save.FrontierEnding) || save.RngState == 0u || save.PlayerFactionIndex < 0 ||
                 save.Chemistry == null || save.Tactical == null || save.Hero == null || save.Civic == null)
             {
@@ -129,6 +136,8 @@ namespace LivingNation.ZeldaDirector
             coordinator.Rng.Restore(save.RngState);
             coordinator.TickCount = save.TickCount;
             coordinator.Ending = (FrontierEnding)save.FrontierEnding;
+            coordinator.Direction = (RealmDirection)save.RealmDirection;
+            coordinator.RaceTechnology = save.RaceTechnology;
             coordinator.events.Clear();
             return coordinator;
         }

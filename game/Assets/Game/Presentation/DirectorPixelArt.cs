@@ -19,10 +19,12 @@ namespace LivingNation.Presentation
         private readonly Sprite[] waterFx = new Sprite[2];
         private readonly Sprite[] steamFx = new Sprite[2];
         private readonly Sprite[] shockFx = new Sprite[2];
+        private readonly Sprite[] specCrests = new Sprite[4];
         private readonly Sprite sanctuaryFx;
         private readonly Sprite manaFx;
         public readonly Sprite ParticleDot;
         public readonly Sprite RainStreak;
+        public readonly Sprite ProjectileStreak;
 
         public DirectorPixelArt()
         {
@@ -34,10 +36,20 @@ namespace LivingNation.Presentation
             for (int f = 0; f < 2; f++) waterFx[f] = BuildWaterEffect(f);
             for (int f = 0; f < 2; f++) steamFx[f] = BuildSteamEffect(f);
             for (int f = 0; f < 2; f++) shockFx[f] = BuildShockEffect(f);
+            specCrests[1] = BuildSpecCrest(CombatSpecialization.BulwarkArmor);
+            specCrests[2] = BuildSpecCrest(CombatSpecialization.DeadeyeWeapons);
+            specCrests[3] = BuildSpecCrest(CombatSpecialization.SwiftVanguard);
             sanctuaryFx = BuildHaloEffect(0xffd86b, 0xfff3b8);
             manaFx = BuildHaloEffect(0x52f2d2, 0xb8fff0);
             ParticleDot = BuildSimpleParticle(3, 3, 0xfff2a6);
             RainStreak = BuildRainParticle();
+            ProjectileStreak = BuildProjectileStreak();
+        }
+
+        public Sprite SpecializationCrest(CombatSpecialization spec)
+        {
+            int idx = (int)spec;
+            return (idx >= 1 && idx < specCrests.Length) ? specCrests[idx] : null;
         }
 
         public Sprite Hero(string raceId, int frame)
@@ -237,90 +249,273 @@ namespace LivingNation.Presentation
 
         private Sprite BuildSoldierSprite(string defId, int frame)
         {
-            var c = new Canvas(22, 24);
+            var c = new Canvas(24, 24);
             int bob = (frame == 1 || frame == 3) ? -1 : 0;
             int stepL = frame == 1 ? -1 : (frame == 3 ? 1 : 0);
 
-            if (defId == "elf_ranger")
+            if (defId == "human_crossbow")
             {
-                c.Rect(8, 19 + stepL, 2, 3, 0x3b2a1a);
-                c.Rect(12, 19 - stepL, 2, 3, 0x3b2a1a);
-                c.Rect(7, 11 + bob, 8, 8, 0x2d7d5e);
-                c.Rect(9, 12 + bob, 4, 6, 0x56b88a);
-                c.Rect(7, 5 + bob, 8, 6, 0x25694e);
-                c.Rect(9, 7 + bob, 4, 4, 0xfce0c2);
-                c.Dot(10, 8 + bob, 0x182026);
-                c.Dot(12, 8 + bob, 0x182026);
+                // Human Crossbowman: burgundy brigandine, steel kettle-hood, heavy horizontal crossbow + bolt
+                c.Rect(9, 19 + stepL, 2, 3, 0x38281e);
+                c.Rect(13, 19 - stepL, 2, 3, 0x38281e);
+                c.Rect(8, 11 + bob, 8, 8, 0x7e2e36);
+                c.Rect(9, 12 + bob, 6, 4, 0xb89668);
+                c.Rect(8, 5 + bob, 8, 5, 0x5c6876);
+                c.Rect(10, 3 + bob, 3, 2, 0xf2c64b);
+                c.Rect(10, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(11, 9 + bob, 0x1c1c26);
+                c.Dot(13, 9 + bob, 0x1c1c26);
+                // Quiver on back + horizontal wood/steel crossbow
+                c.Rect(6, 9 + bob, 2, 6, 0x6e482a);
+                c.Rect(13, 12 + bob, 8, 2, 0x7c502d);
+                c.Rect(18, 9 + bob, 2, 8, 0xd4e2f0);
+                c.Rect(19, 12 + bob, 4, 1, 0xfff2a6);
+            }
+            else if (defId == "human_elite")
+            {
+                // Royal Matchlock Musketeer: navy coat, gold epaulets, bicorne plume, long musket barrel + bayonet
+                c.Rect(9, 19 + stepL, 2, 3, 0x262022);
+                c.Rect(13, 19 - stepL, 2, 3, 0x262022);
+                c.Rect(8, 11 + bob, 8, 8, 0x1f3f7a);
+                c.Rect(10, 12 + bob, 4, 6, 0xf4ecd8);
+                c.Rect(7, 11 + bob, 2, 2, 0xf6c94c);
+                c.Rect(15, 11 + bob, 2, 2, 0xf6c94c);
+                c.Rect(7, 5 + bob, 10, 4, 0x243046);
+                c.Rect(10, 3 + bob, 4, 2, 0xe84238);
+                c.Rect(10, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(11, 9 + bob, 0x1c1c26);
+                c.Dot(13, 9 + bob, 0x1c1c26);
+                c.Rect(11, 13 + bob, 11, 2, 0x465260);
+                c.Rect(10, 14 + bob, 6, 2, 0x88542f);
+                c.Rect(21, 12 + bob, 2, 1, 0xe8f4ff);
+            }
+            else if (defId == "elf_warden")
+            {
+                // Elf Silver Warden (Melee): silver-cyan mail, crescent helm, slender silver shield & twin glaive
+                c.Rect(9, 19 + stepL, 2, 3, 0x3b4856);
+                c.Rect(13, 19 - stepL, 2, 3, 0x3b4856);
+                c.Rect(8, 11 + bob, 8, 8, 0x3b8ea5);
+                c.Rect(9, 12 + bob, 6, 5, 0xe4f4fa);
+                c.Rect(8, 5 + bob, 8, 5, 0xd8ecf6);
+                c.Rect(11, 2 + bob, 2, 3, 0x7cf6ff);
+                c.Rect(10, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(11, 9 + bob, 0x182832);
+                c.Dot(13, 9 + bob, 0x182832);
+                // Slender elven shield + silver glaive
+                c.Rect(5, 11 + bob, 3, 8, 0xe8f8ff);
+                c.Rect(6, 12 + bob, 1, 6, 0x42d8e8);
+                c.Rect(17, 4 + bob, 1, 15, 0xd8b86a);
+                c.Rect(17, 2 + bob, 2, 5, 0x9ff9fd);
+            }
+            else if (defId == "elf_ranger")
+            {
+                c.Rect(9, 19 + stepL, 2, 3, 0x3b2a1a);
+                c.Rect(13, 19 - stepL, 2, 3, 0x3b2a1a);
+                c.Rect(8, 11 + bob, 8, 8, 0x2d7d5e);
+                c.Rect(10, 12 + bob, 4, 6, 0x56b88a);
+                c.Rect(8, 5 + bob, 8, 6, 0x25694e);
+                c.Rect(10, 7 + bob, 4, 4, 0xfce0c2);
+                c.Dot(11, 8 + bob, 0x182026);
+                c.Dot(13, 8 + bob, 0x182026);
                 // Curved silver bow & glowing cyan spirit arrow
-                c.Rect(16, 7 + bob, 1, 10, 0xd8e8f2);
-                c.Dot(15, 6 + bob, 0xd8e8f2);
-                c.Dot(15, 17 + bob, 0xd8e8f2);
-                c.Rect(14, 11 + bob, 5, 1, 0x66fff0);
+                c.Rect(17, 7 + bob, 1, 10, 0xd8e8f2);
+                c.Dot(16, 6 + bob, 0xd8e8f2);
+                c.Dot(16, 17 + bob, 0xd8e8f2);
+                c.Rect(15, 11 + bob, 6, 1, 0x66fff0);
+            }
+            else if (defId == "elf_elite")
+            {
+                // Elf Starlight Arcanist: indigo-gold astral robe, floating crown, radiant starlight staff
+                c.Rect(9, 19 + stepL, 2, 3, 0x2d2446);
+                c.Rect(13, 19 - stepL, 2, 3, 0x2d2446);
+                c.Rect(7, 11 + bob, 10, 9, 0x3a3276);
+                c.Rect(10, 12 + bob, 4, 7, 0xf6d878);
+                c.Rect(8, 5 + bob, 8, 5, 0xf6e29a);
+                c.Dot(10, 3 + bob, 0x8cfaff);
+                c.Dot(13, 3 + bob, 0x8cfaff);
+                c.Rect(10, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(11, 9 + bob, 0x32d8ff);
+                c.Dot(13, 9 + bob, 0x32d8ff);
+                c.Rect(18, 5 + bob, 1, 15, 0xe7bc65);
+                c.Rect(17, 2 + bob, 3, 4, 0x9ff9fd);
+                c.Dot(18, 3 + bob, 0xffffff);
             }
             else if (defId == "druid_guardian")
             {
-                c.Rect(7, 19 + stepL, 3, 3, 0x42301f);
-                c.Rect(12, 19 - stepL, 3, 3, 0x42301f);
-                c.Rect(6, 10 + bob, 10, 9, 0x6b4c2f);
-                c.Rect(8, 11 + bob, 6, 7, 0x4f8f3c);
-                c.Rect(7, 5 + bob, 8, 6, 0x7c5a38);
-                // Stag antlers
-                c.Rect(5, 2 + bob, 2, 4, 0xdfd2b2);
-                c.Rect(15, 2 + bob, 2, 4, 0xdfd2b2);
-                c.Dot(9, 8 + bob, 0xffd24c);
-                c.Dot(12, 8 + bob, 0xffd24c);
-                // Living oak shield
+                c.Rect(8, 19 + stepL, 3, 3, 0x42301f);
+                c.Rect(13, 19 - stepL, 3, 3, 0x42301f);
+                c.Rect(7, 10 + bob, 10, 9, 0x6b4c2f);
+                c.Rect(9, 11 + bob, 6, 7, 0x4f8f3c);
+                c.Rect(8, 5 + bob, 8, 6, 0x7c5a38);
+                // Stag antlers + living oak shield
+                c.Rect(6, 2 + bob, 2, 4, 0xdfd2b2);
+                c.Rect(16, 2 + bob, 2, 4, 0xdfd2b2);
+                c.Dot(10, 8 + bob, 0xffd24c);
+                c.Dot(13, 8 + bob, 0xffd24c);
                 c.Rect(4, 11 + bob, 3, 7, 0x3b6e2c);
+                c.Rect(17, 9 + bob, 2, 10, 0x8b623c);
+            }
+            else if (defId == "druid_thornweaver")
+            {
+                // Druid Thornweaver (Ranged): autumn-leaf hood, vine bow launching glowing emerald thorn-pod
+                c.Rect(9, 19 + stepL, 2, 3, 0x42301f);
+                c.Rect(13, 19 - stepL, 2, 3, 0x42301f);
+                c.Rect(8, 11 + bob, 8, 8, 0x4e7c32);
+                c.Rect(9, 12 + bob, 6, 5, 0xc87d32);
+                c.Rect(8, 5 + bob, 8, 5, 0x3b6428);
+                c.Dot(7, 4 + bob, 0xc8a86e);
+                c.Dot(16, 4 + bob, 0xc8a86e);
+                c.Rect(10, 8 + bob, 4, 3, 0xf6d8b8);
+                c.Dot(11, 9 + bob, 0x1e261a);
+                c.Dot(13, 9 + bob, 0x1e261a);
+                // Living vine arc + glowing green thorn seed
+                c.Rect(17, 7 + bob, 2, 10, 0x6ba83e);
+                c.Rect(19, 10 + bob, 3, 3, 0x62ff8a);
+            }
+            else if (defId == "druid_elite")
+            {
+                // Druid Moonwolf Rider: silver wolf mount body + druid lancer atop
+                c.Rect(5, 19 + stepL, 3, 3, 0x687680);
+                c.Rect(15, 19 - stepL, 3, 3, 0x687680);
+                c.Rect(4, 14 + bob, 14, 5, 0x98a8b2);
+                c.Rect(16, 12 + bob, 5, 4, 0xc4d4dc);
+                c.Dot(19, 13 + bob, 0x52f6ff); // Wolf eye
+                // Rider torso & lunar spear
+                c.Rect(8, 7 + bob, 6, 7, 0x3d7834);
+                c.Rect(9, 4 + bob, 4, 4, 0xf6d8b8);
+                c.Rect(7, 10 + bob, 15, 1, 0xd8c088);
+                c.Rect(20, 9 + bob, 3, 3, 0x8efaff);
+            }
+            else if (defId == "zerg_ravager")
+            {
+                // Zerg Ravager (Melee): predatory crimson-purple runner with twin bone-scythe blades
+                c.Rect(7, 18 + stepL, 3, 4, 0x561d46);
+                c.Rect(14, 18 - stepL, 3, 4, 0x561d46);
+                c.Oval(12, 14 + bob, 5, 4, 0x8f295a);
+                c.Oval(12, 9 + bob, 4, 3, 0xb8386e);
+                c.Dot(10, 9 + bob, 0xffe042);
+                c.Dot(14, 9 + bob, 0xffe042);
+                // Twin sweeping bone-scythes
+                c.Rect(3, 8 + bob, 3, 8, 0xf4e4c8);
+                c.Rect(18, 8 + bob, 3, 8, 0xf4e4c8);
+                c.Dot(2, 14 + bob, 0xff7846);
+                c.Dot(21, 14 + bob, 0xff7846);
             }
             else if (defId == "zerg_stalker")
             {
-                c.Rect(6, 18 + stepL, 3, 4, 0x4b245e);
-                c.Rect(13, 18 - stepL, 3, 4, 0x4b245e);
-                c.Oval(11, 13 + bob, 5, 5, 0x7c3ba1);
-                c.Oval(11, 8 + bob, 4, 3, 0x9b52c4);
-                c.Dot(9, 8 + bob, 0xffae34);
-                c.Dot(13, 8 + bob, 0xffae34);
-                // Scythe bio-claws
-                c.Rect(3, 10 + bob, 3, 6, 0xe88a38);
-                c.Rect(16, 10 + bob, 3, 6, 0xe88a38);
+                // Zerg Acid Stalker (Ranged): bio-stalker with glowing toxic-green dorsal acid spines
+                c.Rect(7, 18 + stepL, 3, 4, 0x3f2458);
+                c.Rect(14, 18 - stepL, 3, 4, 0x3f2458);
+                c.Oval(12, 13 + bob, 5, 5, 0x6c389c);
+                c.Oval(12, 8 + bob, 4, 3, 0x8b4ec2);
+                c.Dot(10, 8 + bob, 0x7aff42);
+                c.Dot(14, 8 + bob, 0x7aff42);
+                // Glowing acid dorsal spines & launcher
+                c.Rect(8, 3 + bob, 2, 4, 0x72ff4c);
+                c.Rect(12, 2 + bob, 2, 5, 0x72ff4c);
+                c.Rect(16, 4 + bob, 2, 4, 0x72ff4c);
+                c.Rect(17, 11 + bob, 4, 3, 0x9eff58);
+            }
+            else if (defId == "zerg_elite")
+            {
+                // Zerg Carapace Crusher (Elite): massive armored obsidian-magenta juggernaut with siege claws
+                c.Rect(6, 18 + stepL, 4, 4, 0x341838);
+                c.Rect(14, 18 - stepL, 4, 4, 0x341838);
+                c.Oval(12, 12 + bob, 7, 6, 0x5c2454);
+                c.Oval(12, 10 + bob, 5, 4, 0xa8447e);
+                c.Rect(9, 3 + bob, 2, 4, 0xf2c278);
+                c.Rect(13, 3 + bob, 2, 4, 0xf2c278);
+                c.Dot(10, 9 + bob, 0xff5238);
+                c.Dot(14, 9 + bob, 0xff5238);
+                c.Rect(2, 9 + bob, 4, 8, 0xd06898);
+                c.Rect(18, 9 + bob, 4, 8, 0xd06898);
+            }
+            else if (defId == "raider_bowman")
+            {
+                c.Rect(9, 19 + stepL, 2, 3, 0x261c1c);
+                c.Rect(13, 19 - stepL, 2, 3, 0x261c1c);
+                c.Rect(8, 11 + bob, 8, 8, 0x523a32);
+                c.Rect(9, 12 + bob, 6, 3, 0xb8382c);
+                c.Rect(8, 5 + bob, 8, 6, 0x362a28);
+                c.Rect(10, 8 + bob, 4, 3, 0xd8a88a);
+                c.Dot(11, 8 + bob, 0xff3b30);
+                c.Dot(13, 8 + bob, 0xff3b30);
+                c.Rect(17, 7 + bob, 1, 10, 0x9c6e44);
+                c.Rect(15, 11 + bob, 5, 1, 0xff884d);
             }
             else if (defId == "raider_hostile")
             {
-                c.Rect(8, 19 + stepL, 2, 3, 0x261c1c);
-                c.Rect(12, 19 - stepL, 2, 3, 0x261c1c);
-                c.Rect(7, 11 + bob, 8, 8, 0x4a3b3b);
-                c.Rect(8, 12 + bob, 6, 3, 0xa82828);
-                c.Rect(7, 5 + bob, 8, 6, 0x3b3840);
-                c.Dot(6, 4 + bob, 0xd8cfc0);
-                c.Dot(15, 4 + bob, 0xd8cfc0);
-                c.Rect(9, 8 + bob, 4, 3, 0xd8a88a);
-                c.Dot(10, 8 + bob, 0xff3b30);
-                c.Dot(12, 8 + bob, 0xff3b30);
+                c.Rect(9, 19 + stepL, 2, 3, 0x261c1c);
+                c.Rect(13, 19 - stepL, 2, 3, 0x261c1c);
+                c.Rect(8, 11 + bob, 8, 8, 0x4a3b3b);
+                c.Rect(9, 12 + bob, 6, 3, 0xa82828);
+                c.Rect(8, 5 + bob, 8, 6, 0x3b3840);
+                c.Dot(7, 4 + bob, 0xd8cfc0);
+                c.Dot(16, 4 + bob, 0xd8cfc0);
+                c.Rect(10, 8 + bob, 4, 3, 0xd8a88a);
+                c.Dot(11, 8 + bob, 0xff3b30);
+                c.Dot(13, 8 + bob, 0xff3b30);
                 // Heavy iron battleaxe
-                c.Rect(16, 7 + bob, 1, 11, 0x6e4e32);
-                c.Rect(15, 7 + bob, 4, 4, 0xb8c0c8);
+                c.Rect(17, 7 + bob, 1, 11, 0x6e4e32);
+                c.Rect(16, 7 + bob, 4, 4, 0xb8c0c8);
             }
             else // human_footman
             {
-                c.Rect(8, 19 + stepL, 2, 3, 0x38281e);
-                c.Rect(12, 19 - stepL, 2, 3, 0x38281e);
-                c.Rect(7, 11 + bob, 8, 8, 0x3264a8);
-                c.Rect(8, 12 + bob, 6, 5, 0xc8d4e0);
+                c.Rect(9, 19 + stepL, 2, 3, 0x38281e);
+                c.Rect(13, 19 - stepL, 2, 3, 0x38281e);
+                c.Rect(8, 11 + bob, 8, 8, 0x3264a8);
+                c.Rect(9, 12 + bob, 6, 5, 0xc8d4e0);
                 // Steel helm + plume
-                c.Rect(7, 5 + bob, 8, 5, 0xb8c6d4);
-                c.Rect(9, 3 + bob, 4, 2, 0xd84038);
-                c.Rect(9, 8 + bob, 4, 3, 0xfce0c2);
-                c.Dot(10, 9 + bob, 0x1c1c26);
-                c.Dot(12, 9 + bob, 0x1c1c26);
+                c.Rect(8, 5 + bob, 8, 5, 0xb8c6d4);
+                c.Rect(10, 3 + bob, 4, 2, 0xd84038);
+                c.Rect(10, 8 + bob, 4, 3, 0xfce0c2);
+                c.Dot(11, 9 + bob, 0x1c1c26);
+                c.Dot(13, 9 + bob, 0x1c1c26);
                 // Kite shield & upright spear
                 c.Rect(5, 12 + bob, 3, 7, 0xf2c64b);
                 c.Rect(6, 13 + bob, 2, 5, 0x2c5aa0);
-                c.Rect(16, 4 + bob, 1, 15, 0x7c5836);
-                c.Rect(16, 2 + bob, 2, 3, 0xe8f2fa);
+                c.Rect(17, 4 + bob, 1, 15, 0x7c5836);
+                c.Rect(17, 2 + bob, 2, 3, 0xe8f2fa);
             }
 
             c.Outline(0x181216);
             return ToSprite(c, "Soldier_" + defId + "_" + frame, 0.08f);
+        }
+
+        private Sprite BuildSpecCrest(CombatSpecialization spec)
+        {
+            var c = new Canvas(10, 10);
+            if (spec == CombatSpecialization.BulwarkArmor)
+            {
+                // Azure-silver fortress shield emblem
+                c.Rect(2, 2, 6, 5, 0x3e92eb);
+                c.Rect(3, 7, 4, 2, 0x3e92eb);
+                c.Rect(3, 3, 4, 3, 0xdcf4ff);
+            }
+            else if (spec == CombatSpecialization.DeadeyeWeapons)
+            {
+                // Crimson-gold sharp crosshair / lancehead emblem
+                c.Rect(4, 1, 2, 8, 0xff4636);
+                c.Rect(1, 4, 8, 2, 0xff4636);
+                c.Rect(3, 3, 4, 4, 0xffdf58);
+            }
+            else
+            {
+                // Emerald-gold swift wing chevron emblem
+                c.Rect(2, 5, 6, 3, 0x2ce68a);
+                c.Rect(4, 2, 4, 3, 0x2ce68a);
+                c.Rect(3, 4, 4, 2, 0xffe86e);
+            }
+            c.Outline(0x161218);
+            return ToSprite(c, "SpecCrest_" + spec, 0.5f);
+        }
+
+        private Sprite BuildProjectileStreak()
+        {
+            var c = new Canvas(8, 3);
+            c.Rect(0, 1, 6, 1, 0xffe478);
+            c.Rect(5, 0, 3, 3, 0xffffff);
+            return ToSprite(c, "ProjectileStreak", 0.5f);
         }
 
         // ---- 3. Field Landmarks (Ancient Ruin, Spirit Shrine, Flame Dragon Boss Altar) ---------

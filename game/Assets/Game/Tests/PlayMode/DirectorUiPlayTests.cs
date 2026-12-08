@@ -45,6 +45,13 @@ namespace LivingNation.Tests
                 var root = host.GetComponent<UIDocument>().rootVisualElement;
                 var city = game.Simulation;
                 Assert.AreEqual(FrontierEnding.None, game.World.Director.Ending);
+                SubmitButton(root.Q<Button>("policy-prosperity"), "prosperity policy");
+                Assert.AreEqual(RealmDirection.Prosperity, game.World.Director.Direction);
+                SubmitButton(root.Q<Button>("policy-expansion"), "expansion policy");
+                Assert.AreEqual(RealmDirection.Expansion, game.World.Director.Direction);
+                yield return new WaitForSecondsRealtime(.15f);
+                SubmitButton(root.Q<Button>("policy-stop"), "manual government");
+                Assert.AreEqual(RealmDirection.Manual, game.World.Director.Direction);
                 SubmitButton(root.Q<Button>("chapter-action"), "farm placement");
                 Assert.AreEqual(PlayCameraMode.TopView, game.ViewMode);
                 bool placed = false;
@@ -134,6 +141,29 @@ namespace LivingNation.Tests
                 CombatUnit newest = game.World.Director.Tactical.Units[game.World.Director.Tactical.Units.Count - 1];
                 Assert.AreEqual(2, newest.Tier);
                 Assert.AreEqual(RetreatPolicy.HoldToLast, newest.Policy);
+
+                // 2b) Recruit Ranged unit, apply DeadeyeWeapons specialization (+1 range), unlock & recruit Elite unit!
+                game.World.Player.City.Stock.Deposit("wood", 120);
+                game.World.Player.City.Stock.Deposit("iron", 120);
+                game.World.Player.City.Stock.Deposit("gold", 500);
+                SubmitButton(root.Q<Button>("tac-recruit-ranged"), "tac-recruit-ranged");
+                yield return null;
+                CombatUnit ranged = game.World.Director.Tactical.Units[game.World.Director.Tactical.Units.Count - 1];
+                Assert.AreEqual(CombatUnitRole.Ranged, ranged.Def.Role);
+                int baseRange = ranged.EffectiveAttackRangeCells;
+                SubmitButton(root.Q<Button>("unit-spec-deadeye"), "unit-spec-deadeye");
+                yield return null;
+                Assert.AreEqual(CombatSpecialization.DeadeyeWeapons, ranged.Specialization);
+                Assert.AreEqual(baseRange + 1, ranged.EffectiveAttackRangeCells);
+
+                // First click unlocks Elite doctrine (RaceTechnology = 2), second click recruits Elite unit!
+                SubmitButton(root.Q<Button>("tac-recruit-specialist"), "unlock-elite");
+                yield return null;
+                Assert.AreEqual(2, game.World.Director.RaceTechnology);
+                SubmitButton(root.Q<Button>("tac-recruit-specialist"), "recruit-elite");
+                yield return null;
+                CombatUnit elite = game.World.Director.Tactical.Units[game.World.Director.Tactical.Units.Count - 1];
+                Assert.AreEqual(CombatUnitRole.Elite, elite.Def.Role);
 
                 // Toggle default faction stance button as well!
                 SubmitButton(root.Q<Button>("tac-toggle-stance"), "tac-toggle-stance");
