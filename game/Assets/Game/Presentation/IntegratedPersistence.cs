@@ -37,9 +37,10 @@ namespace LivingNation.Presentation
         {
             get
             {
-                // Prototype workspace requirement. Steam builds will use a dedicated user-data adapter.
-                string root=Path.GetFullPath(Path.Combine(Application.dataPath,Application.isEditor?"../..":"../../.."));
-                return Path.Combine(root,"saves/integrated-v1.json");
+                string root = Application.isEditor
+                    ? Path.GetFullPath(Path.Combine(Application.dataPath, "../.."))
+                    : Application.persistentDataPath;
+                return Path.Combine(root, "saves", "integrated-v1.json");
             }
         }
         public static string Encode(IntegratedWorld world,SimClock clock)
@@ -177,8 +178,21 @@ namespace LivingNation.Presentation
         }
         public static IntegratedWorld Load(GameSetup setup,WorldDefinition definition,out SimClock clock)
         {
-            var info=new FileInfo(SavePath);if(!info.Exists||info.Length>16000000)throw new InvalidDataException("저장 파일이 없거나 너무 큽니다.");
-            return Decode(File.ReadAllText(SavePath,Encoding.UTF8),setup,definition,out clock);
+            string path = SavePath;
+            if (!Application.isEditor && !File.Exists(path))
+            {
+                // Older development players used the workspace save shared with the editor.
+                var buildDir = Directory.GetParent(Application.dataPath);
+                if (buildDir != null && buildDir.Name == "windows" && buildDir.Parent != null &&
+                    buildDir.Parent.Name == "builds" && buildDir.Parent.Parent != null)
+                {
+                    string project = buildDir.Parent.Parent.FullName;
+                    if (File.Exists(Path.Combine(project, "game", "ProjectSettings", "ProjectVersion.txt")))
+                        path = Path.Combine(project, "saves", "integrated-v1.json");
+                }
+            }
+            var info=new FileInfo(path);if(!info.Exists||info.Length>16000000)throw new InvalidDataException("저장 파일이 없거나 너무 큽니다.");
+            return Decode(File.ReadAllText(path,Encoding.UTF8),setup,definition,out clock);
         }
     }
 }

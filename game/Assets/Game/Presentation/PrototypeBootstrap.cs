@@ -87,13 +87,13 @@ namespace LivingNation.Presentation
             actions.CancelSelected = delegate { input.CancelSelected(); };
             hud = new PrototypeHud(gameObject, options, actions);
             input = new PlayerInputController(sim, clock, hud, view, rig, hotkeys);
-            overlay = new IntegratedOverlay(hud.Root, world, () => input.Selection.Building, () => IntegratedPersistence.Save(world, clock), LoadSession, NewSession);
+            overlay = new IntegratedOverlay(hud.Root, world, () => input.Selection.Building, SaveFromMenu, LoadSession, NewSession);
             atlas = new RealmAtlas(transform,hud.Root,rig.Camera,world,overlay.Audience);
             hud.AttachIntegratedControls();
             InitializeHeroView();
             InitializeDirectorPresentation();
+            InitializeFrontierChapter();
 
-            hud.ShowNotice("건물을 고른 뒤 지도에서 지을 위치를 클릭하세요.", false, Time.unscaledTime);
             RefreshHud();
         }
 
@@ -128,6 +128,7 @@ namespace LivingNation.Presentation
 
         private void RefreshHud()
         {
+            RefreshFrontierChapter();
             GameDefinitions defs = sim.Definitions;
             text.Length = 0;
             foreach (ResourceDef resource in defs.Resources)

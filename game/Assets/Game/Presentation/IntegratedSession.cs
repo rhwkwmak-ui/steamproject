@@ -23,6 +23,19 @@ namespace LivingNation.Presentation
             IntegratedWorld restored = IntegratedPersistence.Load(setup, world.Definition, out restoredClock);
             ReplaceSession(restored, restoredClock);
         }
+        private void SaveFromMenu()
+        {
+            try
+            {
+                IntegratedPersistence.Save(world, clock);
+                hud.ShowNotice("현재 진행을 저장했습니다.", false, Time.unscaledTime);
+            }
+            catch (System.Exception error)
+            {
+                hud.ShowNotice("저장 실패 · " + error.Message, true, Time.unscaledTime);
+                throw;
+            }
+        }
         private void ReplaceSession(IntegratedWorld restored, SimClock restoredClock)
         {
             var host = new GameObject("PrototypeSession");

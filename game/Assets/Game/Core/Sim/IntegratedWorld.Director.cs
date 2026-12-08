@@ -257,6 +257,20 @@ namespace LivingNation.Core.Sim
             double hour = city.MinuteOfDay / 60.0;
             int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
             director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger);
+            if (director.Ending == FrontierEnding.None && HasFrontierFarm())
+            {
+                foreach (var landmark in director.Hero.Landmarks)
+                    if (landmark.Cleared) { director.Ending = FrontierEnding.Expedition; return; }
+                foreach (var zone in director.Tactical.Zones)
+                    if (zone.OwnerFaction == PlayerIndex) { director.Ending = FrontierEnding.Garrison; return; }
+            }
+        }
+
+        public bool HasFrontierFarm()
+        {
+            foreach (var building in Player.City.Buildings)
+                if (building.Completed && Definition.Recipe(building.Def.Id) != null) return true;
+            return false;
         }
 
         internal double DirectorBuildingYieldMultiplier(NationState nation, Building building)

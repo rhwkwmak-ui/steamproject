@@ -255,7 +255,7 @@ namespace LivingNation.Presentation
             menuSaveRow = Row();
             menuSaveRow.style.marginTop = 8;
             menuPopup.Add(menuSaveRow);
-            var devHeader = Bold(new Label("개발용 · 새 실험"));
+            var devHeader = Bold(new Label("지도자를 골라 다시 시작"));
             devHeader.style.fontSize = 12; devHeader.style.color = SubtleInk;
             devHeader.style.marginTop = 10; devHeader.style.marginBottom = 4;
             menuPopup.Add(devHeader);
@@ -491,12 +491,11 @@ namespace LivingNation.Presentation
                         btn.clicked += delegate
                         {
                             if (btn.text == "불러오기") SetMenuOpen(false);
-                            else ShowNotice("저장했습니다.", false, Time.unscaledTime);
                         };
                         menuSaveRow.Add(btn);
                         continue;
                     }
-                    if (btn.text == "새 실험")
+                    if (btn.text == "새 게임" || btn.text == "게임 종료")
                     {
                         StyleSmallButton(btn, false);
                         btn.style.minHeight = 30;
@@ -560,7 +559,7 @@ namespace LivingNation.Presentation
 
         private void ToggleMenu() { SetMenuOpen(!menuOpen); }
 
-        private void SetMenuOpen(bool open)
+        internal void SetMenuOpen(bool open)
         {
             menuOpen = open;
             menuPopup.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;

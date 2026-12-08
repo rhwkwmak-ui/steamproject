@@ -401,3 +401,10 @@
 - 결정한 것: 자동 보급은 현행 예산을 따르고, 왕이 직접 내린 보급 지시는 기존 권한을 유지한다. Core, Unity EditMode 29/29·PlayMode 7/7, Windows Build, 공유 문서 검사 통과.
 - 다음 할 일:
   - [ ] 대륙 수송·공성과 승리 조건의 연결 및 사람의 한 판 완주 평가.
+
+## 2026-12-08 [GPT]
+- 한 일: 변경 개척 데모에 시작 목표, 종족별 식량 시설 배치, 주인공 탐험·요충지 출병, 결말 저장, 계속 운영·지도자 재선택·종료를 연결했다. Windows 저장 위치와 실패 메시지를 고치고, 안내와 패키지 사용 고지를 포함한 배포 ZIP을 작성했다.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/DirectorWorldCoordinator.cs, Core/Sim/IntegratedWorld.Director.cs, Presentation/PrototypeBootstrap.Frontier.cs 및 meta·PrototypeBootstrap.cs·PrototypeHud.cs·IntegratedOverlay.cs·IntegratedSession.cs·IntegratedPersistence.cs, Tests/EditMode/DirectorIntegrationTests.cs·PlayMode/DirectorUiPlayTests.cs, game/README.md·데모_안내.txt, tools/package-frontier-demo.ps1, docs/19_현재상태.md·ASSET_LICENSES.md, WORKLOG.md.
+- 결정한 것: 본편 승리와 별도로 짧은 데모 챕터 두 결말을 적용했다. Core, Unity EditMode 37/37(8지도자 주둔지 완주), PlayMode 8/8(탐험 완주·복원·재시작), Windows Build 통과. builds/demo/LivingNation-Frontier-Demo-Windows.zip 67505966바이트, SHA256 F4FAD6749027D7BFE73499ADBD9E4C74F247EF43F5613664C331FDFE2AFA6CAB. ZIP을 별도 폴더에 풀어 실제 부팅 및 화면 확인(artifacts/frontier-demo-qa-1f0cc136/first-screen.png).
+- 다음 할 일:
+  - [ ] 첫 이용자 관찰로 설명 없이 완주하는지와 난이도·가독성을 평가한다. 별도 PC 호환성 및 본편 캠페인 완주는 미검증.

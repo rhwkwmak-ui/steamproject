@@ -32,6 +32,63 @@ namespace LivingNation.Tests
         }
 
         [UnityTest]
+        public IEnumerator FrontierDemoCanBePlayedFinishedRestoredAndRestarted()
+        {
+            var host = new GameObject("FrontierDemoTest");
+            PrototypeBootstrap replacement = null;
+            try
+            {
+                var game = host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                Assert.IsTrue(game.Ready);
+                var root = host.GetComponent<UIDocument>().rootVisualElement;
+                var city = game.Simulation;
+                Assert.AreEqual(FrontierEnding.None, game.World.Director.Ending);
+                SubmitButton(root.Q<Button>("chapter-action"), "farm placement");
+                Assert.AreEqual(PlayCameraMode.TopView, game.ViewMode);
+                bool placed = false;
+                for (int y = 0; y < city.Map.Height && !placed; y++)
+                for (int x = 0; x < city.Map.Width && !placed; x++)
+                    placed = city.PlaceBuildingAuto("human_field", new LivingNation.Core.Cell(x, y)).Success;
+                Assert.IsTrue(placed);
+                SubmitButton(root.Q<Button>("chapter-explore"), "send hero");
+                var ruin = game.World.Director.Hero.Landmarks[0];
+                for (int t = 0; t < 2400 && (!game.World.HasFrontierFarm() ||
+                    game.World.Director.Hero.Cell.DistanceSquared(ruin.Cell) > 16); t++) game.World.Tick();
+                Assert.IsTrue(game.World.HasFrontierFarm(), "Workers must finish the farm");
+                Assert.LessOrEqual(game.World.Director.Hero.Cell.DistanceSquared(ruin.Cell), 16);
+                SubmitButton(root.Q<Button>("chapter-explore"), "excavate");
+                game.World.Tick();
+                yield return new WaitForSecondsRealtime(.2f);
+                Assert.AreEqual(FrontierEnding.Expedition, game.World.Director.Ending);
+                Assert.That(root.Q<Button>("chapter-title").text, Does.Contain("완주"));
+                var setup = GameDataLoader.LoadFromResources();
+                LivingNation.Core.Sim.SimClock restoredClock;
+                var restored = IntegratedPersistence.Decode(IntegratedPersistence.Encode(game.World, game.Clock), setup, game.World.Definition, out restoredClock);
+                Assert.AreEqual(FrontierEnding.Expedition, restored.Director.Ending);
+                SubmitButton(root.Q<Button>("chapter-explore"), "continue");
+                Assert.AreEqual(DisplayStyle.None, root.Q<Label>("chapter-description").style.display.value);
+                SubmitButton(root.Q<Button>("chapter-title"), "chapter");
+                SubmitButton(root.Q<Button>("chapter-action"), "choose leader");
+                SubmitByCaption(root, "새 게임");
+                SubmitByCaption(root, "확인 · 실행");
+                yield return null;
+                yield return null;
+                replacement = GameObject.Find("PrototypeSession")?.GetComponent<PrototypeBootstrap>();
+                Assert.IsNotNull(replacement);
+                Assert.IsTrue(replacement.Ready);
+                Assert.AreEqual(FrontierEnding.None, replacement.World.Director.Ending);
+            }
+            finally
+            {
+                if (host) Object.Destroy(host);
+                if (replacement) Object.Destroy(replacement.gameObject);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator HeroSkillsTacticalRecruitUpgradeStanceAndMinisterTabWorkLive()
         {
             var host = new GameObject("DirectorUiPlayTest");

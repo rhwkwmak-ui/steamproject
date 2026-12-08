@@ -55,7 +55,8 @@ namespace LivingNation.Presentation
             toolbar.Add(Button("저장",()=>Run(save)));toolbar.Add(Button("불러오기",()=>Confirm("현재 진행 대신 저장된 세계를 불러올까요?",()=>Run(load))));
             var choices=new List<string>();foreach(var n in world.Nations)choices.Add(n.Race.name+" · "+n.Leader.name);
             var nationChoice=new DropdownField(choices,world.PlayerIndex);nationChoice.style.width=175;toolbar.Add(nationChoice);
-            toolbar.Add(Button("새 실험",()=>Confirm("현재 진행을 새 실험으로 교체할까요? 저장 후 진행하세요.",()=>restart(nationChoice.index))));root.Add(toolbar);
+            toolbar.Add(Button("새 게임",()=>Confirm("선택한 지도자로 새 게임을 시작할까요? 저장하지 않은 진행은 사라집니다.",()=>restart(nationChoice.index))));root.Add(toolbar);
+            toolbar.Add(Button("게임 종료",()=>Confirm("게임을 종료할까요? 저장하지 않은 진행은 사라집니다.",()=>Application.Quit())));
             backdrop=new VisualElement{name="politics-modal",focusable=true};backdrop.style.position=Position.Absolute;backdrop.style.left=0;backdrop.style.right=0;backdrop.style.top=0;backdrop.style.bottom=0;backdrop.style.backgroundColor=new Color(0.02f,0.04f,0.07f,0.78f);backdrop.style.display=DisplayStyle.None;
             backdrop.RegisterCallback<KeyDownEvent>(e=>{if(e.keyCode==KeyCode.Escape)Close();e.StopPropagation();});
             var window=new VisualElement();window.style.position=Position.Absolute;window.style.left=70;window.style.right=70;window.style.top=70;window.style.bottom=70;window.style.backgroundColor=new Color(0.10f,0.16f,0.19f);window.style.paddingTop=12;window.style.paddingBottom=12;window.style.paddingLeft=18;window.style.paddingRight=18;

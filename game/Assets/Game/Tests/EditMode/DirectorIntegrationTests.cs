@@ -8,6 +8,37 @@ namespace LivingNation.Tests
 {
     public sealed class DirectorIntegrationTests
     {
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(7)]
+        public void EveryLeaderCanFinishTheGarrisonChapter(int seat)
+        {
+            var setup = GameDataLoader.LoadFromResources();
+            var world = new IntegratedWorld(IntegratedPersistence.LoadDefinition(), setup.Definitions, setup.Map, seat);
+            var city = world.Player.City;
+            city.EnsureLeaderHero();
+            world.StartDirector(20261207 + seat);
+            string farm = System.Array.Find(world.Definition.recipes, r => r.race == world.Player.Race.id).building;
+            bool placed = false;
+            for (int y = 0; !placed && y < city.Map.Height; y++)
+            for (int x = 0; !placed && x < city.Map.Width; x++)
+                placed = city.PlaceBuildingAuto(farm, new Cell(x,y)).Success;
+            Assert.IsTrue(placed);
+            var army = world.Director.Tactical;
+            var troops = new System.Collections.Generic.List<int>();
+            army.CollectFactionUnitIds(seat, troops);
+            var zone = army.Zones[0];
+            Assert.Greater(army.IssueCaptureZone(seat, troops, zone.Center, zone.Radius, null, 0), 0);
+            for (int t = 0; t < 3000 && world.Director.Ending == FrontierEnding.None; t++) world.Tick();
+            Assert.IsTrue(world.HasFrontierFarm(), "No completed food facility");
+            Assert.AreEqual(FrontierEnding.Garrison, world.Director.Ending, "Frontier post was not secured");
+        }
+
         [Test]
         public void AllFourRacesInitializeDirectorRecruitAndRoundTripBitExactJson()
         {

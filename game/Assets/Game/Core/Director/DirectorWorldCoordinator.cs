@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 namespace LivingNation.ZeldaDirector
 {
+    public enum FrontierEnding { None, Expedition, Garrison }
+
     [Serializable]
     public sealed class DirectorWorldSnapshot
     {
@@ -10,6 +12,7 @@ namespace LivingNation.ZeldaDirector
         public long TickCount;
         public uint RngState;
         public int PlayerFactionIndex;
+        public int FrontierEnding;
         public ChemistrySnapshot Chemistry;
         public TacticalSnapshot Tactical;
         public HeroExpeditionSnapshot Hero;
@@ -30,6 +33,7 @@ namespace LivingNation.ZeldaDirector
 
         public int PlayerFactionIndex { get; private set; }
         public long TickCount { get; private set; }
+        public FrontierEnding Ending { get; internal set; }
 
         private readonly List<DirectorEvent> events = new List<DirectorEvent>();
 
@@ -90,6 +94,7 @@ namespace LivingNation.ZeldaDirector
             {
                 SchemaVersion = CurrentSchemaVersion,
                 TickCount = TickCount,
+                FrontierEnding = (int)Ending,
                 RngState = Rng.State,
                 PlayerFactionIndex = PlayerFactionIndex,
                 Chemistry = Chemistry.Capture(),
@@ -103,7 +108,7 @@ namespace LivingNation.ZeldaDirector
         {
             if (rules == null) throw new ArgumentNullException("rules");
             if (save == null || save.SchemaVersion != CurrentSchemaVersion ||
-                save.TickCount < 0 || save.RngState == 0u || save.PlayerFactionIndex < 0 ||
+                save.TickCount < 0 || !Enum.IsDefined(typeof(FrontierEnding), save.FrontierEnding) || save.RngState == 0u || save.PlayerFactionIndex < 0 ||
                 save.Chemistry == null || save.Tactical == null || save.Hero == null || save.Civic == null)
             {
                 throw new ArgumentException("Unsupported or corrupted DirectorWorldSnapshot.");
@@ -123,6 +128,7 @@ namespace LivingNation.ZeldaDirector
             coordinator.Civic.Restore(save.Civic);
             coordinator.Rng.Restore(save.RngState);
             coordinator.TickCount = save.TickCount;
+            coordinator.Ending = (FrontierEnding)save.FrontierEnding;
             coordinator.events.Clear();
             return coordinator;
         }
