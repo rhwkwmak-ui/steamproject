@@ -28,6 +28,7 @@ namespace LivingNation.Presentation
         public Action UpgradeSelectedCombatUnit;
         public Action<CombatSpecialization> SpecializeSelectedCombatUnit;
         public Action ToggleSelectedCombatUnitStance;
+        public Action ToggleUnitControl;
     }
 
     // Clean, non-overlapping warm wood & parchment pixel HUD extension for R06.
@@ -70,6 +71,7 @@ namespace LivingNation.Presentation
         private readonly Label unitCardDetail;
         private readonly Button btnUnitUpgrade;
         private readonly Button btnUnitStance;
+        private readonly Button btnUnitControl;
         private readonly VisualElement specRow;
         private readonly Button btnSpecBulwark;
         private readonly Button btnSpecDeadeye;
@@ -190,7 +192,7 @@ namespace LivingNation.Presentation
             unitCardPanel.Add(cardHeader);
 
             unitCardTrait = new Label { name = "unit-card-trait" };
-            unitCardTrait.style.fontSize = 12;
+            unitCardTrait.style.fontSize = 14;
             unitCardTrait.style.color = new Color(0.14f, 0.34f, 0.24f);
             unitCardTrait.style.unityFontStyleAndWeight = FontStyle.Bold;
             unitCardTrait.style.whiteSpace = WhiteSpace.Normal;
@@ -198,7 +200,7 @@ namespace LivingNation.Presentation
             unitCardPanel.Add(unitCardTrait);
 
             unitCardDetail = new Label();
-            unitCardDetail.style.fontSize = 12;
+            unitCardDetail.style.fontSize = 14;
             unitCardDetail.style.color = SubtleInk;
             unitCardDetail.style.whiteSpace = WhiteSpace.Normal;
             unitCardDetail.style.marginTop = 3;
@@ -211,6 +213,9 @@ namespace LivingNation.Presentation
             btnUnitStance = MakeCompactCardButton("태세 전환", "unit-stance-btn", actions.ToggleSelectedCombatUnitStance);
             cardActions.Add(btnUnitUpgrade);
             cardActions.Add(btnUnitStance);
+            btnUnitControl = MakeCompactCardButton("직접 지휘", "unit-control", actions.ToggleUnitControl);
+            btnUnitControl.tooltip = "직접 지휘하는 부대는 자동 출병에서 제외됩니다. 편제 복귀 후 다음 출병부터 다시 합류합니다.";
+            cardActions.Add(btnUnitControl);
             unitCardPanel.Add(cardActions);
 
             specRow = Row();
@@ -381,7 +386,7 @@ namespace LivingNation.Presentation
                 string badgeText = "★" + card.Tier + (string.IsNullOrEmpty(specShort) ? "" : ("·" + specShort)) + " · " + TacticalCommandSystem.PolicyLabel(card.Policy);
                 SetText(unitCardBadge, badgeText);
 
-                string roleAndTrait = "[" + TacticalCommandSystem.RoleLabel(card.Role) + " · 사거리 " + card.AttackRangeCells + "칸 · 이동 " + card.MoveSpeed.ToString("0.1") + "]\n"
+                string roleAndTrait = "[" + TacticalCommandSystem.RoleLabel(card.Role) + " · 사거리 " + card.AttackRangeCells + "칸 · 이동 " + card.MoveSpeed.ToString("0.0") + "]\n"
                     + "★ " + card.TraitTitle + ": " + card.TraitDescription;
                 SetText(unitCardTrait, roleAndTrait);
 
@@ -394,6 +399,9 @@ namespace LivingNation.Presentation
 
                 btnUnitUpgrade.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
                 btnUnitStance.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
+                btnUnitControl.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
+                SetText(btnUnitControl, card.DirectOrder ? "자동 편제 복귀" : "직접 지휘");
+                StyleButton(btnUnitControl, card.DirectOrder);
                 specRow.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
                 if (isFriendly)
                 {
@@ -451,8 +459,8 @@ namespace LivingNation.Presentation
         private Button MakeCompactCardButton(string caption, string elementName, Action onClick)
         {
             Button b = MakeButton(caption, elementName, onClick);
-            b.style.minHeight = 25;
-            b.style.fontSize = 11;
+            b.style.minHeight = 29;
+            b.style.fontSize = 13;
             b.style.paddingLeft = 6;
             b.style.paddingRight = 6;
             b.style.marginTop = 2;

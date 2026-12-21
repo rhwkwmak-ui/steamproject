@@ -28,6 +28,7 @@ namespace LivingNation.Presentation
                 ToggleDefaultStance = ToggleDefaultStanceFromUi,
                 UpgradeSelectedCombatUnit = UpgradeSelectedCombatUnitFromUi,
                 SpecializeSelectedCombatUnit = SpecializeSelectedCombatUnitFromUi,
+                ToggleUnitControl = ToggleSelectedUnitControl,
                 ToggleSelectedCombatUnitStance = ToggleSelectedCombatUnitStanceFromUi
             };
             directorHud = new DirectorHudPanel(hud.Root, actions);
@@ -72,7 +73,7 @@ namespace LivingNation.Presentation
                     pendingTacticalTool,
                     view.SelectedCombatUnitId,
                     view.SelectedSquadIds.Count,
-                    standardSelected,
+                    standardSelected || (councilOpen && !chapterFolded),
                     modalOpen);
             }
             view.SyncNeighborBanners(hud.Root, rig, world, IsAnyModalOpen || ViewMode == PlayCameraMode.HeroFollow);
@@ -176,6 +177,7 @@ namespace LivingNation.Presentation
             int pickedCombat = view.PickCombatUnit(isoWorld);
             if (pickedCombat != 0)
             {
+                councilOpen = false;
                 input.Selection.Clear();
                 CombatUnit cu = dir.Tactical.FindUnit(pickedCombat);
                 view.SelectedCombatUnitId = pickedCombat;
@@ -477,6 +479,15 @@ namespace LivingNation.Presentation
                 world.Director.TickCount,
                 out msg);
             hud.ShowNotice(msg, !ok, Time.unscaledTime);
+        }
+
+        private void ToggleSelectedUnitControl()
+        {
+            var army = world.Director.Tactical;
+            var unit = army.FindUnit(view.SelectedCombatUnitId);
+            if (unit == null || !army.SetDirectControl(world.PlayerIndex, unit.Id, !unit.DirectOrder)) return;
+            string status = unit.DirectOrder ? "직접 지휘 · 자동 출병 제외" : "자동 편제 복귀 · 다음 출병부터 합류";
+            hud.ShowNotice(unit.Def.DisplayName + " #" + unit.Id + " · " + status, false, Time.unscaledTime);
         }
 
         public void ToggleSelectedCombatUnitStanceFromUi()

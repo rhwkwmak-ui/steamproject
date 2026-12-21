@@ -8,6 +8,129 @@ namespace LivingNation.Tests
 {
     public sealed class DirectorIntegrationTests
     {
+        private static IntegratedWorld NewCouncilWorld(int seat)
+        {
+            var setup = GameDataLoader.LoadFromResources();
+            var world = new IntegratedWorld(IntegratedPersistence.LoadDefinition(), setup.Definitions, setup.Map, seat);
+            world.Player.City.EnsureLeaderHero();
+            world.StartCouncil(762);
+            world.StartDirector(2468);
+            return world;
+        }
+
+        [TestCase(0)]
+        [TestCase(2)]
+        [TestCase(4)]
+        [TestCase(6)]
+        public void ExpansionSecuresARealPostWithoutManualRecruitment(int seat)
+        {
+            var world = NewCouncilWorld(seat);
+            world.SetRealmDirection(RealmDirection.Expansion);
+            for (int i = 0; i < 3000 && world.Director.Ending == FrontierEnding.None; i++) world.Tick();
+            Assert.AreEqual(FrontierEnding.Garrison, world.Director.Ending, world.DirectionReport);
+            Assert.IsTrue(world.HasFrontierFarm());
+        }
+
+        [Test]
+        public void ProsperityUsesRacialFoodBonusesInTheStartingValley()
+        {
+            var human = NewCouncilWorld(0);
+            var elf = NewCouncilWorld(2);
+            human.SetRealmDirection(RealmDirection.Prosperity);
+            elf.SetRealmDirection(RealmDirection.Prosperity);
+            for (int i = 0; i < 1200; i++) { human.Tick(); elf.Tick(); }
+            foreach (var id in new[] { "human_field", "human_pigs" })
+                Assert.IsTrue(System.Linq.Enumerable.Any(human.Player.City.Buildings,
+                    b => b.Def.Id == id && b.FoodProduced > 0), id + " · " + human.DirectionReport);
+            var pool = System.Linq.Enumerable.First(elf.Player.City.Buildings, b => b.Def.Id == "elf_pool");
+            Assert.AreEqual(0, elf.AssignedWorkers(elf.Player, pool.Id));
+            Assert.Greater(pool.FoodProduced, 0);
+            Assert.Greater(elf.ProductionMultiplier(elf.Player, pool), 1.0);
+        }
+
+        [Test]
+        public void EliteFirstDoesNotGrantAgricultureAndManualDutiesSurviveLoad()
+        {
+            var world = NewCouncilWorld(0);
+            string message;
+            Assert.IsTrue(world.TryUnlockEliteDoctrine(out message), message);
+            Assert.IsFalse(world.Director.HarvestResearched);
+            world.SetRealmDirection(RealmDirection.Prosperity);
+            world.ToggleReservedDuty(ReservedDuty.Hero);
+            world.ToggleReservedDuty(ReservedDuty.Research);
+            world.ToggleReservedDuty(ReservedDuty.Trade);
+            var setup = GameDataLoader.LoadFromResources();
+            SimClock clock;
+            world = IntegratedPersistence.Decode(IntegratedPersistence.Encode(world, new SimClock(10, 8)), setup, world.Definition, out clock);
+            Assert.IsTrue(world.IsReserved(ReservedDuty.Trade));
+            for (int i = 0; i < 800; i++) world.Tick();
+            Assert.IsTrue(world.HasFrontierFarm());
+            Assert.AreEqual(FrontierEnding.None, world.Director.Ending);
+            Assert.IsFalse(world.Director.HarvestResearched);
+            var stock = world.Player.City.Stock;
+            int gold = stock.Amount("gold"), food = stock.Amount("food");
+            Assert.IsTrue(world.TryResearchTechnology("heritage", out message), message);
+            Assert.IsTrue(world.Director.HarvestResearched);
+            Assert.AreEqual(2, world.Director.RaceTechnology);
+            Assert.IsFalse(world.TryResearchTechnology("heritage", out message));
+            Assert.AreEqual(gold - IntegratedWorld.HarvestGoldCost, stock.Amount("gold"));
+            Assert.AreEqual(food - IntegratedWorld.HarvestFoodCost, stock.Amount("food"));
+        }
+
+        [Test]
+        public void ExpansionPreservesExplicitGuardsAndCanYieldArmyControl()
+        {
+            var world = NewCouncilWorld(0);
+            var army = world.Director.Tactical;
+            var guard = army.Units[0];
+            var post = guard.Cell;
+            Assert.AreEqual(1, army.IssueDefendPost(0, new[] { guard.Id }, post, 3, null, 0));
+            world.SetRealmDirection(RealmDirection.Expansion);
+            world.ToggleReservedDuty(ReservedDuty.Army);
+            for (int i = 0; i < 500; i++) world.Tick();
+            Assert.IsTrue(world.HasFrontierFarm());
+            Assert.AreEqual(2, System.Linq.Enumerable.Count(army.Units, u => u.FactionIndex == 0));
+            world.ToggleReservedDuty(ReservedDuty.Army);
+            for (int i = 0; i < 200; i++) world.Tick();
+            Assert.AreEqual(TacticalOrderKind.DefendPost, guard.Order);
+            Assert.AreEqual(post, guard.OrderCell);
+            Assert.IsTrue(guard.DirectOrder);
+            Assert.Greater(System.Linq.Enumerable.Count(army.Units, u => u.FactionIndex == 0), 2);
+            var setup = GameDataLoader.LoadFromResources();
+            SimClock clock;
+            var loaded = IntegratedPersistence.Decode(IntegratedPersistence.Encode(world, new SimClock(10, 8)), setup, world.Definition, out clock);
+            var restoredArmy = loaded.Director.Tactical;
+            Assert.IsTrue(restoredArmy.FindUnit(guard.Id).DirectOrder);
+            Assert.IsFalse(restoredArmy.SetDirectControl(1, guard.Id, false));
+            Assert.IsTrue(restoredArmy.SetDirectControl(0, guard.Id, false));
+            Assert.IsFalse(restoredArmy.FindUnit(guard.Id).DirectOrder);
+        }
+
+        [Test]
+        public void FoodReliefUsesRealTradeAndRespectsTheTreasury()
+        {
+            foreach (bool protect in new[] { false, true })
+            {
+                var world = NewCouncilWorld(0);
+                world.AiEnabled = false;
+                var stock = world.Player.City.Stock;
+                world.SetRealmDirection(RealmDirection.Expansion);
+                if (protect) world.Director.Civic.ConfigureMinister(MinisterDepartment.Economy, false, 5000, 0, 0, 0);
+                for (int i = 0; i < 149; i++) world.Tick();
+                string missing;
+                Assert.IsTrue(stock.TrySpend(new[] { new ResourceAmount("food", stock.Amount("food") - 2) }, out missing));
+                int gold = stock.Amount("gold");
+                world.Tick();
+                Assert.AreEqual(protect ? 0 : 18, gold - stock.Amount("gold"), world.TradeReport);
+                if (!protect)
+                {
+                    Assert.GreaterOrEqual(stock.Amount("food"), 20);
+                    Assert.IsTrue(System.Linq.Enumerable.Any(world.Relationships, r => r.TradeVolume == 38));
+                }
+                else Assert.Less(stock.Amount("food"), 20);
+            }
+        }
+
         [TestCase(0)]
         [TestCase(2)]
         [TestCase(4)]

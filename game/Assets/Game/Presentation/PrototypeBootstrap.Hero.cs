@@ -20,7 +20,7 @@ namespace LivingNation.Presentation
 
             mapOnlyToggle = new Button(ToggleCharacterFreeMapOnly) { name = "toggle-map-only-clean" };
             mapOnlyToggle.tooltip = "자유 맵 시점에서 캐릭터를 숨기고 순수하게 지형·건물·이웃 나라 맵만 탐색합니다 (단축키 M)";
-            hud.AttachRealmBarButton(mapOnlyToggle, 148);
+            hud.AttachRealmBarButton(mapOnlyToggle, 116);
 
             viewHelp = new Label { name = "play-view-help" };
             viewHelp.style.position = Position.Absolute;
@@ -91,7 +91,7 @@ namespace LivingNation.Presentation
             bool isTop = ViewMode == PlayCameraMode.TopView;
             mapOnlyToggle.style.display = isTop ? DisplayStyle.Flex : DisplayStyle.None;
             bool hidden = view != null && view.HideCharactersInMapView;
-            mapOnlyToggle.text = hidden ? "캐릭터 다시 표시 [M]" : "캐릭터 없이 맵만 보기 [M]";
+            mapOnlyToggle.text = hidden ? "인물 표시 [M]" : "인물 숨김 [M]";
         }
 
         public void SetPlayView(PlayCameraMode mode)

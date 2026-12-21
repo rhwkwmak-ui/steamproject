@@ -5,6 +5,8 @@ namespace LivingNation.ZeldaDirector
 {
     public enum FrontierEnding { None, Expedition, Garrison }
     public enum RealmDirection { Manual, Prosperity, Expansion }
+    [Flags]
+    public enum ReservedDuty { None = 0, Research = 1, Hero = 2, Trade = 4, Army = 8 }
 
     [Serializable]
     public sealed class DirectorWorldSnapshot
@@ -15,6 +17,8 @@ namespace LivingNation.ZeldaDirector
         public int PlayerFactionIndex;
         public int FrontierEnding;
         public int RealmDirection, RaceTechnology;
+        public bool EliteBeforeHarvest;
+        public int ReservedDuties;
         public ChemistrySnapshot Chemistry;
         public TacticalSnapshot Tactical;
         public HeroExpeditionSnapshot Hero;
@@ -38,6 +42,10 @@ namespace LivingNation.ZeldaDirector
         public FrontierEnding Ending { get; internal set; }
         public RealmDirection Direction { get; internal set; }
         public int RaceTechnology { get; internal set; }
+        // Old saves with tier 2 already granted both benefits. Only new elite-first saves opt out.
+        internal bool EliteBeforeHarvest;
+        public bool HarvestResearched { get { return RaceTechnology > 0 && !EliteBeforeHarvest; } }
+        public ReservedDuty ReservedDuties { get; internal set; }
 
         private readonly List<DirectorEvent> events = new List<DirectorEvent>();
 
@@ -101,6 +109,8 @@ namespace LivingNation.ZeldaDirector
                 FrontierEnding = (int)Ending,
                 RealmDirection = (int)Direction,
                 RaceTechnology = RaceTechnology,
+                EliteBeforeHarvest = EliteBeforeHarvest,
+                ReservedDuties = (int)ReservedDuties,
                 RngState = Rng.State,
                 PlayerFactionIndex = PlayerFactionIndex,
                 Chemistry = Chemistry.Capture(),
@@ -114,6 +124,8 @@ namespace LivingNation.ZeldaDirector
         {
             if (rules == null) throw new ArgumentNullException("rules");
             if (save == null || save.SchemaVersion != CurrentSchemaVersion ||
+                (save.EliteBeforeHarvest && save.RaceTechnology != 2) ||
+                (save.ReservedDuties & ~(int)(ReservedDuty.Research | ReservedDuty.Hero | ReservedDuty.Trade | ReservedDuty.Army)) != 0 ||
                 !Enum.IsDefined(typeof(RealmDirection), save.RealmDirection) || save.RaceTechnology < 0 || save.RaceTechnology > 2 ||
                 save.TickCount < 0 || !Enum.IsDefined(typeof(FrontierEnding), save.FrontierEnding) || save.RngState == 0u || save.PlayerFactionIndex < 0 ||
                 save.Chemistry == null || save.Tactical == null || save.Hero == null || save.Civic == null)
@@ -138,6 +150,8 @@ namespace LivingNation.ZeldaDirector
             coordinator.Ending = (FrontierEnding)save.FrontierEnding;
             coordinator.Direction = (RealmDirection)save.RealmDirection;
             coordinator.RaceTechnology = save.RaceTechnology;
+            coordinator.EliteBeforeHarvest = save.EliteBeforeHarvest;
+            coordinator.ReservedDuties = (ReservedDuty)save.ReservedDuties;
             coordinator.events.Clear();
             return coordinator;
         }

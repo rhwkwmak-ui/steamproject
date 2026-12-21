@@ -172,3 +172,5 @@ GPT 작성. 목표·행동 안내·탐험과 주둔지 결말·저장/종료 메
 | AI-TEXT-015 | Antigravity, 2026-12-21. 사용자 결정 D-023에 근거해 한국어 건물/기술 도감·화면 설정·이웃 나라 외교 배너·시점 안내 문구 작성 | `Presentation/CivilizationCodexPanel.cs`, `DisplaySettingsModal.cs`, `PrototypeMapView.Neighbors.cs`, `PrototypeBootstrap.Hero.cs`, `PrototypeHud.cs`, `Core/Sim/IntegratedWorld.Director.cs`. `"서기 N년"` 연도 표시, 건물/기술 효과 설명, 해상도·창 모드 설정창, 이웃 왕국 배너 및 `Tab`/`M` 시점 안내 | 개발 플레이어 포함. 실시간 외부 LLM 호출 없음. 출시 전 문구·Steam 설문 대조 대기 |
 
 2026-12-21 [Antigravity] 수정 이력: 기존 AI-TEXT-011~014 번호와의 중복을 피해 R08 항목을 AI-VIS-015/AI-TEXT-015로 추가했다. 기존 항목은 수정하지 않았다.
+
+2026-12-21 [GPT] 수정 이력 · AI-TEXT-016. 국정 업무별 직접·자동 선택, 다음 수확량, 무역협정·긴급 수입, 비축 기준, 직접 지휘·보급, 연구 안내 문구와 데모 안내를 작성했다. 실제 표시 위치는 Core/Sim/IntegratedWorld.RealmDirection.cs, Core/Director/CivicVitalityAndMinisterSystem.cs, Presentation/PrototypeBootstrap.Frontier.cs, CivilizationCodexPanel.cs, DirectorHudPanel.cs, PrototypeBootstrap.Director.cs 및 game/데모_안내.txt다. 개발 플레이어에 포함되며 정식 배포 전 Steam 설문과 대조한다. 이 작업에서 외부 소재·음악이나 실시간 생성 호출은 추가하지 않았다.

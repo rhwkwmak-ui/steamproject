@@ -64,3 +64,12 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | PC 화면·조작 설정창 | 해상도(`1280×720`~모니터 기본)·창/보더리스/전체화면·UI 배율·카메라 이동 속도·가장자리 스크롤 설정 및 `PlayerPrefs` 보존 | `Presentation/DisplaySettingsModal` + `ProjectSettings.asset`(`resizableWindow: 1`). 상단 `[설정]` 버튼 및 `F10` 단축키 연결 |
 | 104×104 이웃 나라 광역 지도 & SCV 채집 연출 | 본국 `(0..31)` 보존 + `(-36..68)` 7개 이웃 왕국 지형/국경선/하천·교량/성채·건물·일꾼 실시간 투영·클릭 외교 배너, 일꾼 채집 스윙/스파크 및 5종 화물 운반 스프라이트 | `Presentation/FieldLandscape`·`PrototypeMapView.Neighbors`·`DirectorPixelArt`·`CameraRig`·`PlayerInputController`. `Tab` 왕 시점↔자유 맵 시점 및 `M` 캐릭터 숨김 순수 맵 탐색 모드 ([D-023](06_결정기록_DEC-000.md)) |
 | 문명식 건물·기술 도감 및 수동 연구 | 종족별 건설 가능 시설 일러스트·효과·비용·배치 진입(`[건물 [F2]]`) 및 5대 기술 수동 연구(`[기술 [F3]]`), `"서기 N년"` 역사 연도 표시 | `Core/Director/CivicVitalityAndMinisterSystem.TryDirectResearchBranch`·`IntegratedWorld.Director.TryResearchTechnology` + `Presentation/CivilizationCodexPanel`·`PrototypeHud`. 자동 정책 패널은 기본 비활성화 |
+
+## 2026-12-21 [GPT] 선택형 위임과 직접 지휘
+
+| 플레이 상황 | 게임 동작 | 연결 지점 |
+| --- | --- | --- |
+| 정착과 통상 | 종족별 식량 시설 건설과 일손 배정, 수확 예상량, 수급에 따른 교역, 고대 유적 탐험 | IntegratedWorld.RealmDirection, ProductionSystem, LeaderCouncil |
+| 군비와 확장 | 전열·사격·정예 편성, 요충지 확보, 식량 위기 시 신규 출병 보류 | TacticalCommandSystem, CivicVitalityAndMinisterSystem |
+| 직접 개입 | 국정 위임 안에서 업무별 전환, 부대 직접 지휘와 자동 편제 복귀, F2·F3 직접 조작 | PrototypeBootstrap.Frontier, DirectorHudPanel, CivilizationCodexPanel |
+| 저장 | 직접 맡은 국정 업무와 부대, 정예 선행 연구 여부 보존. 기존 2단계 저장은 기존 두 혜택 유지 | DirectorWorldSnapshot, CombatUnitSnapshot |

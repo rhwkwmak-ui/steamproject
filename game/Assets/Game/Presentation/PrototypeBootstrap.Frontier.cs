@@ -12,9 +12,12 @@ namespace LivingNation.Presentation
         private Label chapterText;
         private Button chapterTitle, chapterAction, chapterExplore;
         private string firstFarm;
-        private bool chapterFolded;
+        private bool chapterFolded, councilOpen;
+        private Button councilButton;
         private FrontierEnding displayedEnding;
-        private Label policyReport, policyResearch;
+        private Label policyReport, policyResearch, policyTrade, policyHarvest;
+        private Button dutyResearch, dutyTrade, dutyField;
+        private VisualElement dutyRow;
         private Button civilPolicy, fieldPolicy, manualPolicy;
         private VisualElement policyBox;
 
@@ -26,11 +29,14 @@ namespace LivingNation.Presentation
             chapter = new VisualElement { name = "frontier-chapter" };
             chapter.style.position = Position.Absolute;
             chapter.style.left = 10;
-            chapter.style.top = 146;
-            chapter.style.width = 302;
+            chapter.style.top = 112;
+            chapter.style.width = 344;
             chapter.style.paddingLeft = chapter.style.paddingRight = 8;
             chapter.style.paddingBottom = 6;
-            chapter.style.backgroundColor = new Color(.13f, .10f, .08f, .95f);
+            chapter.style.maxHeight = Length.Percent(68);
+            var content = new ScrollView(ScrollViewMode.Vertical);
+            content.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            chapter.Add(content);
             chapterTitle = new Button(() => { chapterFolded = !chapterFolded; RefreshFrontierChapter(); }) { name = "chapter-title" };
             chapterText = new Label { name = "chapter-description" };
             chapterText.style.color = new Color(1f, .94f, .81f);
@@ -46,7 +52,7 @@ namespace LivingNation.Presentation
                 action.style.color = new Color(.17f, .11f, .07f);
                 action.style.backgroundColor = new Color(.92f, .83f, .65f);
             }
-            chapter.Add(chapterTitle);
+            content.Add(chapterTitle);
             var sheet = Resources.Load<StyleSheet>("RoyalCouncil");
             if (sheet != null) hud.Root.styleSheets.Add(sheet);
             chapter.AddToClassList("royal-council");
@@ -60,26 +66,71 @@ namespace LivingNation.Presentation
             policyBox = new VisualElement();
             var policyRow = new VisualElement();
             policyRow.AddToClassList("policy-row");
-            civilPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Prosperity)) { text = "정착 · 통상", name = "policy-prosperity" };
-            fieldPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Expansion)) { text = "군비 · 확장", name = "policy-expansion" };
+            civilPolicy = new Button(() => ChooseDirection(RealmDirection.Prosperity)) { text = "정착 · 통상", name = "policy-prosperity" };
+            fieldPolicy = new Button(() => ChooseDirection(RealmDirection.Expansion)) { text = "군비 · 확장", name = "policy-expansion" };
             civilPolicy.tooltip = "식량 시설과 노동을 맡기고 유적 탐사·협정·교역을 진행합니다.";
             fieldPolicy.tooltip = "식량 시설과 노동을 맡기고 병력을 소집해 요충지를 확보합니다.";
             policyRow.Add(civilPolicy); policyRow.Add(fieldPolicy);
             policyBox.Add(policyRow);
+            dutyRow = new VisualElement();
+            dutyRow.AddToClassList("policy-row");
+            dutyRow.AddToClassList("duty-row");
+            dutyResearch = new Button(() => ToggleDuty(ReservedDuty.Research)) { name = "duty-research" };
+            dutyTrade = new Button(() => ToggleDuty(ReservedDuty.Trade)) { name = "duty-trade" };
+            dutyField = new Button(() => ToggleDuty(FieldDuty)) { name = "duty-field" };
+            dutyRow.Add(dutyResearch);
+            dutyRow.Add(dutyTrade);
+            dutyRow.Add(dutyField);
+            policyBox.Add(dutyRow);
             policyReport = new Label { name = "policy-report" };
             policyResearch = new Label { name = "policy-research" };
-            policyBox.Add(policyReport); policyBox.Add(policyResearch);
-            manualPolicy = new Button(() => world.SetRealmDirection(RealmDirection.Manual)) { text = "국정 자동 집행 중지", name = "policy-stop" };
+            policyTrade = new Label { name = "policy-trade" };
+            policyHarvest = new Label { name = "policy-harvest" };
+            policyBox.Add(policyHarvest);
+            policyBox.Add(policyResearch);
+            policyBox.Add(policyTrade);
+            policyBox.Add(policyReport);
+            manualPolicy = new Button(() => ChooseDirection(RealmDirection.Manual)) { text = "국정 자동 집행 중지", name = "policy-stop" };
             policyBox.Add(manualPolicy);
-            chapter.Add(policyBox);
+            content.Add(policyBox);
             chapterText.style.fontSize = 15;
-            chapter.Add(chapterText);
-            chapter.Add(chapterAction);
-            chapter.Add(chapterExplore);
-            // User directive (2026-12-15): Do not show automatic policy execution UI; players control buildings & tech directly via Civilization tabs.
-            world.SetRealmDirection(RealmDirection.Manual);
+            content.Add(chapterText);
+            content.Add(chapterAction);
+            content.Add(chapterExplore);
+            councilButton = new Button(() =>
+            {
+                councilOpen = !councilOpen;
+                chapterFolded = false;
+                RefreshFrontierChapter();
+            }) { name = "open-realm-direction", tooltip = "국정 방침과 변경 목표를 확인합니다." };
+            hud.AttachRealmBarButton(councilButton, 104, 4);
             chapter.style.display = DisplayStyle.None;
             hud.Root.Insert(hud.Root.IndexOf(hud.Root.Q("game-menu-popup")), chapter);
+        }
+
+        private ReservedDuty FieldDuty
+        {
+            get { return world.Director.Direction == RealmDirection.Expansion ? ReservedDuty.Army : ReservedDuty.Hero; }
+        }
+
+        private void ChooseDirection(RealmDirection direction)
+        {
+            world.SetRealmDirection(direction);
+            RefreshFrontierChapter();
+        }
+
+        private void ToggleDuty(ReservedDuty duty)
+        {
+            world.ToggleReservedDuty(duty);
+            RefreshFrontierChapter();
+        }
+
+        private void ShowDuty(Button button, ReservedDuty duty, string label)
+        {
+            bool automatic = !world.IsReserved(duty);
+            button.text = label + (automatic ? " 자동" : " 직접");
+            button.EnableInClassList("chosen", automatic);
+            button.tooltip = automatic ? "누르면 이 업무를 직접 맡습니다." : "누르면 국정 방침에 따라 자동으로 진행합니다.";
         }
 
         private void ChapterAction()
@@ -87,9 +138,8 @@ namespace LivingNation.Presentation
             if (world.Director.Ending != FrontierEnding.None) { hud.SetMenuOpen(true); return; }
             if (!world.HasFrontierFarm() && firstFarm != null)
             {
-                SetPlayView(PlayCameraMode.TopView);
-                input.BeginPlacement(firstFarm);
-                hud.ShowNotice("밝게 표시되는 빈 땅을 클릭해 건설하세요.", false, Time.unscaledTime);
+                councilOpen = false;
+                BeginPlacementFromCodex(firstFarm);
                 return;
             }
             SetPlayView(PlayCameraMode.TopView);
@@ -143,13 +193,12 @@ namespace LivingNation.Presentation
         private void RefreshFrontierChapter()
         {
             if (chapter == null) return;
-            chapter.style.display = DisplayStyle.None;
-        }
-
-        private void RefreshFrontierChapterLegacyUnused()
-        {
-            if (chapter == null) return;
-            chapter.style.display = overlay.IsOpen || atlas.IsOpen ? DisplayStyle.None : DisplayStyle.Flex;
+            RealmDirection active = world.Director.Direction;
+            councilButton.text = active == RealmDirection.Manual ? "국정 위임" :
+                (active == RealmDirection.Prosperity ? "위임 · 통상" : "위임 · 확장");
+            bool visible = councilOpen && !IsAnyModalOpen;
+            chapter.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible) return;
             var ending = world.Director.Ending;
             if (ending != displayedEnding) { chapterFolded = false; displayedEnding = ending; }
             bool done = ending != FrontierEnding.None;
@@ -159,12 +208,20 @@ namespace LivingNation.Presentation
             civilPolicy.EnableInClassList("chosen", direction == RealmDirection.Prosperity);
             fieldPolicy.EnableInClassList("chosen", direction == RealmDirection.Expansion);
             manualPolicy.style.display = direction == RealmDirection.Manual ? DisplayStyle.None : DisplayStyle.Flex;
-            policyReport.text = direction == RealmDirection.Manual ? "방침을 선택하면 건설과 생산을 맡깁니다." :
-                (direction == RealmDirection.Prosperity ? "통상 집행 중  ·  " : "확장 집행 중  ·  ") + (world.DirectionReport ?? "다음 보고 대기");
+            bool delegated = direction != RealmDirection.Manual;
+            dutyRow.style.display = delegated ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowDuty(dutyResearch, ReservedDuty.Research, "연구");
+            ShowDuty(dutyTrade, ReservedDuty.Trade, "교역");
+            ShowDuty(dutyField, FieldDuty, FieldDuty == ReservedDuty.Hero ? "탐험" : "출병");
+            policyReport.text = delegated ? "최근 보고   " + (world.DirectionReport ?? "다음 회의에서 집행합니다.") :
+                "방침을 고르면 식량 시설과 일손을 맡깁니다. 연구와 교역은 따로 끌 수 있습니다.";
+            policyTrade.style.display = delegated && !world.IsReserved(ReservedDuty.Trade) ? DisplayStyle.Flex : DisplayStyle.None;
+            policyTrade.text = world.TradeReport ?? (direction == RealmDirection.Expansion ? "식량 부족 시 긴급 수입" : "무역 상대 탐색 중");
+            policyHarvest.text = world.HarvestForecast();
             int tier = world.Director.RaceTechnology;
             string specialist = world.Director.Rules.FindCombatUnit(world.Player.Race.id + "_elite").DisplayName;
-            policyResearch.text = tier == 0 ? "첫 연구   " + world.HeritageStudy + " · 식량 증산" :
-                tier == 1 ? "다음 연구   " + specialist + " 양성" : "연구 완료   " + world.HeritageStudy + " · " + specialist;
+            policyResearch.text = !world.Director.HarvestResearched ? "농업   " + world.HeritageStudy + " · 수확 +" + world.HarvestBonusPercent + "%" :
+                tier == 1 ? "군사   " + specialist + " 해금 가능" : "연구 완료   " + world.HeritageStudy + " · " + specialist;
             chapterText.style.display = chapterAction.style.display = chapterExplore.style.display = chapterFolded ? DisplayStyle.None : DisplayStyle.Flex;
             if (chapterFolded) return;
             if (done)

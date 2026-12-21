@@ -31,6 +31,7 @@ namespace LivingNation.ZeldaDirector
         public int AttackRangeCells;
         public int Morale;
         public TacticalOrderKind Order;
+        public bool DirectOrder;
         public RetreatPolicy Policy;
         public bool CanUpgrade;
         public int NextUpgradeIronCost;
@@ -62,6 +63,7 @@ namespace LivingNation.ZeldaDirector
         public int OrderRadius { get; internal set; }
         public int FocusTargetId { get; internal set; }
         internal bool MinisterSupply;
+        public bool DirectOrder { get; internal set; }
         public GridCoord HomeBaseCell { get; internal set; }
         public RetreatPolicy Policy { get; internal set; }
         public int LastTargetId { get; internal set; }
@@ -217,6 +219,7 @@ namespace LivingNation.ZeldaDirector
         public int OrderRadius;
         public int FocusTargetId;
         public bool MinisterSupply;
+        public bool DirectOrder;
         public GridCoord HomeBase;
         public int Policy;
         public int Specialization;
@@ -270,7 +273,7 @@ namespace LivingNation.ZeldaDirector
             foreach (CombatUnit unit in units) unit.RouteVersion = -1;
         }
 
-        private bool CanReach(GridCoord start, GridCoord goal)
+        internal bool CanReach(GridCoord start, GridCoord goal)
         {
             if (navigationMap == null) return true;
             Cell from = new Cell(start.X, start.Y);
@@ -542,6 +545,14 @@ namespace LivingNation.ZeldaDirector
         }
 
         // User Decision #1: Toggle stance on an individual combat unit card.
+        public bool SetDirectControl(int factionIndex, int unitId, bool direct)
+        {
+            CombatUnit unit = FindUnit(unitId);
+            if (unit == null || unit.Hp <= 0 || unit.FactionIndex != factionIndex) return false;
+            unit.DirectOrder = direct;
+            return true;
+        }
+
         public bool ToggleUnitStance(int unitId, out RetreatPolicy updated)
         {
             CombatUnit u = FindUnit(unitId);
@@ -568,10 +579,10 @@ namespace LivingNation.ZeldaDirector
             }
         }
 
-        public int IssueCaptureZone(int factionIndex, IList<int> unitIds, GridCoord zoneCenter, int radius, List<DirectorEvent> events, long tick)
+        public int IssueCaptureZone(int factionIndex, IList<int> unitIds, GridCoord zoneCenter, int radius, List<DirectorEvent> events, long tick, bool delegated = false)
         {
             if (!chemistry.InBounds(zoneCenter)) return 0;
-            int accepted = ApplyOrder(factionIndex, unitIds, TacticalOrderKind.CaptureZone, zoneCenter, Math.Max(2, radius), 0);
+            int accepted = ApplyOrder(factionIndex, unitIds, TacticalOrderKind.CaptureZone, zoneCenter, Math.Max(2, radius), 0, delegated);
             if (accepted > 0 && events != null)
             {
                 events.Add(new DirectorEvent(tick, DirectorEventKind.SquadOrderIssued, 0, zoneCenter, accepted,
@@ -580,10 +591,10 @@ namespace LivingNation.ZeldaDirector
             return accepted;
         }
 
-        public int IssueDefendPost(int factionIndex, IList<int> unitIds, GridCoord postCenter, int leashRadius, List<DirectorEvent> events, long tick)
+        public int IssueDefendPost(int factionIndex, IList<int> unitIds, GridCoord postCenter, int leashRadius, List<DirectorEvent> events, long tick, bool delegated = false)
         {
             if (!chemistry.InBounds(postCenter)) return 0;
-            int accepted = ApplyOrder(factionIndex, unitIds, TacticalOrderKind.DefendPost, postCenter, Math.Max(2, leashRadius), 0);
+            int accepted = ApplyOrder(factionIndex, unitIds, TacticalOrderKind.DefendPost, postCenter, Math.Max(2, leashRadius), 0, delegated);
             if (accepted > 0 && events != null)
             {
                 events.Add(new DirectorEvent(tick, DirectorEventKind.SquadOrderIssued, 0, postCenter, accepted,
@@ -631,7 +642,7 @@ namespace LivingNation.ZeldaDirector
             return count;
         }
 
-        private int ApplyOrder(int factionIndex, IList<int> unitIds, TacticalOrderKind kind, GridCoord cell, int radius, int targetId)
+        private int ApplyOrder(int factionIndex, IList<int> unitIds, TacticalOrderKind kind, GridCoord cell, int radius, int targetId, bool delegated = false)
         {
             if (unitIds == null) return 0;
             int accepted = 0;
@@ -642,6 +653,7 @@ namespace LivingNation.ZeldaDirector
                 if (!CanReach(u.Cell, cell) && !(kind == TacticalOrderKind.FocusTarget &&
                     u.Cell.DistanceSquared(cell) <= u.EffectiveAttackRangeCells * u.EffectiveAttackRangeCells)) continue;
                 u.Order = kind;
+                u.DirectOrder = !delegated;
                 u.MinisterSupply = false;
                 u.OrderCell = cell;
                 u.OrderRadius = radius;
@@ -694,6 +706,7 @@ namespace LivingNation.ZeldaDirector
                 AttackRangeCells = u.EffectiveAttackRangeCells,
                 Morale = u.Morale,
                 Order = u.Order,
+                DirectOrder = u.DirectOrder,
                 Policy = u.Policy,
                 CanUpgrade = canUpgrade,
                 NextUpgradeIronCost = ironCost,
@@ -1355,6 +1368,7 @@ namespace LivingNation.ZeldaDirector
                     OrderRadius = u.OrderRadius,
                     FocusTargetId = u.FocusTargetId,
                     MinisterSupply = u.MinisterSupply,
+                    DirectOrder = u.DirectOrder,
                     HomeBase = u.HomeBaseCell,
                     Policy = (int)u.Policy,
                     Specialization = (int)u.Specialization,
@@ -1438,6 +1452,7 @@ namespace LivingNation.ZeldaDirector
                     OrderRadius = Math.Max(1, s.OrderRadius),
                     FocusTargetId = s.FocusTargetId,
                     MinisterSupply = s.MinisterSupply,
+                    DirectOrder = s.DirectOrder,
                     EntangledTicks = Math.Max(0, s.EntangledTicks),
                     CorrodedTicks = Math.Max(0, s.CorrodedTicks),
                     AttackCooldown = Math.Max(0.0, s.Cooldown),

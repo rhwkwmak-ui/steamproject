@@ -36,18 +36,36 @@ namespace LivingNation.Presentation
             capture.delay = Mathf.Clamp(wait, 1f, 120f);
         }
 
+        private static void Submit(VisualElement root, string buttonName)
+        {
+            var button = root.Q<Button>(buttonName);
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+        }
+
         private IEnumerator Start()
         {
             PrototypeBootstrap game = null;
             float deadline = Time.realtimeSinceStartup + 20f;
             while (game == null || !game.Ready)
             {
-                game = FindFirstObjectByType<PrototypeBootstrap>();
+                game = FindAnyObjectByType<PrototypeBootstrap>();
                 if (Time.realtimeSinceStartup > deadline) { Debug.LogError("[LaunchCapture] Game not ready."); Application.Quit(1); yield break; }
                 yield return null;
             }
             // A hidden player has no readable swap-chain buffer. Render this game's camera and
             // UI into dedicated targets instead; it never reads another application/window.
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-councilView") >= 0)
+            {
+                var root = game.GetComponent<UIDocument>().rootVisualElement;
+                Submit(root, "open-realm-direction");
+                if (Array.IndexOf(args, "-previewTrade") >= 0) Submit(root, "policy-prosperity");
+            }
+            if (Array.IndexOf(args, "-techView") >= 0) game.ToggleCodex("tech");
             Camera camera = game.GetComponentInChildren<Camera>();
             var settings = game.GetComponent<UIDocument>().panelSettings;
             int width = Mathf.Max(320, Screen.width), height = Mathf.Max(180, Screen.height);

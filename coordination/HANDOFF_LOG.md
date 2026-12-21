@@ -136,3 +136,7 @@
   5. **정책 자동 기능 비노출 & 문명식 `[건물 [F2]]` / `[기술 [F3]]` 도감 (`CivilizationCodexPanel.cs`, `IntegratedWorld.Director.cs`)**: 자동 정책 패널을 숨기고 픽셀 일러스트·효과·비용·원클릭 건설 배치/수동 기술 연구(`TryResearchTechnology`) 카드를 구현.
   6. **왕 추적 ↔ 캐릭터 없는 자유 맵 이동 시점 (`CameraRig.cs`, `PlayerInputController.cs`, `PrototypeBootstrap.Hero.cs`)**: 기본 왕 추적 시점, `Tab`(`F4`/상단 버튼) 즉시 자유 맵 전환(우클릭 드래그·WASD·광역 줌 `24f`), `M`(`캐릭터 없이 맵만 보기`) 순수 맵 탐색 모드(캐릭터 숨김 + 좌클릭 드래그 맵 이동) 제공.
 - **최신 통과 기준선**: Core **108/108** (`0.0048ms/tick`), Unity Compile, EditMode **45/45**, PlayMode **8/8**, Windows Build, 3시점 자체 화면 캡처(`hero-follow.png` / `top-view.png` / `wide-neighbors.png`) 런타임 오류 **0건** ([R08 통합 보고](reports/R08-CIV-UX-NEIGHBORS.md)).
+
+## 2026-12-21 [GPT] R09-COUNCIL-20261221
+- D-024 적용. 직접 운영이 기본이며 위임 중에도 분야별 직접 선택과 부대 직접 명령을 보존한다. 저장 호환과 종족별 운영 회귀 테스트를 유지할 것.
+- 코어 108개와 Unity 61개 통과. 압축 배포본 실행 결과는 docs/19_현재상태.md 참조. 다음은 장기 식량 수지, 국경 원정, ICU 줄바꿈 점검.

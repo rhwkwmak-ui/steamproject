@@ -30,6 +30,8 @@ namespace LivingNation.Presentation
         private readonly ScrollView scrollBody;
 
         private string activeTab = "buildings";
+        private string displayedStock;
+        private int displayedBuildings, displayedResearch;
         public bool IsOpen { get; private set; }
         public string ActiveTab { get { return activeTab; } }
 
@@ -71,8 +73,8 @@ namespace LivingNation.Presentation
             });
 
             var window = new VisualElement { name = "civ-codex-window" };
-            window.style.width = 860;
-            window.style.height = 560;
+            window.style.width = 990;
+            window.style.height = 600;
             window.style.maxWidth = Length.Percent(94);
             window.style.maxHeight = Length.Percent(88);
             window.style.backgroundColor = new Color(0.08f, 0.13f, 0.16f, 0.98f);
@@ -94,7 +96,7 @@ namespace LivingNation.Presentation
             topRow.style.justifyContent = Justify.SpaceBetween;
 
             var titleGroup = Row();
-            var title = new Label("왕국 건설 · 기술 총람 (" + world.Player.Race.name + " 문명)");
+            var title = new Label(world.Player.Race.name + " 왕국  ·  건설과 연구");
             title.style.fontSize = 20;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             title.style.color = new Color(0.99f, 0.93f, 0.74f);
@@ -112,7 +114,7 @@ namespace LivingNation.Presentation
             window.Add(topRow);
 
             subtitleLabel = new Label();
-            subtitleLabel.style.fontSize = 13;
+            subtitleLabel.style.fontSize = 15;
             subtitleLabel.style.color = new Color(0.76f, 0.88f, 0.84f);
             subtitleLabel.style.marginTop = 6;
             subtitleLabel.style.marginBottom = 8;
@@ -158,12 +160,11 @@ namespace LivingNation.Presentation
 
         public void RefreshIfOpen()
         {
-            if (IsOpen) RebuildContent();
+            if (IsOpen) RebuildContent(false);
         }
 
-        private void RebuildContent()
+        private void RebuildContent(bool force = true)
         {
-            scrollBody.Clear();
             GameSimulation city = world.Player.City;
             Stockpile stock = city.Stock;
 
@@ -173,14 +174,23 @@ namespace LivingNation.Presentation
                 + " · 철 " + stock.Amount("iron")
                 + " · 금화 " + stock.Amount("gold");
 
+            var director = world.Director;
+            int research = director == null ? 0 : director.Civic.CivicResearchTier + director.Civic.MilitaryResearchTier
+                + director.Civic.EconomyResearchTier + (director.HarvestResearched ? 1 : 0) + (director.RaceTechnology >= 2 ? 1 : 0);
+            if (!force && stockSummary == displayedStock && city.Buildings.Count == displayedBuildings && displayedResearch == research)
+                return;
+            displayedStock = stockSummary;
+            displayedBuildings = city.Buildings.Count;
+            displayedResearch = research;
+            scrollBody.Clear();
             if (activeTab == "buildings")
             {
-                subtitleLabel.text = "현재 문명이 건설할 수 있는 모든 시설과 효과입니다. [지도에 건설 배치]를 누르면 원하는 땅에 바로 배치합니다.  |  " + stockSummary;
+                subtitleLabel.text = stockSummary;
                 BuildBuildingsCatalog(city);
             }
             else
             {
-                subtitleLabel.text = "자동 정책 없이 플레이어가 직접 선택해 발전시키는 핵심 문명 기술입니다.  |  " + stockSummary;
+                subtitleLabel.text = stockSummary;
                 BuildTechnologyCatalog();
             }
         }
@@ -261,7 +271,7 @@ namespace LivingNation.Presentation
             infoCol.Add(nameLbl);
 
             var effectLbl = new Label(DescribeBuildingEffects(city, def, dto));
-            effectLbl.style.fontSize = 13;
+            effectLbl.style.fontSize = 15;
             effectLbl.style.color = new Color(0.76f, 0.94f, 0.84f);
             effectLbl.style.whiteSpace = WhiteSpace.Normal;
             effectLbl.style.marginTop = 4;
@@ -273,7 +283,8 @@ namespace LivingNation.Presentation
                 string lacking;
                 bool canAfford = city.Stock.CanAfford(def.Cost, out lacking);
                 var costLbl = new Label("필요 자원: " + costText);
-                costLbl.style.fontSize = 12;
+                costLbl.style.fontSize = 14;
+                costLbl.style.whiteSpace = WhiteSpace.Normal;
                 costLbl.style.color = canAfford ? new Color(0.92f, 0.86f, 0.68f) : new Color(1f, 0.56f, 0.48f);
                 costLbl.style.marginTop = 4;
                 infoCol.Add(costLbl);
@@ -309,6 +320,7 @@ namespace LivingNation.Presentation
                     },
                     affordable);
                 placeBtn.style.opacity = affordable ? 1f : 0.55f;
+                placeBtn.SetEnabled(affordable);
                 actionRow.Add(placeBtn);
                 card.Add(actionRow);
             }
@@ -351,9 +363,7 @@ namespace LivingNation.Presentation
         private void BuildTechnologyCatalog()
         {
             var grid = new VisualElement();
-            grid.style.flexDirection = FlexDirection.Row;
-            grid.style.flexWrap = Wrap.Wrap;
-            grid.style.justifyContent = Justify.SpaceBetween;
+            grid.style.flexShrink = 0;
 
             DirectorWorldCoordinator dir = world.Director;
             Stockpile stock = world.Player.City.Stock;
@@ -361,15 +371,15 @@ namespace LivingNation.Presentation
             string eliteName = eliteDef != null ? eliteDef.DisplayName : "종족 고유 정예";
 
             // Tech 1: Racial Heritage Agriculture
-            bool heritageDone = dir != null && dir.RaceTechnology >= 1;
+            bool heritageDone = dir != null && dir.HarvestResearched;
             grid.Add(CreateTechCard(
                 "heritage",
-                world.HeritageStudy + " (종족 고유 농경 기술)",
+                world.HeritageStudy,
                 heritageDone ? "연구 완료" : "미연구",
-                "식량 생산 시설의 수확량을 영구 증폭합니다 (종족 특성 보너스 +15%~30% 활성).",
-                "금화 75 · 식량 10",
+                "종족 농업  ·  수확량 +" + world.HarvestBonusPercent + "%  (생산 한도 적용)",
+                "금화 " + IntegratedWorld.HarvestGoldCost + " · 식량 " + IntegratedWorld.HarvestFoodCost,
                 heritageDone,
-                !heritageDone && stock.Amount("gold") >= 75 && stock.Amount("food") >= 10));
+                !heritageDone && stock.Amount("gold") >= IntegratedWorld.HarvestGoldCost && stock.Amount("food") >= IntegratedWorld.HarvestFoodCost));
 
             // Tech 2: Civil & Production Engineering (Lv 1..3)
             int ecoLv = dir != null ? dir.Civic.EconomyResearchTier : 0;
@@ -378,7 +388,7 @@ namespace LivingNation.Presentation
                 "economy",
                 "토목 · 생산 공학",
                 "Lv." + ecoLv + " / 3",
-                "왕국 전체 생산 시설의 산출 효율이 단계당 +6%씩 영구 상승합니다 (현재 +" + (ecoLv * 6) + "%).",
+                "단계마다 생산 효율 +6%  ·  현재 +" + (ecoLv * 6) + "%",
                 ecoLv >= 3 ? "최고 단계 달성" : ("금화 " + ecoGold + " · 목재 12"),
                 ecoLv >= 3,
                 ecoLv < 3 && stock.Amount("gold") >= ecoGold && stock.Amount("wood") >= 12));
@@ -390,7 +400,7 @@ namespace LivingNation.Presentation
                 "civic",
                 "왕립 학술 · 시민 복지",
                 "Lv." + civLv + " / 3",
-                "연구 즉시 시민 행복도가 +10 상승하고 식량·내정 안정도가 개선됩니다.",
+                "시민 행복도 +10  ·  최대 100",
                 civLv >= 3 ? "최고 단계 달성" : ("금화 " + civGold + " · 석재 8"),
                 civLv >= 3,
                 civLv < 3 && stock.Amount("gold") >= civGold && stock.Amount("stone") >= 8));
@@ -402,7 +412,7 @@ namespace LivingNation.Presentation
                 "military",
                 "군수 제련 · 병기학",
                 "Lv." + milLv + " / 3",
-                "아군 전 병력의 사기를 +15 진작시키고 체력을 +25 즉시 정비하며 특화 개조 전술을 확립합니다.",
+                "아군 사기 +15  ·  체력 25 회복",
                 milLv >= 3 ? "최고 단계 달성" : ("금화 " + milGold + " · 철 12"),
                 milLv >= 3,
                 milLv < 3 && stock.Amount("gold") >= milGold && stock.Amount("iron") >= 12));
@@ -411,10 +421,9 @@ namespace LivingNation.Presentation
             bool eliteDone = dir != null && dir.RaceTechnology >= 2;
             grid.Add(CreateTechCard(
                 "elite",
-                "왕립 정예 군제: " + eliteName,
+                eliteName + " 소집",
                 eliteDone ? "해금 완료" : "미해금",
-                world.Player.Race.name + " 문명의 최상위 정예 병종 [" + eliteName + "] 소집을 영구 해금합니다."
-                    + (eliteDef != null ? ("\n고유 특성 — " + eliteDef.TraitTitle + ": " + eliteDef.TraitDescription) : ""),
+                eliteDef == null ? "정예 병종 소집 해금" : eliteDef.TraitTitle + "  ·  " + eliteDef.TraitDescription,
                 "금화 " + IntegratedWorld.EliteUnlockGoldCost + " · 철 " + IntegratedWorld.EliteUnlockIronCost,
                 eliteDone,
                 !eliteDone && stock.Amount("gold") >= IntegratedWorld.EliteUnlockGoldCost && stock.Amount("iron") >= IntegratedWorld.EliteUnlockIronCost));
@@ -425,12 +434,16 @@ namespace LivingNation.Presentation
         private VisualElement CreateTechCard(string techId, string title, string badge, string effect, string costText, bool maxed, bool affordable)
         {
             var card = CardBox();
+            card.style.width = Length.Percent(100);
+            card.style.marginBottom = 7;
+            card.style.flexShrink = 0;
             var top = Row();
-            top.style.alignItems = Align.FlexStart;
+            top.style.alignItems = Align.Center;
 
             var iconBox = new VisualElement();
-            iconBox.style.width = 60;
-            iconBox.style.height = 60;
+            iconBox.style.width = 56;
+            iconBox.style.height = 56;
+            iconBox.style.flexShrink = 0;
             iconBox.style.marginRight = 12;
             iconBox.style.backgroundColor = new Color(0.05f, 0.09f, 0.12f, 0.96f);
             iconBox.style.alignItems = Align.Center;
@@ -461,13 +474,16 @@ namespace LivingNation.Presentation
             info.style.flexShrink = 1;
 
             var header = Row();
-            header.style.justifyContent = Justify.SpaceBetween;
+            header.style.flexWrap = Wrap.Wrap;
             var titleLbl = new Label(title);
-            titleLbl.style.fontSize = 15;
+            titleLbl.style.fontSize = 17;
+            titleLbl.style.flexShrink = 1;
+            titleLbl.style.whiteSpace = WhiteSpace.Normal;
             titleLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
             titleLbl.style.color = new Color(0.99f, 0.93f, 0.75f);
             var badgeLbl = new Label(badge);
-            badgeLbl.style.fontSize = 12;
+            badgeLbl.style.marginLeft = 12;
+            badgeLbl.style.fontSize = 14;
             badgeLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
             badgeLbl.style.color = maxed ? new Color(0.98f, 0.84f, 0.40f) : new Color(0.68f, 0.88f, 0.94f);
             header.Add(titleLbl);
@@ -475,28 +491,26 @@ namespace LivingNation.Presentation
             info.Add(header);
 
             var effLbl = new Label(effect);
-            effLbl.style.fontSize = 13;
+            effLbl.style.fontSize = 15;
             effLbl.style.color = new Color(0.78f, 0.93f, 0.86f);
             effLbl.style.whiteSpace = WhiteSpace.Normal;
             effLbl.style.marginTop = 4;
             info.Add(effLbl);
 
-            var costLbl = new Label("연구 비용: " + costText);
-            costLbl.style.fontSize = 12;
+            var costLbl = new Label(maxed ? "" : costText);
+            costLbl.style.fontSize = 15;
+            costLbl.style.width = 175;
+            costLbl.style.unityTextAlign = TextAnchor.MiddleRight;
+            costLbl.style.marginRight = 16;
+            costLbl.style.whiteSpace = WhiteSpace.Normal;
             costLbl.style.color = maxed ? new Color(0.76f, 0.84f, 0.76f)
                 : affordable ? new Color(0.95f, 0.87f, 0.65f) : new Color(1f, 0.56f, 0.48f);
-            costLbl.style.marginTop = 4;
-            info.Add(costLbl);
-
             top.Add(info);
+            top.Add(costLbl);
             card.Add(top);
-
-            var actionRow = Row();
-            actionRow.style.justifyContent = Justify.FlexEnd;
-            actionRow.style.marginTop = 8;
             string tid = techId;
             Button btn = MakeActionButton(
-                maxed ? "✓ 연구 완료" : "기술 연구 실행",
+                maxed ? "연구 완료" : affordable ? "연구 시작" : "자원 부족",
                 "codex-research-" + tid,
                 () =>
                 {
@@ -508,8 +522,10 @@ namespace LivingNation.Presentation
                 },
                 !maxed && affordable);
             btn.style.opacity = maxed ? 0.65f : (affordable ? 1f : 0.55f);
-            actionRow.Add(btn);
-            card.Add(actionRow);
+            btn.SetEnabled(!maxed && affordable);
+            btn.style.width = 110;
+            btn.style.flexShrink = 0;
+            top.Add(btn);
 
             return card;
         }
@@ -636,10 +652,10 @@ namespace LivingNation.Presentation
         private static Button MakeActionButton(string text, string name, Action onClick, bool highlight)
         {
             var b = new Button(onClick) { text = text, name = name };
-            b.style.minHeight = 30;
+            b.style.minHeight = 34;
             b.style.paddingLeft = 12;
             b.style.paddingRight = 12;
-            b.style.fontSize = 13;
+            b.style.fontSize = 15;
             b.style.unityFontStyleAndWeight = FontStyle.Bold;
             b.style.backgroundColor = highlight ? new Color(0.88f, 0.74f, 0.40f) : new Color(0.18f, 0.28f, 0.31f);
             b.style.color = highlight ? new Color(0.13f, 0.09f, 0.05f) : new Color(0.95f, 0.93f, 0.86f);

@@ -47,9 +47,18 @@ namespace LivingNation.Tests
 
                 // 1) Auto-policy panel is hidden by default & manual governance is active; top bar shows Civilization AD Year!
                 Assert.AreEqual(RealmDirection.Manual, game.World.Director.Direction);
-                VisualElement oldAutoPanel = root.Q("frontier-chapter");
-                if (oldAutoPanel != null)
-                    Assert.AreEqual(DisplayStyle.None, oldAutoPanel.style.display.value);
+                VisualElement council = root.Q("frontier-chapter");
+                Assert.AreEqual(DisplayStyle.None, council.style.display.value);
+                SubmitButton(root.Q<Button>("open-realm-direction"), "국정 위임");
+                Assert.AreEqual(DisplayStyle.Flex, council.style.display.value);
+                SubmitButton(root.Q<Button>("policy-prosperity"), "정착 위임");
+                SubmitButton(root.Q<Button>("duty-research"), "연구 직접");
+                SubmitButton(root.Q<Button>("duty-field"), "탐험 직접");
+                Assert.IsTrue(game.World.IsReserved(ReservedDuty.Research));
+                Assert.IsTrue(game.World.IsReserved(ReservedDuty.Hero));
+                Assert.IsFalse(game.World.IsReserved(ReservedDuty.Army));
+                Assert.AreEqual(RealmDirection.Prosperity, game.World.Director.Direction);
+                SubmitButton(root.Q<Button>("open-realm-direction"), "닫기");
                 Assert.That(PrototypeBootstrap.FormatCivilizationYear(city), Does.StartWith("서기 "));
                 Assert.That(PrototypeBootstrap.FormatCivilizationYear(city), Does.EndWith("년"));
 
@@ -86,6 +95,11 @@ namespace LivingNation.Tests
                 SubmitButton(root.Q<Button>("codex-close"), "codex-close");
                 yield return null;
 
+                Assert.AreEqual(RealmDirection.Prosperity, game.World.Director.Direction);
+                SubmitButton(root.Q<Button>("open-realm-direction"), "국정 위임");
+                SubmitButton(root.Q<Button>("policy-stop"), "직접 운영");
+                Assert.AreEqual(RealmDirection.Manual, game.World.Director.Direction);
+                SubmitButton(root.Q<Button>("open-realm-direction"), "닫기");
                 // 6) Open PC Display & Resolution Settings modal -> test UI scale & close!
                 SubmitButton(root.Q<Button>("settings-button"), "settings-button");
                 yield return null;
@@ -112,11 +126,14 @@ namespace LivingNation.Tests
                 game.World.Tick();
                 Assert.AreEqual(FrontierEnding.Expedition, game.World.Director.Ending);
 
+                game.World.SetRealmDirection(RealmDirection.Expansion);
                 var setup = GameDataLoader.LoadFromResources();
                 LivingNation.Core.Sim.SimClock restoredClock;
                 var restored = IntegratedPersistence.Decode(IntegratedPersistence.Encode(game.World, game.Clock), setup, game.World.Definition, out restoredClock);
                 Assert.AreEqual(FrontierEnding.Expedition, restored.Director.Ending);
                 Assert.AreEqual(1, restored.Director.RaceTechnology);
+                Assert.AreEqual(RealmDirection.Expansion, restored.Director.Direction);
+                Assert.IsTrue(restored.IsReserved(ReservedDuty.Hero));
 
                 SubmitButton(root.Q<Button>("menu-button"), "menu-button");
                 SubmitByCaption(root, "새 게임");
@@ -126,6 +143,8 @@ namespace LivingNation.Tests
                 replacement = GameObject.Find("PrototypeSession")?.GetComponent<PrototypeBootstrap>();
                 Assert.IsNotNull(replacement);
                 Assert.IsTrue(replacement.Ready);
+                Assert.AreEqual(RealmDirection.Manual, replacement.World.Director.Direction);
+                Assert.AreEqual(ReservedDuty.None, replacement.World.Director.ReservedDuties);
                 Assert.AreEqual(FrontierEnding.None, replacement.World.Director.Ending);
             }
             finally
@@ -181,6 +200,10 @@ namespace LivingNation.Tests
 
                 CombatUnit newest = game.World.Director.Tactical.Units[game.World.Director.Tactical.Units.Count - 1];
                 Assert.AreEqual(2, newest.Tier);
+                SubmitButton(root.Q<Button>("unit-control"), "직접 지휘");
+                Assert.IsTrue(newest.DirectOrder);
+                SubmitButton(root.Q<Button>("unit-control"), "자동 편제 복귀");
+                Assert.IsFalse(newest.DirectOrder);
                 Assert.AreEqual(RetreatPolicy.HoldToLast, newest.Policy);
 
                 // 2b) Recruit Ranged unit, apply DeadeyeWeapons specialization (+1 range), unlock & recruit Elite unit!

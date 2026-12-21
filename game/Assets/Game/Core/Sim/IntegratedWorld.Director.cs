@@ -118,8 +118,8 @@ namespace LivingNation.Core.Sim
             GridCoord guardSpot2 = FindReachableCellNear(city, new GridCoord(castle.X - 1, castle.Y - 4), castleRegion, castle, 2);
             CombatUnit g1 = director.Tactical.SpawnCombatUnit(PlayerIndex, meleeDef.Id, guardSpot1, guardSpot1);
             CombatUnit g2 = director.Tactical.SpawnCombatUnit(PlayerIndex, rangedDef.Id, guardSpot2, guardSpot2);
-            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g1.Id }, guardSpot1, 4, null, 0);
-            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g2.Id }, guardSpot2, 4, null, 0);
+            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g1.Id }, guardSpot1, 4, null, 0, true);
+            director.Tactical.IssueDefendPost(PlayerIndex, new int[] { g2.Id }, guardSpot2, 4, null, 0, true);
 
             // Place 3 Zelda-style field curiosity landmarks on reachable outer sectors of the map.
             GridCoord ruinCell = FindReachableCellNear(city, new GridCoord(5, Math.Max(4, city.Map.Height - 7)), castleRegion, castle, 6);
@@ -149,6 +149,8 @@ namespace LivingNation.Core.Sim
 
         public const int EliteUnlockGoldCost = 120;
         public const int EliteUnlockIronCost = 15;
+        public const int HarvestGoldCost = 75;
+        public const int HarvestFoodCost = 10;
 
         public bool TryUnlockEliteDoctrine(out string message)
         {
@@ -174,6 +176,7 @@ namespace LivingNation.Core.Sim
                 message = "정예 병종 해금 자원 부족 (" + missing + ") · 필요 금 " + EliteUnlockGoldCost + " · 철 " + EliteUnlockIronCost;
                 return false;
             }
+            director.EliteBeforeHarvest = !director.HarvestResearched;
             director.RaceTechnology = 2;
             CombatUnitDef eliteDef = directorRules.FindCombatUnit(Player.Race.id + "_elite");
             string eliteName = eliteDef != null ? eliteDef.DisplayName : "종족 정예";
@@ -190,18 +193,19 @@ namespace LivingNation.Core.Sim
             }
             if (techId == "heritage")
             {
-                if (director.RaceTechnology >= 1)
+                if (director.HarvestResearched)
                 {
                     message = "[" + HeritageStudy + "] 기술은 이미 연구가 완료되었습니다.";
                     return false;
                 }
                 string missing;
-                if (!playerDirectorLedger.TrySpend(new LedgerCost[] { new LedgerCost("gold", 75), new LedgerCost("food", 10) }, out missing))
+                if (!playerDirectorLedger.TrySpend(new LedgerCost[] { new LedgerCost("gold", HarvestGoldCost), new LedgerCost("food", HarvestFoodCost) }, out missing))
                 {
                     message = HeritageStudy + " 연구 자원 부족 (" + missing + ") · 필요 금화 75 · 식량 10";
                     return false;
                 }
-                director.RaceTechnology = 1;
+                director.EliteBeforeHarvest = false;
+                director.RaceTechnology = Math.Max(1, director.RaceTechnology);
                 message = "기술 연구 완료: [" + HeritageStudy + "] (식량 시설 생산량 영구 증폭!)";
                 return true;
             }
@@ -345,7 +349,7 @@ namespace LivingNation.Core.Sim
             if (!HasDirector || nation != Player || building == null) return 1.0;
             double chem = director.Chemistry.GetCropYieldMultiplier(new GridCoord(building.Origin.X, building.Origin.Y), building.Def.Size);
             double civic = director.Civic.ProductivityFactor;
-            return chem * civic * (director.RaceTechnology > 0 ? HeritageYield : 1.0);
+            return chem * civic * (director.HarvestResearched ? HeritageYield : 1.0);
         }
     }
 }

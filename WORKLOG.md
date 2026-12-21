@@ -444,3 +444,12 @@
   - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe`를 실행해 해상도 조절·`Tab`/`M` 시점 이동·이웃 나라 클릭 외교·`F2`/`F3` 건물/기술 도감·일꾼 채집 모션 체감 확인
   - [ ] 이웃 나라 광역 지도 위에서의 실제 국경 너머 군사 원정·수송 및 적 성 함락 4선택(`D-010`) 연결
   - [ ] 정복·문화·경제 3종 승리 진행 HUD 및 캠페인 결말 화면 구현
+
+## 2026-12-21 [GPT]
+- 한 일: 국정 위임과 분야별 직접 제어, 종족별 생산·연구·편성, 식량 위기 수입과 직접 명령 보호를 연결했다. 집무실과 기술 도감을 다듬고 코어 108개, Unity 61개 통과 후 Windows ZIP을 풀어 실행했다.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/{CivicVitalityAndMinisterSystem,DirectorWorldCoordinator,TacticalCommandSystem}.cs, Core/Sim/IntegratedWorld{,.Director,.RealmDirection}.cs, Presentation/{CivilizationCodexPanel,DirectorHudPanel,LaunchCapture,PrototypeBootstrap.Director,PrototypeBootstrap.Frontier,PrototypeBootstrap.Hero,PrototypeHud}.cs, Resources/RoyalCouncil.uss, Tests/{EditMode/DirectorIntegrationTests,PlayMode/DirectorUiPlayTests}.cs, game/데모_안내.txt, docs/{06_결정기록_DEC-000,19_현재상태,27_시스템목록_SYSTEMS-000,ASSET_LICENSES}.md, coordination/HANDOFF_LOG.md, WORKLOG.md, builds/demo/LivingNation-Frontier-Demo-Windows.zip
+- 결정한 것: 사용자 선택대로 직접 건설·연구를 기본으로 유지하고 국정 위임은 선택 사항으로 제공한다. 수입 가격과 식량 기준은 데모 검증용 수치다.
+- 다음 할 일:
+  - [ ] 네 종족 3~6시간 경제 균형과 위임 전환 체감 검증
+  - [ ] ICU 줄바꿈 경고 및 다양한 해상도 점검
+  - [ ] 국경 원정·본성 함락 선택과 3종 승리 진행 화면 연결

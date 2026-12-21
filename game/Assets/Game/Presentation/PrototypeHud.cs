@@ -586,8 +586,8 @@ namespace LivingNation.Presentation
         public void AttachViewToggle(Button button)
         {
             StyleSmallButton(button, false);
-            button.style.width = 176;
-            button.style.minWidth = 176;
+            button.style.width = 155;
+            button.style.minWidth = 155;
             button.style.flexShrink = 0;
             button.style.height = 38;
             button.style.marginLeft = 8;

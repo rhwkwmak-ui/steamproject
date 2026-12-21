@@ -149,14 +149,32 @@ namespace LivingNation.Core.Sim
             if(delta==-1){foreach(var unit in city.Units)if(unit.ProductionBuildingId==buildingId){unit.ClearTask();WorkerBehavior.SetIdle(unit);return "일꾼 회수 완료";}return "배정된 일꾼이 없습니다.";}
             return "올바르지 않은 배정 명령입니다.";
         }
+        internal static double FoodSiteBonus(NationState n, Cell origin, int size)
+        {
+            if (n.Race.forestBonus == 0 && n.Race.lakeBonus == 0) return 0;
+            bool forest = false, water = false;
+            for (int y = origin.Y - 1; y <= origin.Y + size; y++)
+            for (int x = origin.X - 1; x <= origin.X + size; x++)
+            {
+                var cell = new Cell(x, y);
+                var node = n.City.FindNode(n.City.Map.NodeAt(cell));
+                var terrain = n.City.Map.TerrainAt(cell);
+                if (node != null && node.Def.Id == "wood") forest = true;
+                if (terrain != null && terrain.Id == "water") water = true;
+            }
+            return (forest ? n.Race.forestBonus : 0) + (water ? n.Race.lakeBonus : 0);
+        }
+
         public double ProductionMultiplier(NationState n,Building b)
         {
-            double multiplier=n.Race.foodBonus;bool forest=false,lake=false;
-            for(int y=b.Origin.Y-1;y<=b.Origin.Y+b.Def.Size;y++)for(int x=b.Origin.X-1;x<=b.Origin.X+b.Def.Size;x++)
-            {var cell=new Cell(x,y);var node=n.City.FindNode(n.City.Map.NodeAt(cell));if(node!=null&&node.Def.Id=="wood")forest=true;var terrain=n.City.Map.TerrainAt(cell);if(terrain!=null&&terrain.Id=="water")lake=true;}
-            if(forest)multiplier+=n.Race.forestBonus;if(lake)multiplier+=n.Race.lakeBonus;
-            var types=new HashSet<string>();foreach(var other in n.City.Buildings)if(other.Completed&&Definition.Recipe(other.Def.Id)!=null)types.Add(other.Def.Id);
-            if(types.Count>1)multiplier+=n.Race.diversityBonus;
+            double multiplier = n.Race.foodBonus + FoodSiteBonus(n, b.Origin, b.Def.Size);
+            if (n.Race.diversityBonus > 0)
+                foreach (var other in n.City.Buildings)
+                    if (other.Completed && other.Def.Id != b.Def.Id && Definition.Recipe(other.Def.Id) != null)
+                    {
+                        multiplier += n.Race.diversityBonus;
+                        break;
+                    }
             return Math.Min(n.Race.maxBonus,multiplier)*DirectorBuildingYieldMultiplier(n,b);
         }
         public bool CanBuild(string id){var r=Definition.Recipe(id);if(r!=null)return r.race==Player.Race.id;foreach(var race in Definition.races)if(race.castle==id)return false;return true;}
@@ -220,6 +238,13 @@ namespace LivingNation.Core.Sim
     }
     internal static class ProductionSystem
     {
+        internal static int Yield(IntegratedWorld world, NationState nation, Building building, FoodRecipe recipe, int workers)
+        {
+            double labor = Math.Min(1.5, 1 + (workers - recipe.minimumWorkers) * 0.15);
+            double multiplier = Math.Min(nation.Race.maxBonus, labor * world.ProductionMultiplier(nation, building));
+            return (int)Math.Floor(recipe.output * multiplier) + world.AgricultureLevel(world.IndexOf(nation.Leader.id));
+        }
+
         internal static void Update(IntegratedWorld world,NationState n)
         {
             var city=n.City;
@@ -234,9 +259,7 @@ namespace LivingNation.Core.Sim
                 // The 1e-9 tolerance above can fire at 7.9999999999 → clamp so progress never turns slightly negative
                 // (a negative value made saves fail validation as "Invalid saved building").
                 b.ProductionProgress=Math.Max(0,b.ProductionProgress-recipe.seconds);
-                double labor=Math.Min(1.5,1+(workers-recipe.minimumWorkers)*0.15);
-                int output=(int)Math.Floor(recipe.output*Math.Min(n.Race.maxBonus,labor*world.ProductionMultiplier(n,b)));
-                output+=world.AgricultureLevel(world.IndexOf(n.Leader.id));
+                int output = Yield(world, n, b, recipe, workers);
                 int added=city.Stock.Deposit("food",output);n.FoodProduced+=added;b.FoodProduced+=added;
             }
             n.consumptionRemainder+=city.Units.Count*world.Definition.foodPerCitizenSecond*city.TickSeconds;

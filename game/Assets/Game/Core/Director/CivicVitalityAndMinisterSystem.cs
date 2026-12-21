@@ -496,6 +496,13 @@ namespace LivingNation.ZeldaDirector
                     u.Order != TacticalOrderKind.RestAndSupply &&
                     u.Order != TacticalOrderKind.Retreating)
                 {
+                    if (u.DirectOrder)
+                    {
+                        supplyHold = tactical.CanReach(u.Cell, u.HomeBaseCell)
+                            ? u.Def.DisplayName + " · 직접 명령 유지, 보급 필요"
+                            : u.Def.DisplayName + " · 귀환 경로 없음, 직접 명령 유지";
+                        continue;
+                    }
                     if (ledger.Amount("food") > p.FoodReserveFloor)
                     {
                         if (tactical.IssueRestAndSupply(playerFactionIndex, new int[] { u.Id }, u.HomeBaseCell, events, tick) == 0)
@@ -504,6 +511,7 @@ namespace LivingNation.ZeldaDirector
                             continue;
                         }
                         u.MinisterSupply = true;
+                        u.DirectOrder = false;
                         string supplyMsg = "국방 장관: " + u.Def.DisplayName + " #" + u.Id + " 보급·휴식 귀환 지시";
                         RecordReport(MinisterDepartment.Defense, tick, true, supplyMsg);
                         if (events != null)
@@ -515,9 +523,13 @@ namespace LivingNation.ZeldaDirector
 
                 if (u.Tier < u.Def.MaxTier)
                 {
-                    int ironCost = u.Def.UpgradeBaseIron * u.Tier;
-                    int goldCost = u.Def.UpgradeBaseGold * u.Tier;
+                    int ironCost, woodCost, stoneCost, foodCost, goldCost;
+                    TacticalCommandSystem.BuildNextTierUpgradeCosts(u, null, out ironCost, out woodCost,
+                        out stoneCost, out foodCost, out goldCost);
                     if (ledger.Amount("iron") - ironCost >= p.UpgradeIronFloor &&
+                        (woodCost == 0 || ledger.Amount("wood") - woodCost >= p.WoodReserveFloor) &&
+                        (foodCost == 0 || ledger.Amount("food") - foodCost >= p.FoodReserveFloor) &&
+                        ledger.Amount("stone") >= stoneCost &&
                         ledger.Amount("gold") - goldCost >= p.GoldReserveFloor)
                     {
                         string upMsg;
