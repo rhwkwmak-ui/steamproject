@@ -55,3 +55,12 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 시스템 | 소유하는 것·입출력 | 현재 구현 |
 |---|---|---|
 | 종족별 12병종·특성·특화 개조 | 병과 역할(`Melee`/`Ranged`/`Elite`)·12종 고유 패시브 특성(방진/관통/제압/회피/바람살/성운/재생/둔화/기병돌격/흡혈/부식/키틴질)·다중 자원 단계 강화(`★1~★5`)·3대 특화 개조(`BulwarkArmor`/`DeadeyeWeapons`/`SwiftVanguard`) | `Core/Director/DirectorDefinitions`·`TacticalCommandSystem` + `DirectorPixelArt`·`PrototypeMapView.Director`·`DirectorHudPanel`. `CombatUnitSnapshot`에 개조·상태 틱을 정수 필드로 직렬화해 저장 스키마 4 호환 유지 ([D-022](06_결정기록_DEC-000.md)) |
+
+
+## 추가 갱신 — PC 설정창·104×104 이웃 나라 광역 지도·SCV 채집 연출·문명식 건물/기술 도감·자유 맵 시점 (2026-12-21 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| PC 화면·조작 설정창 | 해상도(`1280×720`~모니터 기본)·창/보더리스/전체화면·UI 배율·카메라 이동 속도·가장자리 스크롤 설정 및 `PlayerPrefs` 보존 | `Presentation/DisplaySettingsModal` + `ProjectSettings.asset`(`resizableWindow: 1`). 상단 `[설정]` 버튼 및 `F10` 단축키 연결 |
+| 104×104 이웃 나라 광역 지도 & SCV 채집 연출 | 본국 `(0..31)` 보존 + `(-36..68)` 7개 이웃 왕국 지형/국경선/하천·교량/성채·건물·일꾼 실시간 투영·클릭 외교 배너, 일꾼 채집 스윙/스파크 및 5종 화물 운반 스프라이트 | `Presentation/FieldLandscape`·`PrototypeMapView.Neighbors`·`DirectorPixelArt`·`CameraRig`·`PlayerInputController`. `Tab` 왕 시점↔자유 맵 시점 및 `M` 캐릭터 숨김 순수 맵 탐색 모드 ([D-023](06_결정기록_DEC-000.md)) |
+| 문명식 건물·기술 도감 및 수동 연구 | 종족별 건설 가능 시설 일러스트·효과·비용·배치 진입(`[건물 [F2]]`) 및 5대 기술 수동 연구(`[기술 [F3]]`), `"서기 N년"` 역사 연도 표시 | `Core/Director/CivicVitalityAndMinisterSystem.TryDirectResearchBranch`·`IntegratedWorld.Director.TryResearchTechnology` + `Presentation/CivilizationCodexPanel`·`PrototypeHud`. 자동 정책 패널은 기본 비활성화 |

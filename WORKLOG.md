@@ -422,3 +422,25 @@
 - 다음 할 일:
   - [ ] 실제 플레이에서 4종족 12병종의 사거리·상성 체감과 3가지 특화 개조(`방벽`·`화력`·`기동`) 선택 비율 및 자원 소모 템포를 관찰한다.
   - [ ] 대륙 지도(`RealmAtlas`) 8개국 간 원정·공성 함락 4선택(`D-010`)에 이번 12병종 편제와 특화 부대를 연결한다.
+
+
+## 2026-12-21 [Antigravity] — R08 PC 해상도 설정창·104×104 이웃 나라 광역 맵·서기 연도·SCV 채집 모션·문명식 건물/기술 도감·시점 전환 개선
+
+- **한 일**:
+  - 사용자 플레이테스트 요청 6개 항목([D-023](docs/06_결정기록_DEC-000.md)) 전면 구현 및 검증:
+    1. Windows 창 크기 조절(`resizableWindow: 1`) 활성화 및 해상도·창/보더리스/전체화면·UI 배율·카메라 속도·화면 가장자리 스크롤을 조절하는 화면 설정창(`DisplaySettingsModal`, 상단 `[설정]` 및 `F10`) 추가.
+    2. 기존 `Resources/*.json` 콘텐츠 해시와 본국 `(0..31, 0..31)` 시뮬레이션·저장 호환을 보존한 채 HD-2D 지형을 `(-36..68, -36..68)` `104×104` 격자로 확장(`FieldLandscape`)하고, 본국 사방에 7개 이웃 왕국 성채·종족 건물·실시간 일꾼·국경 하천/석조 다리·클릭 시 외교 창이 열리는 플로팅 왕국 배너를 연결(`PrototypeMapView.Neighbors`).
+    3. 상단 HUD 시계를 분주한 일차/시:분 대신 문명 스타일 `"서기 N년"` 연도 표기로 변경(`PrototypeHud`).
+    4. 스타크래프트 SCV처럼 일꾼이 자원을 캘 때 곡괭이/도끼 타격 스윙과 광석 스파크·나무 파편이 튀고, 복귀할 때 자원 종류별 화물(통나무 묶음·하늘색 철 미네랄·금광석·석재 블록·곡물 바구니)을 들고 이동하는 애니메이션 추가(`DirectorPixelArt`, `PrototypeMapView`).
+    5. 좌측 자동 정책 패널을 비활성화하고, 상단 `[건물 [F2]]`·`[기술 [F3]]` 탭을 누르면 픽셀 그림·효과·비용을 문명 스타일 카드로 확인하고 바로 건설 배치 및 5종 수동 기술 연구(`TryDirectResearchBranch` / `TryResearchTechnology`)를 실행하는 도감 UI(`CivilizationCodexPanel`) 구현.
+    6. 기본 시점을 왕 추적 시점(`HeroFollow`)으로 두고 `Tab`(`F4`/상단 버튼)으로 자유 맵 이동 시점(우클릭 드래그·WASD·광역 줌아웃 `24f`)과 즉시 전환하며, `[캐릭터 없이 맵만 보기 [M]]` 토글로 캐릭터를 숨기고 좌클릭 드래그로 맵과 이웃 나라만 편하게 둘러보는 모드 추가(`CameraRig`, `PlayerInputController`, `PrototypeBootstrap.Hero`).
+  - 자동 검증 순차 실행: Core 독립 테스트 + 벤치마크 **108/108 통과**(`0.0048ms/tick`, 30분 Gen0 `5회`), Unity [Compile](artifacts/unity/20261221-201237-db22296f-Compile/summary.json), [EditMode 45/45](artifacts/unity/20261215-225256-fefa6a9b-EditMode/summary.json), [PlayMode 8/8](artifacts/unity/20261221-201318-367c7c35-PlayMode/summary.json), [Windows Build](artifacts/unity/20261221-201352-0dec949b-Build/summary.json), 자체 캡처 3종([왕 시점](artifacts/visual/r08-final-hero/hero-follow.png)·[자유 맵 시점](artifacts/visual/r08-final-top/top-view.png)·[이웃 나라 광역 뷰](artifacts/visual/r08-final-neighbors/wide-neighbors.png), `Player.log` 오류 0) 확인.
+- **변경/추가 파일**:
+  - `game/ProjectSettings/ProjectSettings.asset`, `game/Assets/Game/Core/Director/CivicVitalityAndMinisterSystem.cs`, `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`, `tests/Core/DirectorCoreTests.cs`
+  - `game/Assets/Game/Presentation/DisplaySettingsModal.cs`, `CivilizationCodexPanel.cs`, `PrototypeMapView.Neighbors.cs`, `FieldLandscape.cs`, `DirectorPixelArt.cs`, `PrototypeMapView.cs`, `PrototypeMapView.Director.cs`, `CameraRig.cs`, `PlayerInputController.cs`, `PrototypeBootstrap.cs`, `PrototypeBootstrap.Hero.cs`, `PrototypeBootstrap.Frontier.cs`, `PrototypeBootstrap.Director.cs`, `PrototypeHud.cs`, `game/Assets/Game/Tests/PlayMode/DirectorUiPlayTests.cs`
+  - `docs/06_결정기록_DEC-000.md`, `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `docs/ASSET_LICENSES.md`, `coordination/HANDOFF_LOG.md`, `coordination/reports/R08-CIV-UX-NEIGHBORS.md`, `WORKLOG.md`
+- **결정**: [D-023](docs/06_결정기록_DEC-000.md) (PC 화면 설정창·이웃 나라 광역 맵·서기 연도·SCV 채집/운반 모션·자동 정책 제외 및 문명식 건물/기술 도감·왕 추적↔자유 맵/순수 맵 시점).
+- **다음 할 일**:
+  - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe`를 실행해 해상도 조절·`Tab`/`M` 시점 이동·이웃 나라 클릭 외교·`F2`/`F3` 건물/기술 도감·일꾼 채집 모션 체감 확인
+  - [ ] 이웃 나라 광역 지도 위에서의 실제 국경 너머 군사 원정·수송 및 적 성 함락 4선택(`D-010`) 연결
+  - [ ] 정복·문화·경제 3종 승리 진행 HUD 및 캠페인 결말 화면 구현

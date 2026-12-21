@@ -122,3 +122,17 @@
 - **인계 및 통합**: 사용자 확인(`D-022`)에 따라 직전 `GPT (CASUALRULE)` 작업분(`IntegratedWorld.RealmDirection.cs`, `RoyalCouncil.uss`, 왕국 집무실 국정 방침 카드)을 보존 통합하고, 그 위에 **4종족 × 3병종(근거리 전열·원거리 화력·종족 고유 정예 = 12병종 + 적성 약탈병 2종)**, **12종 문명식 고유 전술 특성**, **다중 자원(철·목재·석재·식량·금화) 투입 `★1→★5` 한계돌파 강화 및 3대 특화 개조 분기(`중장갑 방벽` / `화력·관통` / `기동·군량`)**, 14종 개별 도트·휘장·원거리 투사체 궤적·탑뷰 3병종 소집/수동 정예 해금 UI를 완성했다.
 - **최신 통과 기준선**: Core **107/107** (`0.0041ms/tick`), Unity Compile, EditMode **45/45**, PlayMode **8/8**, Windows Build, 두 시점 자체 화면 캡처 오류 **0건** ([R07 통합 보고](reports/R07-RACIAL-UNITS-UPGRADES.md)).
 - **백업 체계**: GitHub 원격(`origin` → `https://github.com/rhwkwmak-ui/steamproject.git` `main`) 푸시 및 로컬 `tools/hooks/post-commit`을 통한 Google Drive(`STAEM_MAKER/commits`) 자동 번들 백업이 연결되어 있다.
+
+
+---
+
+## 9. 2026-12-21 업데이트 (R08 — PC 해상도 설정창 · 104×104 이웃 나라 광역 맵 · 서기 연도 · SCV 채집 모션 · 문명식 건물/기술 UI · 자유 맵 시점)
+
+- **사용자 피드백 6대 항목 반영 ([D-023](../docs/06_결정기록_DEC-000.md))**:
+  1. **PC 창 크기 조절 & 설정창 (`DisplaySettingsModal.cs`, `ProjectSettings.asset`)**: `resizableWindow: 1` 활성화 및 상단 `[설정]`(`F10`) 모달에서 해상도(`1280×720`~모니터 기본)·창/보더리스/전체화면·UI 배율·카메라 이동 속도·가장자리 스크롤 설정 지원.
+  2. **104×104 이웃 나라 광역 대륙 (`FieldLandscape.cs`, `PrototypeMapView.Neighbors.cs`)**: 기존 저장 해시(`Resources/*.json`)와 본국 `(0..31, 0..31)` 좌표를 보존한 채 `(-36..68, -36..68)` 격자로 디오라마를 확장하여 7개 이웃 왕국 성채·건물·실시간 일꾼·보로노이 국경선·국경 하천/석조 다리·클릭 외교 배너를 한 월드에 연결.
+  3. **문명식 연도 표시 (`PrototypeHud.cs`)**: 상단 시간을 `"서기 N년"`으로 단순화.
+  4. **스타크래프트 SCV식 일꾼 채집·운반 애니메이션 (`DirectorPixelArt.cs`, `PrototypeMapView.cs`)**: 자원 채집 중 곡괭이/도끼 스윙 + 미네랄 스파크/나무 파편 이펙트 및 복귀 시 5종 자원별 픽셀 화물(통나무·철 미네랄·금광석·석재·곡물) 운반 연출.
+  5. **정책 자동 기능 비노출 & 문명식 `[건물 [F2]]` / `[기술 [F3]]` 도감 (`CivilizationCodexPanel.cs`, `IntegratedWorld.Director.cs`)**: 자동 정책 패널을 숨기고 픽셀 일러스트·효과·비용·원클릭 건설 배치/수동 기술 연구(`TryResearchTechnology`) 카드를 구현.
+  6. **왕 추적 ↔ 캐릭터 없는 자유 맵 이동 시점 (`CameraRig.cs`, `PlayerInputController.cs`, `PrototypeBootstrap.Hero.cs`)**: 기본 왕 추적 시점, `Tab`(`F4`/상단 버튼) 즉시 자유 맵 전환(우클릭 드래그·WASD·광역 줌 `24f`), `M`(`캐릭터 없이 맵만 보기`) 순수 맵 탐색 모드(캐릭터 숨김 + 좌클릭 드래그 맵 이동) 제공.
+- **최신 통과 기준선**: Core **108/108** (`0.0048ms/tick`), Unity Compile, EditMode **45/45**, PlayMode **8/8**, Windows Build, 3시점 자체 화면 캡처(`hero-follow.png` / `top-view.png` / `wide-neighbors.png`) 런타임 오류 **0건** ([R08 통합 보고](reports/R08-CIV-UX-NEIGHBORS.md)).

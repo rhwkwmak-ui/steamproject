@@ -18,6 +18,9 @@ namespace LivingNation.Presentation
         private readonly FieldLens lens;
         private readonly DioramaStage stage;
         private Rect bounds;
+        private Rect expandedWorldBounds;
+        private bool useExpandedBounds;
+        private float panSpeedMultiplier = 1.35f;
         private Vector3 focusIso;     // focus point in iso picture space
         private Vector3 groundOffset; // world offset of the framed diorama (the continental map lives elsewhere)
         private float size;
@@ -25,6 +28,8 @@ namespace LivingNation.Presentation
         private float topSize;
         private float heroSize;
         public PlayCameraMode Mode { get; private set; }
+        public float MaxFreeMapZoom { get { return Mathf.Max(settings.maxZoom, 24f); } }
+        public float PanSpeedMultiplier { get { return panSpeedMultiplier; } set { panSpeedMultiplier = Mathf.Clamp(value, 0.5f, 3.5f); } }
 
         public CameraRig(Transform parent, CameraDto settings, int mapWidth, int mapHeight)
         {
@@ -75,6 +80,22 @@ namespace LivingNation.Presentation
         {
             bounds = Rect.MinMaxRect(-mapHeight * IsoProjection.HalfWidth, 0f,
                 mapWidth * IsoProjection.HalfWidth, (mapWidth + mapHeight) * IsoProjection.HalfHeight);
+            expandedWorldBounds = bounds;
+        }
+
+        public void SetWorldCellExtents(int minCellX, int minCellY, int maxCellX, int maxCellY)
+        {
+            Vector3 c00 = IsoProjection.MapToWorld(minCellX, minCellY);
+            Vector3 c10 = IsoProjection.MapToWorld(maxCellX, minCellY);
+            Vector3 c01 = IsoProjection.MapToWorld(minCellX, maxCellY);
+            Vector3 c11 = IsoProjection.MapToWorld(maxCellX, maxCellY);
+            float xMin = Mathf.Min(Mathf.Min(c00.x, c10.x), Mathf.Min(c01.x, c11.x));
+            float xMax = Mathf.Max(Mathf.Max(c00.x, c10.x), Mathf.Max(c01.x, c11.x));
+            float yMin = Mathf.Min(Mathf.Min(c00.y, c10.y), Mathf.Min(c01.y, c11.y));
+            float yMax = Mathf.Max(Mathf.Max(c00.y, c10.y), Mathf.Max(c01.y, c11.y));
+            expandedWorldBounds = Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            useExpandedBounds = true;
+            Clamp();
         }
 
         // Ray from the panel position to the ground (y = 0 of the framed diorama), returned in iso space.
@@ -103,8 +124,8 @@ namespace LivingNation.Presentation
         {
             if (Mode == PlayCameraMode.HeroFollow) return;
             if (direction.sqrMagnitude < 0.0001f) return;
-            float zoomFactor = size / settings.initialZoom;
-            Vector2 move = direction.normalized * settings.panSpeed * zoomFactor * deltaTime;
+            float zoomFactor = Mathf.Max(0.75f, size / settings.initialZoom);
+            Vector2 move = direction.normalized * settings.panSpeed * panSpeedMultiplier * zoomFactor * deltaTime;
             focusIso += new Vector3(move.x, move.y, 0f);
             Clamp();
         }
@@ -122,10 +143,20 @@ namespace LivingNation.Presentation
             Clamp();
         }
 
+        public void SetZoom(float halfHeight)
+        {
+            float maxZoom = Mode == PlayCameraMode.TopView ? MaxFreeMapZoom : settings.maxZoom;
+            size = Mathf.Clamp(halfHeight, settings.minZoom, maxZoom);
+            if (Mode == PlayCameraMode.TopView) topSize = size;
+            else heroSize = size;
+            Clamp();
+        }
+
         public void ZoomAt(VisualElement root, Vector2 panelPosition, float wheelDelta)
         {
             Vector3 before = PanelToWorld(root, panelPosition);
-            size = Mathf.Clamp(size * Mathf.Exp(wheelDelta * 0.08f), settings.minZoom, settings.maxZoom);
+            float maxZoom = Mode == PlayCameraMode.TopView ? MaxFreeMapZoom : settings.maxZoom;
+            size = Mathf.Clamp(size * Mathf.Exp(wheelDelta * 0.08f), settings.minZoom, maxZoom);
             Apply();
             Vector3 after = PanelToWorld(root, panelPosition);
             MoveBy(before - after);
@@ -154,8 +185,9 @@ namespace LivingNation.Presentation
         {
             if (groundOffset == Vector3.zero)
             {
-                focusIso.x = Mathf.Clamp(focusIso.x, bounds.xMin, bounds.xMax);
-                focusIso.y = Mathf.Clamp(focusIso.y, bounds.yMin, bounds.yMax);
+                Rect activeBounds = (useExpandedBounds && Mode == PlayCameraMode.TopView) ? expandedWorldBounds : bounds;
+                focusIso.x = Mathf.Clamp(focusIso.x, activeBounds.xMin, activeBounds.xMax);
+                focusIso.y = Mathf.Clamp(focusIso.y, activeBounds.yMin, activeBounds.yMax);
             }
             focusIso.z = 0f;
             Apply();

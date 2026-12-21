@@ -65,7 +65,7 @@ namespace LivingNation.Presentation
                 bool standardSelected = input.Selection.Units.Count > 0
                     || input.Selection.Building != 0
                     || input.Selection.Node != 0;
-                bool modalOpen = (overlay != null && overlay.IsOpen) || (atlas != null && atlas.IsOpen);
+                bool modalOpen = IsAnyModalOpen || IsCharacterFreeMapOnly;
                 directorHud.Refresh(
                     world,
                     ViewMode,
@@ -75,6 +75,7 @@ namespace LivingNation.Presentation
                     standardSelected,
                     modalOpen);
             }
+            view.SyncNeighborBanners(hud.Root, rig, world, IsAnyModalOpen || ViewMode == PlayCameraMode.HeroFollow);
         }
 
         private void UpdateDioramaAtmosphere(float now)
@@ -121,6 +122,8 @@ namespace LivingNation.Presentation
 
         private bool CancelDirectorTools()
         {
+            if (settingsModal != null && settingsModal.IsOpen) { settingsModal.Close(); return true; }
+            if (codexPanel != null && codexPanel.IsOpen) { codexPanel.Close(); return true; }
             if (pendingTacticalTool != PendingTacticalTool.None)
             {
                 pendingTacticalTool = PendingTacticalTool.None;
@@ -139,6 +142,13 @@ namespace LivingNation.Presentation
         {
             if (world == null || !world.HasDirector) return false;
             DirectorWorldCoordinator dir = world.Director;
+
+            int neighborNation;
+            if (pendingTacticalTool == PendingTacticalTool.None && view.TryPickNeighborNation(isoWorld, out neighborNation))
+            {
+                if (overlay != null) overlay.Audience(neighborNation);
+                return true;
+            }
 
             if (pendingTacticalTool != PendingTacticalTool.None)
             {
@@ -248,6 +258,11 @@ namespace LivingNation.Presentation
         private bool HandleDirectorKeyDown(KeyCode key)
         {
             if (world == null || !world.HasDirector) return false;
+
+            if (key == KeyCode.F2) { ToggleCodex("buildings"); return true; }
+            if (key == KeyCode.F3) { ToggleCodex("tech"); return true; }
+            if (key == KeyCode.F10) { if (settingsModal != null) settingsModal.Toggle(); return true; }
+            if (key == KeyCode.M && ViewMode == PlayCameraMode.TopView) { ToggleCharacterFreeMapOnly(); return true; }
 
             if (ViewMode == PlayCameraMode.HeroFollow)
             {

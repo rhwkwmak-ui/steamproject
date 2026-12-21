@@ -76,6 +76,9 @@ namespace LivingNation.Presentation
             chapter.Add(chapterText);
             chapter.Add(chapterAction);
             chapter.Add(chapterExplore);
+            // User directive (2026-12-15): Do not show automatic policy execution UI; players control buildings & tech directly via Civilization tabs.
+            world.SetRealmDirection(RealmDirection.Manual);
+            chapter.style.display = DisplayStyle.None;
             hud.Root.Insert(hud.Root.IndexOf(hud.Root.Q("game-menu-popup")), chapter);
         }
 
@@ -138,6 +141,12 @@ namespace LivingNation.Presentation
         }
 
         private void RefreshFrontierChapter()
+        {
+            if (chapter == null) return;
+            chapter.style.display = DisplayStyle.None;
+        }
+
+        private void RefreshFrontierChapterLegacyUnused()
         {
             if (chapter == null) return;
             chapter.style.display = overlay.IsOpen || atlas.IsOpen ? DisplayStyle.None : DisplayStyle.Flex;

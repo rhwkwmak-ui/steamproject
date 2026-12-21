@@ -73,6 +73,7 @@ namespace LivingNation.Presentation
             SyncLandmarks(dir, simTime);
             SyncCaptureZones(dir, world.PlayerIndex);
             SyncCombatUnits(dir, world.PlayerIndex, alpha, simTime);
+            SyncNeighborRealms(world, alpha, simTime);
             SyncChemistryTiles(dir, simTime);
             SyncWeatherParticles(dir.Chemistry.CurrentWeather, dir.Chemistry.CurrentPhase, cameraFocusIso, simTime);
         }
@@ -146,6 +147,13 @@ namespace LivingNation.Presentation
                 Vector3 iso = IsoProjection.MapToWorld(mx, my);
                 v.World = iso;
                 v.Root.transform.localPosition = IsoProjection.MapToGround(mx, my);
+
+                if (HideCharactersInMapView)
+                {
+                    v.Root.SetActive(false);
+                    continue;
+                }
+                if (!v.Root.activeSelf) v.Root.SetActive(true);
 
                 bool moving = Mathf.Abs((float)(u.X - u.PreviousX)) > 0.001f || Mathf.Abs((float)(u.Y - u.PreviousY)) > 0.001f;
                 Sprite frame = directorArt.Soldier(u.Def.Id, moving ? (animTick + u.Id) : 0);

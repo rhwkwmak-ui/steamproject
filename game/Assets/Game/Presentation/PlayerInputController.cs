@@ -33,6 +33,8 @@ namespace LivingNation.Presentation
 
         public readonly SelectionState Selection = new SelectionState();
         public string PlacementId { get; private set; }
+        public bool EdgePanEnabled { get; set; }
+        public bool MapOnlyPanMode { get; set; }
         public System.Action ToggleView;
         public System.Func<Vector3, bool, bool> OnWorldLeftClickExtra;
         public System.Func<Vector3, bool> OnWorldRightClickExtra;
@@ -46,6 +48,10 @@ namespace LivingNation.Presentation
         private bool dragAdditive;
         private Vector2 dragStart;
         private int leftPointerId = -1;
+        private bool rightDown;
+        private bool rightPanning;
+        private Vector2 rightStart;
+        private int rightPointerId = -1;
         private bool panning;
         private int panPointerId = -1;
         private Vector3 panAnchor;
@@ -81,20 +87,33 @@ namespace LivingNation.Presentation
 
         public void Update(float deltaTime)
         {
-            if (!panning)
+            if (!panning && !rightPanning)
             {
                 Vector2 direction = Vector2.zero;
                 if (held.Contains(KeyCode.W) || held.Contains(KeyCode.UpArrow)) direction.y += 1f;
                 if (held.Contains(KeyCode.S) || held.Contains(KeyCode.DownArrow)) direction.y -= 1f;
                 if (held.Contains(KeyCode.D) || held.Contains(KeyCode.RightArrow)) direction.x += 1f;
                 if (held.Contains(KeyCode.A) || held.Contains(KeyCode.LeftArrow)) direction.x -= 1f;
+
+                if (EdgePanEnabled && hasPointer && !leftDown && rig.Mode == PlayCameraMode.TopView)
+                {
+                    Rect area = hud.Root.worldBound;
+                    const float margin = 20f;
+                    if (area.width > 100f && area.height > 100f)
+                    {
+                        if (pointer.x <= area.xMin + margin) direction.x -= 1f;
+                        else if (pointer.x >= area.xMax - margin) direction.x += 1f;
+                        if (pointer.y <= area.yMin + margin) direction.y += 1f;
+                        else if (pointer.y >= area.yMax - margin) direction.y -= 1f;
+                    }
+                }
                 rig.Pan(direction, deltaTime);
             }
             DropMissingSelection();
             bool hintWarning;
             string hint = RefreshPreview(out hintWarning);
             if (PlacementId == null) hint = ContextHint();
-            hud.SetHoverHint(hasPointer && !dragging && !panning ? hint : null, pointer, hintWarning);
+            hud.SetHoverHint(hasPointer && !dragging && !panning && !rightPanning ? hint : null, pointer, hintWarning);
         }
 
         public int IdleWorkerCount()
@@ -154,7 +173,8 @@ namespace LivingNation.Presentation
         private string ContextHint()
         {
             if (!hasPointer) return null;
-            if (rig.Mode == PlayCameraMode.HeroFollow) return "우클릭: 주인공 이동 · F4: 탑뷰";
+            if (rig.Mode == PlayCameraMode.HeroFollow) return "우클릭: 왕 이동 · Tab: 자유 맵 시점";
+            if (MapOnlyPanMode) return "드래그 / WASD: 지도·이웃나라 자유 탐색 · M: 캐릭터 표시 · Tab: 왕 시점";
             Vector3 world = rig.PanelToWorld(hud.Root, pointer);
             if (Selection.Units.Count == 0)
             {
@@ -202,7 +222,7 @@ namespace LivingNation.Presentation
         {
             Remember(e.position);
             hud.WorldSurface.Focus();
-            if (e.button == 2)
+            if (e.button == 2 || (e.button == 0 && MapOnlyPanMode && PlacementId == null && rig.Mode == PlayCameraMode.TopView))
             {
                 panning = true;
                 panPointerId = e.pointerId;
@@ -212,6 +232,15 @@ namespace LivingNation.Presentation
             else if (e.button == 1)
             {
                 if (PlacementId != null) CancelPlacement();
+                else if (rig.Mode == PlayCameraMode.TopView)
+                {
+                    rightDown = true;
+                    rightPanning = false;
+                    rightStart = pointer;
+                    rightPointerId = e.pointerId;
+                    panAnchor = rig.PanelToWorld(hud.Root, pointer);
+                    hud.WorldSurface.CapturePointer(e.pointerId);
+                }
                 else IssueContextCommand();
             }
             else if (e.button == 0)
@@ -239,6 +268,20 @@ namespace LivingNation.Presentation
                 rig.MoveBy(panAnchor - current);
                 panAnchor = rig.PanelToWorld(hud.Root, pointer);
             }
+            if (rightDown)
+            {
+                if (!rightPanning && Vector2.Distance(rightStart, pointer) > DragThreshold)
+                {
+                    rightPanning = true;
+                    panAnchor = rig.PanelToWorld(hud.Root, pointer);
+                }
+                if (rightPanning)
+                {
+                    Vector3 current = rig.PanelToWorld(hud.Root, pointer);
+                    rig.MoveBy(panAnchor - current);
+                    panAnchor = rig.PanelToWorld(hud.Root, pointer);
+                }
+            }
             if (leftDown)
             {
                 if (!dragging && Vector2.Distance(dragStart, pointer) > DragThreshold) dragging = true;
@@ -249,11 +292,20 @@ namespace LivingNation.Presentation
         private void OnPointerUp(PointerUpEvent e)
         {
             Remember(e.position);
-            if (e.button == 2 && panning)
+            if ((e.button == 2 || e.button == 0) && panning && e.pointerId == panPointerId)
             {
                 panning = false;
                 if (hud.WorldSurface.HasPointerCapture(panPointerId)) hud.WorldSurface.ReleasePointer(panPointerId);
                 panPointerId = -1;
+            }
+            else if (e.button == 1 && rightDown)
+            {
+                bool wasPanning = rightPanning;
+                rightDown = false;
+                rightPanning = false;
+                if (hud.WorldSurface.HasPointerCapture(rightPointerId)) hud.WorldSurface.ReleasePointer(rightPointerId);
+                rightPointerId = -1;
+                if (!wasPanning) IssueContextCommand();
             }
             else if (e.button == 0 && leftDown)
             {
@@ -273,15 +325,19 @@ namespace LivingNation.Presentation
 
         private void ResetPointerGestures()
         {
-            int previousLeft = leftPointerId, previousPan = panPointerId;
+            int previousLeft = leftPointerId, previousPan = panPointerId, previousRight = rightPointerId;
             leftDown = false;
             dragging = false;
             panning = false;
+            rightDown = false;
+            rightPanning = false;
             leftPointerId = -1;
             panPointerId = -1;
+            rightPointerId = -1;
             hud.HideDragBox();
             if (previousLeft >= 0 && hud.WorldSurface.HasPointerCapture(previousLeft)) hud.WorldSurface.ReleasePointer(previousLeft);
             if (previousPan >= 0 && hud.WorldSurface.HasPointerCapture(previousPan)) hud.WorldSurface.ReleasePointer(previousPan);
+            if (previousRight >= 0 && hud.WorldSurface.HasPointerCapture(previousRight)) hud.WorldSurface.ReleasePointer(previousRight);
         }
 
         private void OnWheel(WheelEvent e)
@@ -609,6 +665,7 @@ namespace LivingNation.Presentation
                     else Selection.Clear();
                     break;
                 case KeyCode.Space: if (first) TogglePause(); break;
+                case KeyCode.Tab:
                 case KeyCode.F4: if (first && ToggleView != null) ToggleView(); break;
                 case KeyCode.Alpha1: case KeyCode.Keypad1: if (first) SetSpeed(1); break;
                 case KeyCode.Alpha2: case KeyCode.Keypad2: if (first) SetSpeed(2); break;

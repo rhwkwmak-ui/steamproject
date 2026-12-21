@@ -250,6 +250,61 @@ namespace LivingNation.ZeldaDirector
             return true;
         }
 
+        // Direct Civilization-style player-initiated technology research (no automatic policy required).
+        public bool TryDirectResearchBranch(string branchId, int playerFactionIndex, IResourceLedger ledger, out string message)
+        {
+            if (ledger == null) throw new ArgumentNullException("ledger");
+            if (branchId == "economy")
+            {
+                if (EconomyResearchTier >= 3) { message = "토목 · 생산 공학 연구가 이미 최고 단계(Lv.3)입니다."; return false; }
+                int goldCost = 70 + EconomyResearchTier * 35;
+                const int woodCost = 12;
+                string missing;
+                if (!ledger.TrySpend(new LedgerCost[] { new LedgerCost("gold", goldCost), new LedgerCost("wood", woodCost) }, out missing))
+                {
+                    message = "연구 자원 부족 (" + missing + ") · 필요 금화 " + goldCost + " · 목재 " + woodCost;
+                    return false;
+                }
+                EconomyResearchTier++;
+                message = "기술 연구 완료: 토목 · 생산 공학 Lv." + EconomyResearchTier + " (시설 생산 효율 +" + (EconomyResearchTier * 6) + "%)";
+                return true;
+            }
+            if (branchId == "military")
+            {
+                if (MilitaryResearchTier >= 3) { message = "군수 제련 · 병기학 연구가 이미 최고 단계(Lv.3)입니다."; return false; }
+                int goldCost = 75 + MilitaryResearchTier * 35;
+                const int ironCost = 12;
+                string missing;
+                if (!ledger.TrySpend(new LedgerCost[] { new LedgerCost("gold", goldCost), new LedgerCost("iron", ironCost) }, out missing))
+                {
+                    message = "연구 자원 부족 (" + missing + ") · 필요 금화 " + goldCost + " · 철 " + ironCost;
+                    return false;
+                }
+                MilitaryResearchTier++;
+                tactical.BoostFriendlyMoraleNear(playerFactionIndex, new GridCoord(16, 16), 64, 15, 25);
+                message = "기술 연구 완료: 군수 제련 · 병기학 Lv." + MilitaryResearchTier + " (전군 사기 +15 · 체력 정비 완료)";
+                return true;
+            }
+            if (branchId == "civic")
+            {
+                if (CivicResearchTier >= 3) { message = "왕립 학술 · 시민 복지 연구가 이미 최고 단계(Lv.3)입니다."; return false; }
+                int goldCost = 70 + CivicResearchTier * 35;
+                const int stoneCost = 8;
+                string missing;
+                if (!ledger.TrySpend(new LedgerCost[] { new LedgerCost("gold", goldCost), new LedgerCost("stone", stoneCost) }, out missing))
+                {
+                    message = "연구 자원 부족 (" + missing + ") · 필요 금화 " + goldCost + " · 석재 " + stoneCost;
+                    return false;
+                }
+                CivicResearchTier++;
+                Happiness = Math.Min(100.0, Happiness + 10.0);
+                message = "기술 연구 완료: 왕립 학술 · 시민 복지 Lv." + CivicResearchTier + " (시민 행복도 +10 상승)";
+                return true;
+            }
+            message = "알 수 없는 기술 분야입니다.";
+            return false;
+        }
+
         public void Update(
             double dt,
             int playerFactionIndex,

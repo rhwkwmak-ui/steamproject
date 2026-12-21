@@ -162,3 +162,13 @@ GPT 작성. 목표·행동 안내·탐험과 주둔지 결말·저장/종료 메
 | AI-TEXT-011 | Antigravity(및 직전 CASUALRULE 국정 방침 문구 인계분 포함), 2026-12-08. 사용자 결정 D-022에 맞춰 한국어 병종·특성·개조·국정 안내 작성 | `Core/Director/DirectorDefinitions.cs`·`TacticalCommandSystem.cs`, `Core/Sim/IntegratedWorld.Director.cs`·`IntegratedWorld.RealmDirection.cs`, `Presentation/DirectorHudPanel.cs`·`PrototypeBootstrap.Frontier.cs`·`PrototypeHud.cs` | 개발 플레이어 포함. 실시간 외부 LLM 호출 없음. 출시 전 문구·Steam 설문 대조 대기 |
 
 2026-12-08 [Antigravity] 수정 이력: AI-VIS-010/AI-TEXT-011 추가. 기존 항목은 수정하지 않았다.
+
+
+## 2026-12-21 [Antigravity] R08 이웃 나라 광역 맵·SCV 채집/화물 도트·문명식 건물/기술 도감·설정창
+
+| ID | 도구·날짜·출처 | 게임 내 실제 사용처 | 상태 |
+|---|---|---|---|
+| AI-VIS-015 | Antigravity, 2026-12-21. 외부 이미지·폰트·상용 에셋 복제 없이 런타임 절차 픽셀 및 지형 메쉬 코드 작성 | `Presentation/DirectorPixelArt.cs`, `PrototypeMapView.cs`, `PrototypeMapView.Neighbors.cs`, `FieldLandscape.cs`, `CivilizationCodexPanel.cs`. 일꾼 채집 곡괭이/도끼 2프레임 스윙, 광석 스파크/나무 파편 3프레임 이펙트, 5종 자원 운반 화물(통나무/미네랄 철/금광석/석재/곡물 바구니) 14×14 도트, `104×104` 이웃 7개국 국경/하천/석조 다리 투영 및 건물·기술 도감 카드 일러스트 | 프로토타입 렌더 포함. 외부 에셋 라이선스 없음. 정식 상업 원화 승인 아님 |
+| AI-TEXT-015 | Antigravity, 2026-12-21. 사용자 결정 D-023에 근거해 한국어 건물/기술 도감·화면 설정·이웃 나라 외교 배너·시점 안내 문구 작성 | `Presentation/CivilizationCodexPanel.cs`, `DisplaySettingsModal.cs`, `PrototypeMapView.Neighbors.cs`, `PrototypeBootstrap.Hero.cs`, `PrototypeHud.cs`, `Core/Sim/IntegratedWorld.Director.cs`. `"서기 N년"` 연도 표시, 건물/기술 효과 설명, 해상도·창 모드 설정창, 이웃 왕국 배너 및 `Tab`/`M` 시점 안내 | 개발 플레이어 포함. 실시간 외부 LLM 호출 없음. 출시 전 문구·Steam 설문 대조 대기 |
+
+2026-12-21 [Antigravity] 수정 이력: 기존 AI-TEXT-011~014 번호와의 중복을 피해 R08 항목을 AI-VIS-015/AI-TEXT-015로 추가했다. 기존 항목은 수정하지 않았다.

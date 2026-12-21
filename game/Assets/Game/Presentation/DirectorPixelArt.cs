@@ -20,6 +20,11 @@ namespace LivingNation.Presentation
         private readonly Sprite[] steamFx = new Sprite[2];
         private readonly Sprite[] shockFx = new Sprite[2];
         private readonly Sprite[] specCrests = new Sprite[4];
+        private readonly Dictionary<string, Sprite> cargoSprites = new Dictionary<string, Sprite>();
+        private readonly Sprite[] axeSwingFrames = new Sprite[2];
+        private readonly Sprite[] pickSwingFrames = new Sprite[2];
+        private readonly Sprite[] woodChipFrames = new Sprite[3];
+        private readonly Sprite[] oreSparkFrames = new Sprite[3];
         private readonly Sprite sanctuaryFx;
         private readonly Sprite manaFx;
         public readonly Sprite ParticleDot;
@@ -39,6 +44,21 @@ namespace LivingNation.Presentation
             specCrests[1] = BuildSpecCrest(CombatSpecialization.BulwarkArmor);
             specCrests[2] = BuildSpecCrest(CombatSpecialization.DeadeyeWeapons);
             specCrests[3] = BuildSpecCrest(CombatSpecialization.SwiftVanguard);
+            cargoSprites["wood"] = BuildCargoSprite("wood");
+            cargoSprites["iron"] = BuildCargoSprite("iron");
+            cargoSprites["gold"] = BuildCargoSprite("gold");
+            cargoSprites["stone"] = BuildCargoSprite("stone");
+            cargoSprites["food"] = BuildCargoSprite("food");
+            for (int f = 0; f < 2; f++)
+            {
+                axeSwingFrames[f] = BuildToolSwingSprite(false, f);
+                pickSwingFrames[f] = BuildToolSwingSprite(true, f);
+            }
+            for (int f = 0; f < 3; f++)
+            {
+                woodChipFrames[f] = BuildHarvestSparkSprite(false, f);
+                oreSparkFrames[f] = BuildHarvestSparkSprite(true, f);
+            }
             sanctuaryFx = BuildHaloEffect(0xffd86b, 0xfff3b8);
             manaFx = BuildHaloEffect(0x52f2d2, 0xb8fff0);
             ParticleDot = BuildSimpleParticle(3, 3, 0xfff2a6);
@@ -50,6 +70,27 @@ namespace LivingNation.Presentation
         {
             int idx = (int)spec;
             return (idx >= 1 && idx < specCrests.Length) ? specCrests[idx] : null;
+        }
+
+        public Sprite ResourceCargo(string resourceId)
+        {
+            Sprite sp;
+            if (!string.IsNullOrEmpty(resourceId) && cargoSprites.TryGetValue(resourceId, out sp)) return sp;
+            return cargoSprites["wood"];
+        }
+
+        public Sprite HarvestToolSwing(string resourceId, int frame)
+        {
+            bool mining = resourceId == "iron" || resourceId == "gold" || resourceId == "stone";
+            Sprite[] arr = mining ? pickSwingFrames : axeSwingFrames;
+            return arr[(frame & 0x7fffffff) % arr.Length];
+        }
+
+        public Sprite HarvestSpark(string resourceId, int frame)
+        {
+            bool mining = resourceId == "iron" || resourceId == "gold" || resourceId == "stone";
+            Sprite[] arr = mining ? oreSparkFrames : woodChipFrames;
+            return arr[(frame & 0x7fffffff) % arr.Length];
         }
 
         public Sprite Hero(string raceId, int frame)
@@ -516,6 +557,111 @@ namespace LivingNation.Presentation
             c.Rect(0, 1, 6, 1, 0xffe478);
             c.Rect(5, 0, 3, 3, 0xffffff);
             return ToSprite(c, "ProjectileStreak", 0.5f);
+        }
+
+        // StarCraft SCV-style visible hauled resource bundles (timber logs, blue iron mineral crystal, gold nugget, stone block, grain sheaf).
+        private Sprite BuildCargoSprite(string kind)
+        {
+            var c = new Canvas(14, 14);
+            if (kind == "wood")
+            {
+                // Two bundled timber logs with rope strap & bright golden cut-rings
+                c.Rect(2, 7, 9, 4, 0x754a28);
+                c.Rect(3, 4, 9, 4, 0x8f5c34);
+                c.Rect(10, 7, 2, 4, 0xe8c488);
+                c.Rect(11, 4, 2, 4, 0xf4d69c);
+                c.Rect(6, 4, 2, 7, 0xd8b45c); // rope tie
+            }
+            else if (kind == "iron")
+            {
+                // SCV-style gleaming sky-blue & silver mineral shard cluster!
+                c.Rect(4, 5, 6, 6, 0x3a9ad9);
+                c.Rect(5, 2, 3, 8, 0x62d4ff);
+                c.Rect(2, 6, 3, 5, 0x4eb8f0);
+                c.Rect(8, 4, 3, 6, 0x8cf0ff);
+                c.Dot(6, 3, 0xffffff);
+                c.Dot(9, 5, 0xffffff);
+            }
+            else if (kind == "gold")
+            {
+                // Sparkling golden ore nugget cluster
+                c.Oval(7, 8, 4, 3, 0xd8961e);
+                c.Rect(4, 4, 6, 5, 0xffcf40);
+                c.Rect(5, 3, 3, 3, 0xfff08a);
+                c.Dot(6, 3, 0xffffff);
+                c.Dot(9, 6, 0xffffff);
+            }
+            else if (kind == "stone")
+            {
+                // Dressed granite quarry stone block
+                c.Rect(3, 5, 8, 6, 0x8c929a);
+                c.Rect(3, 4, 8, 3, 0xc2c8d0);
+                c.Rect(4, 5, 5, 2, 0xe2e6ec);
+            }
+            else // food
+            {
+                // Golden harvest grain sheaf & red apple crate
+                c.Rect(3, 7, 8, 4, 0x8c5a32);
+                c.Rect(4, 4, 6, 4, 0xf2c84b);
+                c.Dot(5, 5, 0xe83b30);
+                c.Dot(8, 5, 0xe83b30);
+            }
+            c.Outline(0x181216);
+            return ToSprite(c, "Cargo_" + kind, 0.5f);
+        }
+
+        private Sprite BuildToolSwingSprite(bool pickaxe, int frame)
+        {
+            var c = new Canvas(14, 14);
+            if (frame == 0)
+            {
+                // Raised overhead strike pose
+                c.Rect(4, 5, 2, 7, 0x7c5230);
+                if (pickaxe)
+                {
+                    c.Rect(2, 2, 7, 2, 0xd4e4f4);
+                    c.Dot(9, 3, 0xffffff);
+                }
+                else
+                {
+                    c.Rect(5, 2, 4, 4, 0xdce8f2);
+                    c.Dot(8, 3, 0xffffff);
+                }
+            }
+            else
+            {
+                // Downward impact arc + motion streak
+                c.Rect(5, 7, 6, 2, 0x7c5230);
+                c.Rect(9, 6, 4, 4, pickaxe ? 0x82e8ff : 0xe8f4ff);
+                c.Dot(7, 3, 0xffffff);
+                c.Dot(9, 4, 0xfff2a6);
+            }
+            c.Outline(0x181216);
+            return ToSprite(c, (pickaxe ? "PickSwing_" : "AxeSwing_") + frame, 0.5f);
+        }
+
+        private Sprite BuildHarvestSparkSprite(bool oreSpark, int frame)
+        {
+            var c = new Canvas(14, 14);
+            int spread = frame + 1;
+            if (oreSpark)
+            {
+                // SCV mineral welding / mining spark burst!
+                c.Rect(6, 6, 2, 2, 0xffffff);
+                c.Dot(6 - spread * 2, 6 - spread, 0x66f2ff);
+                c.Dot(7 + spread * 2, 5 - spread, 0xffe46b);
+                c.Dot(5 - spread, 7 + spread, 0xffe46b);
+                c.Dot(8 + spread, 8 + spread, 0x66f2ff);
+            }
+            else
+            {
+                // Flying wood chips & leaf splinters
+                c.Rect(5 - spread, 5 - spread, 2, 2, 0xd8a868);
+                c.Rect(8 + spread, 4 - spread / 2, 2, 1, 0xc48c4c);
+                c.Dot(7 + spread, 8 + spread, 0x62c852);
+                c.Dot(4 - spread, 8, 0xe8c488);
+            }
+            return ToSprite(c, (oreSpark ? "OreSpark_" : "WoodChip_") + frame, 0.5f);
         }
 
         // ---- 3. Field Landmarks (Ancient Ruin, Spirit Shrine, Flame Dragon Boss Altar) ---------

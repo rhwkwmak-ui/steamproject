@@ -97,6 +97,7 @@ namespace LivingNation.Presentation
         private sealed class UnitView
         {
             public GameObject Root; public SpriteRenderer Body; public SpriteRenderer Ring; public SpriteRenderer Cargo;
+            public SpriteRenderer ToolSwing; public SpriteRenderer HarvestSpark;
             public MeshFilter ShadowFilter; public MeshRenderer ShadowRenderer; public SpriteRenderer Crown;
             public Vector3 World;
         }
@@ -138,7 +139,9 @@ namespace LivingNation.Presentation
         private readonly MaterialPropertyBlock shadowBlock = new MaterialPropertyBlock();
         private readonly Material shadowMaterial;
 
-        public PrototypeMapView(Transform parent, GameSimulation sim, PrototypeConfig config, WorldDefinition economy = null)
+        public bool HideCharactersInMapView { get; set; }
+
+        public PrototypeMapView(Transform parent, GameSimulation sim, PrototypeConfig config, WorldDefinition economy = null, IntegratedWorld fullWorld = null)
         {
             this.economy = economy;
             root = new GameObject("World").transform;
@@ -147,8 +150,10 @@ namespace LivingNation.Presentation
             overlayMaterial = SpriteMaterials.Overlay();
             shadowMaterial = SpriteMaterials.Shadow();
             ReadStyle(config);
-            landscape = new FieldLandscape(root,sim.Map);
+            EnsureDirectorArt();
+            landscape = fullWorld != null ? BuildExpandedContinentalLandscape(sim.Map, fullWorld) : new FieldLandscape(root, sim.Map);
             StampCrags(sim.Map);
+            if (fullWorld != null) InitializeNeighborRealms(fullWorld);
             previewOutline = CreateRenderer("PreviewOutline", sprites.TileOutline, Color.white, OverlayOrder + 32, true);
             previewOutline.enabled = false;
             previewGhost = CreateRenderer("PreviewGhost", sprites.Pixel, Color.white, OverlayOrder + 35);
@@ -296,6 +301,8 @@ namespace LivingNation.Presentation
         {
             alive.Clear();
             IList<Unit> units = sim.Units;   // indexed loops: no enumerator allocation per frame
+            int animTick = (int)Mathf.Floor(simTime * 7f);
+            int swingTick = (int)Mathf.Floor(simTime * 8f);
             for (int i = 0; i < units.Count; i++)
             {
                 Unit unit = units[i];
@@ -307,18 +314,27 @@ namespace LivingNation.Presentation
                 Vector3 world = IsoProjection.MapToWorld(mx, my);
                 view.World = world;
                 view.Root.transform.localPosition = IsoProjection.MapToGround(mx, my);
+
+                if (HideCharactersInMapView)
+                {
+                    view.Root.SetActive(false);
+                    continue;
+                }
+                if (!view.Root.activeSelf) view.Root.SetActive(true);
+
                 bool walking = unit.X != unit.PreviousX || unit.Y != unit.PreviousY;
+                bool gathering = unit.State == UnitState.Gathering && !unit.Def.IsLeaderHero;
                 Sprite frame;
                 if (unit.Def.IsLeaderHero)
                 {
                     EnsureDirectorArt();
                     string raceId = sim.RacialRules != null ? sim.RacialRules.id : "human";
-                    frame = directorArt.Hero(raceId, walking ? ((int)Mathf.Floor(simTime * 7f) + unit.Id) : 0);
+                    frame = directorArt.Hero(raceId, walking ? (animTick + unit.Id) : 0);
                 }
                 else
                 {
-                    frame = walking && sprites.UnitWalk != null && sprites.UnitWalk.Length > 0
-                        ? sprites.UnitWalk[((int)Mathf.Floor(simTime * 7f) + unit.Id) % sprites.UnitWalk.Length]
+                    frame = (walking || gathering) && sprites.UnitWalk != null && sprites.UnitWalk.Length > 0
+                        ? sprites.UnitWalk[(animTick + unit.Id) % sprites.UnitWalk.Length]
                         : sprites.Unit;
                 }
                 if (view.Body.sprite != frame)
@@ -326,14 +342,59 @@ namespace LivingNation.Presentation
                     view.Body.sprite = frame;
                     if (view.ShadowFilter != null) ShowShadow(view.ShadowFilter, view.ShadowRenderer, frame);
                 }
+
+                // StarCraft SCV-style harvesting lean/swing + flying sparks/wood-chips & carried resource cargo!
+                Vector2 gatherDir = new Vector2(0.18f, 0.08f);
+                string gatherRes = unit.GatherResourceId ?? "wood";
+                if (gathering && unit.TargetNodeId != 0)
+                {
+                    ResourceNode targetNode = sim.FindNode(unit.TargetNodeId);
+                    if (targetNode != null)
+                    {
+                        gatherRes = targetNode.Def.Id;
+                        Vector3 nodeIso = IsoProjection.CellCentre(targetNode.Cell);
+                        Vector2 diff = new Vector2(nodeIso.x - world.x, nodeIso.y - world.y);
+                        if (diff.sqrMagnitude > 0.001f) gatherDir = diff.normalized * 0.22f;
+                    }
+                    float chopPulse = Mathf.Sin(simTime * 16f + unit.Id * 1.7f);
+                    view.Body.transform.localPosition = new Vector3(gatherDir.x * Mathf.Max(0f, chopPulse) * 0.35f, Mathf.Abs(chopPulse) * 0.04f, 0f);
+
+                    int sFrame = (swingTick + unit.Id) & 1;
+                    view.ToolSwing.enabled = true;
+                    view.ToolSwing.sprite = directorArt.HarvestToolSwing(gatherRes, sFrame);
+                    view.ToolSwing.transform.localPosition = new Vector3(gatherDir.x * 0.85f, 0.34f + (sFrame == 0 ? 0.08f : -0.02f), 0f);
+
+                    view.HarvestSpark.enabled = sFrame == 1;
+                    if (view.HarvestSpark.enabled)
+                    {
+                        view.HarvestSpark.sprite = directorArt.HarvestSpark(gatherRes, (swingTick / 2 + unit.Id) % 3);
+                        view.HarvestSpark.transform.localPosition = new Vector3(gatherDir.x * 1.35f, 0.32f, 0f);
+                    }
+                }
+                else
+                {
+                    view.Body.transform.localPosition = Vector3.zero;
+                    view.ToolSwing.enabled = false;
+                    view.HarvestSpark.enabled = false;
+                }
+
                 int order = IsoProjection.SortOrder(world.y, 0);
                 view.Body.sortingOrder = order;
                 view.Ring.sortingOrder = order - 1;
-                view.Cargo.sortingOrder = order + 1;
+                view.Cargo.sortingOrder = order + 2;
+                view.ToolSwing.sortingOrder = order + 2;
+                view.HarvestSpark.sortingOrder = order + 3;
                 if (view.Crown != null) view.Crown.sortingOrder = order + 2;
                 view.Ring.enabled = selection.Units.Contains(unit.Id) || unit.Def.IsLeaderHero;
-                view.Cargo.enabled = unit.CarryAmount > 0;
-                if (view.Cargo.enabled) view.Cargo.color = ColorOf(unit.CarryResourceId);
+
+                view.Cargo.enabled = unit.CarryAmount > 0 && !unit.Def.IsLeaderHero;
+                if (view.Cargo.enabled)
+                {
+                    view.Cargo.sprite = directorArt.ResourceCargo(unit.CarryResourceId);
+                    view.Cargo.color = Color.white;
+                    float haulBounce = walking ? Mathf.Abs(Mathf.Sin(simTime * 11f + unit.Id)) * 0.05f : 0f;
+                    view.Cargo.transform.localPosition = new Vector3(0.16f, 0.44f + haulBounce, 0f);
+                }
             }
             RemoveStale(unitViews, delegate(UnitView v) { UnityEngine.Object.Destroy(v.Root); });
         }
@@ -357,8 +418,14 @@ namespace LivingNation.Presentation
             Shadow(view.Body,.52f);
             view.ShadowFilter = CastShadow(view.Body);
             if (view.ShadowFilter != null) view.ShadowRenderer = view.ShadowFilter.GetComponent<MeshRenderer>();
+            EnsureDirectorArt();
             view.Ring = Child(view.Root, "Ring", sprites.TileOutline, new Color(1f, 0.92f, 0.3f), Vector3.zero, new Vector3(0.6f, 0.6f, 1f), true);
-            view.Cargo = Child(view.Root, "Cargo", sprites.Pixel, Color.white, new Vector3(0.1f, 0.5f, 0f), new Vector3(4f, 4f, 1f), false);
+            view.Cargo = Child(view.Root, "Cargo", directorArt.ResourceCargo("wood"), Color.white, new Vector3(0.16f, 0.44f, 0f), new Vector3(0.95f, 0.95f, 1f), false);
+            view.Cargo.enabled = false;
+            view.ToolSwing = Child(view.Root, "ToolSwing", directorArt.HarvestToolSwing("wood", 0), Color.white, new Vector3(0.18f, 0.36f, 0f), new Vector3(0.95f, 0.95f, 1f), false);
+            view.ToolSwing.enabled = false;
+            view.HarvestSpark = Child(view.Root, "HarvestSpark", directorArt.HarvestSpark("wood", 0), Color.white, new Vector3(0.24f, 0.34f, 0f), Vector3.one, true);
+            view.HarvestSpark.enabled = false;
             return view;
         }
 

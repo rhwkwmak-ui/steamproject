@@ -16,6 +16,8 @@ namespace LivingNation.Presentation
         private IntegratedWorld world;
         private IntegratedOverlay overlay;
         private RealmAtlas atlas;
+        private DisplaySettingsModal settingsModal;
+        private CivilizationCodexPanel codexPanel;
         private SimClock clock;
         private CameraRig rig;
         private PrototypeMapView view;
@@ -30,6 +32,16 @@ namespace LivingNation.Presentation
         public GameSimulation Simulation { get { return sim; } }
         public SimClock Clock { get { return clock; } }
         public bool Ready { get; private set; }
+        internal bool IsAnyModalOpen
+        {
+            get
+            {
+                return (overlay != null && overlay.IsOpen)
+                    || (atlas != null && atlas.IsOpen)
+                    || (settingsModal != null && settingsModal.IsOpen)
+                    || (codexPanel != null && codexPanel.IsOpen);
+            }
+        }
 
         private void Start()
         {
@@ -53,7 +65,8 @@ namespace LivingNation.Presentation
             sim.EnsureLeaderHero();
             if (clock == null) clock = new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame);
             rig = new CameraRig(transform, setup.Config.camera, sim.Map.Width, sim.Map.Height);
-            view = new PrototypeMapView(transform, sim, setup.Config, world.Definition);
+            rig.SetWorldCellExtents(PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMaxCell, PrototypeMapView.WorldMaxCell);
+            view = new PrototypeMapView(transform, sim, setup.Config, world.Definition, world);
 
             var options = new List<BuildOption>();
             var hotkeys = new Dictionary<KeyCode, string>();
@@ -85,16 +98,55 @@ namespace LivingNation.Presentation
             actions.RemoveUnits = delegate { input.RemoveSelected(); };
             actions.SelectIdle = delegate { input.SelectNextIdle(); };
             actions.CancelSelected = delegate { input.CancelSelected(); };
+            actions.OpenSettings = delegate { if (settingsModal != null) settingsModal.Toggle(); };
             hud = new PrototypeHud(gameObject, options, actions);
             input = new PlayerInputController(sim, clock, hud, view, rig, hotkeys);
             overlay = new IntegratedOverlay(hud.Root, world, () => input.Selection.Building, SaveFromMenu, LoadSession, NewSession);
             atlas = new RealmAtlas(transform,hud.Root,rig.Camera,world,overlay.Audience);
             hud.AttachIntegratedControls();
+            view.AttachNeighborBanners(hud.Root, world, overlay.Audience);
+            settingsModal = new DisplaySettingsModal(hud.Root, hud.Settings);
+            codexPanel = new CivilizationCodexPanel(hud.Root, world, setup.Config, BeginPlacementFromCodex,
+                (msg, warn) => hud.ShowNotice(msg, warn, Time.unscaledTime));
+
+            var buildingsBtn = new UnityEngine.UIElements.Button(() => ToggleCodex("buildings"))
+            {
+                text = "건물 [F2]",
+                name = "open-buildings-tab",
+                tooltip = "문명 건물 도감 및 건설 배치 창을 엽니다 (단축키 F2)"
+            };
+            var techBtn = new UnityEngine.UIElements.Button(() => ToggleCodex("tech"))
+            {
+                text = "기술 [F3]",
+                name = "open-tech-tab",
+                tooltip = "문명 기술 연구 창을 엽니다 (단축키 F3)"
+            };
+            hud.AttachRealmBarButton(buildingsBtn, 102, 2);
+            hud.AttachRealmBarButton(techBtn, 102, 3);
+
             InitializeHeroView();
             InitializeDirectorPresentation();
             InitializeFrontierChapter();
 
             RefreshHud();
+        }
+
+        public void ToggleCodex(string tab)
+        {
+            if (codexPanel == null || (atlas != null && atlas.IsOpen) || (overlay != null && overlay.IsOpen)) return;
+            if (settingsModal != null && settingsModal.IsOpen) settingsModal.Close();
+            hud.SetMenuOpen(false);
+            codexPanel.Toggle(tab);
+        }
+
+        private void BeginPlacementFromCodex(string buildingId)
+        {
+            if (ViewMode == PlayCameraMode.HeroFollow)
+                SetPlayView(PlayCameraMode.TopView);
+            if (IsCharacterFreeMapOnly)
+                SetCharacterFreeMapOnly(false);
+            input.BeginPlacement(buildingId);
+            hud.ShowNotice("건설할 빈 땅을 좌클릭해 배치하세요 (우클릭 또는 Esc로 취소).", false, Time.unscaledTime);
         }
 
         private void Update()
@@ -113,7 +165,12 @@ namespace LivingNation.Presentation
                 if (message != null) hud.ShowNotice(message, warning, now);
             }
 
-            if (overlay.IsOpen || atlas.IsOpen) input.OnFocusLost(); else input.Update(Time.unscaledDeltaTime);
+            if (settingsModal != null)
+            {
+                rig.PanSpeedMultiplier = settingsModal.CameraPanSpeedMultiplier;
+                input.EdgePanEnabled = settingsModal.EdgePanEnabled;
+            }
+            if (IsAnyModalOpen) input.OnFocusLost(); else input.Update(Time.unscaledDeltaTime);
             view.Sync(sim, clock.Alpha, input.Selection, now);
             UpdateHeroView();
             UpdateDirectorPresentation(now);
@@ -122,6 +179,7 @@ namespace LivingNation.Presentation
             {
                 RefreshHud();
                 overlay.Refresh();
+                if (codexPanel != null) codexPanel.RefreshIfOpen();
                 nextHudRefresh = now + 0.1f;
             }
         }
@@ -140,8 +198,7 @@ namespace LivingNation.Presentation
             }
             string resources = text.ToString();
             string population = "인구 " + sim.PopulationUsed + "/" + sim.PopulationCap;
-            int minute = sim.MinuteOfDay;
-            string time = sim.Day + "일차 " + (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
+            string time = FormatCivilizationYear(sim);
             hud.SetTopBar(resources, population, time);
             hud.SetSpeed(clock.Paused, clock.Speed);
             hud.SetIdleCount(input.IdleWorkerCount());
@@ -299,9 +356,16 @@ namespace LivingNation.Presentation
             if (!focused && input != null) input.OnFocusLost();
         }
 
+        public static string FormatCivilizationYear(GameSimulation sim)
+        {
+            int year = 1 + (sim != null ? (int)Math.Floor(sim.ElapsedSeconds / 10.0) : 0);
+            return "서기 " + year + "년";
+        }
+
         private void OnDestroy()
         {
             DisposeDirectorPresentation();
+            if (codexPanel != null) codexPanel.Dispose();
             if (atlas != null) atlas.Dispose();
             if (overlay != null) overlay.Dispose();
             if (hud != null) hud.Dispose();

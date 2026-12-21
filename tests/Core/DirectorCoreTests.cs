@@ -23,6 +23,7 @@ internal static class DirectorCoreTests
         Run("integrated_world_director_snapshot_determinism", TestIntegratedWorldDirectorSaveRestore);
         Run("racial_12_roster_traits_and_counters", TestRacialRosterTraitsAndCounters);
         Run("multi_resource_tier5_and_specialization_branches", TestMultiResourceTier5AndSpecializations);
+        Run("manual_civilization_technology_research", TestManualCivilizationResearch);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -411,5 +412,27 @@ internal static class DirectorCoreTests
                restoredArcher.EffectiveAttackRangeCells == baseRange + 1 &&
                restoredArcher.EffectiveAttack == archer.EffectiveAttack,
                "Restored specialized Tier 5 unit stats mismatch");
+    }
+
+    private static void TestManualCivilizationResearch()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(9001);
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 2000);
+        stock.Deposit("wood", 200);
+        stock.Deposit("stone", 200);
+        stock.Deposit("iron", 200);
+        stock.Deposit("food", 200);
+
+        string msg;
+        Expect(world.TryResearchTechnology("heritage", out msg) && world.Director.RaceTechnology == 1, "Heritage research failed: " + msg);
+        Expect(world.TryResearchTechnology("economy", out msg) && world.Director.Civic.EconomyResearchTier == 1, "Economy research failed: " + msg);
+        Expect(world.TryResearchTechnology("civic", out msg) && world.Director.Civic.CivicResearchTier == 1, "Civic research failed: " + msg);
+        Expect(world.TryResearchTechnology("military", out msg) && world.Director.Civic.MilitaryResearchTier == 1, "Military research failed: " + msg);
+        Expect(world.TryResearchTechnology("elite", out msg) && world.Director.RaceTechnology == 2, "Elite research failed: " + msg);
     }
 }

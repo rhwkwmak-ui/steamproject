@@ -15,6 +15,7 @@ namespace LivingNation.Presentation
         public Action RemoveUnits;
         public Action SelectIdle;
         public Action CancelSelected;
+        public Action OpenSettings;
     }
 
     internal struct BuildOption
@@ -119,6 +120,7 @@ namespace LivingNation.Presentation
 
         public VisualElement Root { get; private set; }
         public VisualElement WorldSurface { get; private set; }
+        public PanelSettings Settings { get { return panel; } }
 
         public PrototypeHud(GameObject host, IList<BuildOption> buildOptions, HudActions actions)
         {
@@ -213,9 +215,21 @@ namespace LivingNation.Presentation
             AddSpeed(speed, 1, actions); AddSpeed(speed, 2, actions); AddSpeed(speed, 5, actions);
             rightGroup.Add(speed);
 
+            Button settingsButton = ActionButton("설정", delegate
+            {
+                SetMenuOpen(false);
+                if (actions.OpenSettings != null) actions.OpenSettings();
+            }, 58);
+            settingsButton.name = "settings-button";
+            settingsButton.tooltip = "해상도 · 창 모드 · UI 크기 · 카메라 속도 설정 (F10)";
+            settingsButton.style.marginLeft = 8;
+            settingsButton.style.minHeight = 28;
+            settingsButton.style.fontSize = 13;
+            rightGroup.Add(settingsButton);
+
             menuButton = ActionButton("메뉴", ToggleMenu, 66);
             menuButton.name = "menu-button";
-            menuButton.style.marginLeft = 10;
+            menuButton.style.marginLeft = 6;
             menuButton.style.minHeight = 28;
             menuButton.style.fontSize = 13;
             menuButton.style.paddingLeft = 22;
@@ -259,6 +273,15 @@ namespace LivingNation.Presentation
             menuSaveRow = Row();
             menuSaveRow.style.marginTop = 8;
             menuPopup.Add(menuSaveRow);
+            Button menuSettingsBtn = ActionButton("화면 · 해상도 설정 (F10)", delegate
+            {
+                SetMenuOpen(false);
+                if (actions.OpenSettings != null) actions.OpenSettings();
+            }, 0);
+            menuSettingsBtn.name = "menu-open-settings";
+            menuSettingsBtn.style.minHeight = 30;
+            menuSettingsBtn.style.marginTop = 6;
+            menuPopup.Add(menuSettingsBtn);
             var devHeader = Bold(new Label("지도자를 골라 다시 시작"));
             devHeader.style.fontSize = 12; devHeader.style.color = SubtleInk;
             devHeader.style.marginTop = 10; devHeader.style.marginBottom = 4;
@@ -563,13 +586,29 @@ namespace LivingNation.Presentation
         public void AttachViewToggle(Button button)
         {
             StyleSmallButton(button, false);
-            button.style.width = 170;
-            button.style.minWidth = 170;
+            button.style.width = 176;
+            button.style.minWidth = 176;
             button.style.flexShrink = 0;
             button.style.height = 38;
             button.style.marginLeft = 8;
             button.style.fontSize = 14;
             realmActionsBar.Add(button);
+        }
+
+        public void AttachRealmBarButton(Button button, int minWidth = 112, int insertIndex = -1)
+        {
+            StyleSmallButton(button, false);
+            button.style.minWidth = minWidth;
+            button.style.flexShrink = 0;
+            button.style.height = 38;
+            button.style.marginLeft = 8;
+            button.style.paddingLeft = 12;
+            button.style.paddingRight = 12;
+            button.style.fontSize = 14;
+            if (insertIndex >= 0 && insertIndex <= realmActionsBar.childCount)
+                realmActionsBar.Insert(insertIndex, button);
+            else
+                realmActionsBar.Add(button);
         }
 
         private void ToggleMenu() { SetMenuOpen(!menuOpen); }

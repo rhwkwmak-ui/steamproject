@@ -181,6 +181,37 @@ namespace LivingNation.Core.Sim
             return true;
         }
 
+        public bool TryResearchTechnology(string techId, out string message)
+        {
+            if (!HasDirector)
+            {
+                message = "연구 시스템이 초기화되지 않았습니다.";
+                return false;
+            }
+            if (techId == "heritage")
+            {
+                if (director.RaceTechnology >= 1)
+                {
+                    message = "[" + HeritageStudy + "] 기술은 이미 연구가 완료되었습니다.";
+                    return false;
+                }
+                string missing;
+                if (!playerDirectorLedger.TrySpend(new LedgerCost[] { new LedgerCost("gold", 75), new LedgerCost("food", 10) }, out missing))
+                {
+                    message = HeritageStudy + " 연구 자원 부족 (" + missing + ") · 필요 금화 75 · 식량 10";
+                    return false;
+                }
+                director.RaceTechnology = 1;
+                message = "기술 연구 완료: [" + HeritageStudy + "] (식량 시설 생산량 영구 증폭!)";
+                return true;
+            }
+            if (techId == "elite")
+            {
+                return TryUnlockEliteDoctrine(out message);
+            }
+            return director.Civic.TryDirectResearchBranch(techId, PlayerIndex, playerDirectorLedger, out message);
+        }
+
         private static int FindNearPassableRegion(GameSimulation city, GridCoord anchor)
         {
             for (int r = 0; r <= 6; r++)
