@@ -453,3 +453,24 @@
   - [ ] 네 종족 3~6시간 경제 균형과 위임 전환 체감 검증
   - [ ] ICU 줄바꿈 경고 및 다양한 해상도 점검
   - [ ] 국경 원정·본성 함락 선택과 3종 승리 진행 화면 연결
+
+
+## 2026-12-22 [Antigravity] — R09 HD-2D 그래픽·UI 아트 고도화 및 스타크래프트 블러드식 전투 건물 자동 출격 시스템
+
+- **한 일**:
+  - 사용자 요청([D-024](docs/06_결정기록_DEC-000.md))에 따라 HD-2D 셰이더/건물/유닛/UI 아트 고도화와 블러드식 전투 건물 주기적 유닛 생성 & 공격 구역 지정 시스템 구현.
+  - `Resources/PixelSpriteLit.shader`: 4-tap 실루엣 림 라이팅, 청보라 그림자 틴트, 수직 깊이 그라데이션 추가.
+  - `Presentation/DirectorPixelArt.cs` · `PrototypeMapView.cs`: 완공 건물 화로 글로우 헤일로, 유닛 미세 호흡 모션, 신규 HD-2D 전선 병영·궁병 막사·표적 비콘·점선 진격로 도트 추가.
+  - `Core/Director/CombatSpawnerSystem.cs` · `DirectorDefinitions.cs` · `DirectorWorldCoordinator.cs` · `Core/Sim/IntegratedWorld.Director.cs`: 본성/전선 병영/궁병 막사 주기적 자동 출격, 공격 구역 지정, Lv.1→3 증축, 최대 병력 상한, 선택형 스냅샷 직렬화 구현.
+  - `Presentation/PrototypeMapView.Director.cs` · `DirectorHudPanel.cs` · `PrototypeBootstrap.Director.cs`: 병영 상단 실시간 출격 게이지 바, 흐르는 점선 진격로, 맥동 표적 비콘, 황동·흑요석 장식형 명령 독 및 `[공격 구역 지정 [N]]`·`[전선 병영 건설]`·`[궁병 막사 건설]`·`[자동 출격]` 버튼 연결.
+  - Core 테스트 + 30분 벤치마크 **109/109 통과** (`0.0040 ms/tick`, Gen0 `4회`).
+  - Unity 배치 `Compile`은 **Unity Hub 라이선스 미갱신(종료 코드 198, `No valid Unity Editor license found`)**으로 차단되어 `EditMode`/`PlayMode`/`Build`/캡처는 미실행 상태.
+- **변경/추가 파일**:
+  - `game/Assets/Game/Resources/PixelSpriteLit.shader`
+  - `game/Assets/Game/Core/Director/CombatSpawnerSystem.cs`, `DirectorDefinitions.cs`, `DirectorWorldCoordinator.cs`, `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`, `tests/Core/DirectorCoreTests.cs`
+  - `game/Assets/Game/Presentation/DirectorPixelArt.cs`, `PrototypeMapView.cs`, `PrototypeMapView.Director.cs`, `DirectorHudPanel.cs`, `PrototypeBootstrap.Director.cs`
+  - `docs/06_결정기록_DEC-000.md`, `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `docs/ASSET_LICENSES.md`, `coordination/HANDOFF_LOG.md`, `coordination/reports/R09-HD2D-BLOOD-SPAWNERS.md`, `WORKLOG.md`
+- **결정**: [D-024](docs/06_결정기록_DEC-000.md).
+- **다음 할 일**:
+  - [ ] Unity Hub에서 계정 로그인/라이선스 갱신 후 `tools/unity-check.ps1` (`Compile` → `EditMode` → `PlayMode` → `Build`) 및 3시점 화면 캡처 실행
+  - [ ] 새로 빌드된 `LivingNationPrototype.exe`에서 HD-2D 림 라이팅/화로 글로우 및 전선 병영 자동 출격·공격 구역 지정(`N`) 플레이 확인

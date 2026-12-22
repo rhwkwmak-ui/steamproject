@@ -11,7 +11,10 @@ namespace LivingNation.Presentation
     {
         None = 0,
         CaptureZone = 1,
-        DefendPost = 2
+        DefendPost = 2,
+        SetAttackZone = 3,
+        BuildBarracks = 4,
+        BuildOutpost = 5
     }
 
     internal sealed class DirectorHudActions
@@ -25,6 +28,10 @@ namespace LivingNation.Presentation
         public Action<PendingTacticalTool> BeginTacticalTool;
         public Action OrderRestAndSupply;
         public Action ToggleDefaultStance;
+        public Action ToggleGlobalAutoSpawn;
+        public Action<CombatUnitRole> SetSelectedSpawnerRole;
+        public Action UpgradeSelectedSpawner;
+        public Action ToggleSelectedSpawnerAuto;
         public Action UpgradeSelectedCombatUnit;
         public Action<CombatSpecialization> SpecializeSelectedCombatUnit;
         public Action ToggleSelectedCombatUnitStance;
@@ -63,6 +70,11 @@ namespace LivingNation.Presentation
         private readonly Button btnOrderDefend;
         private readonly Button btnOrderRest;
         private readonly Button btnDefaultStance;
+        private readonly Button btnSetAttackZone;
+        private readonly Button btnBuildBarracks;
+        private readonly Button btnBuildOutpost;
+        private readonly Button btnGlobalAutoSpawn;
+        private readonly VisualElement bloodSpawnerRow;
 
         private readonly VisualElement unitCardPanel;
         private readonly Label unitCardTitle;
@@ -111,9 +123,20 @@ namespace LivingNation.Presentation
             dockPanel.style.paddingRight = 10;
             dockPanel.style.paddingTop = 6;
             dockPanel.style.paddingBottom = 7;
-            dockPanel.style.backgroundColor = new Color(.065f,.12f,.14f,.97f);
+            dockPanel.style.backgroundColor = new Color(.055f, .095f, .125f, .96f);
             dockPanel.style.borderTopWidth = 2;
-            dockPanel.style.borderTopColor = new Color(.72f,.60f,.39f);
+            dockPanel.style.borderBottomWidth = 2;
+            dockPanel.style.borderLeftWidth = 2;
+            dockPanel.style.borderRightWidth = 2;
+            var brassGold = new Color(.84f, .68f, .40f, .92f);
+            dockPanel.style.borderTopColor = brassGold;
+            dockPanel.style.borderBottomColor = new Color(.48f, .36f, .20f, .90f);
+            dockPanel.style.borderLeftColor = brassGold;
+            dockPanel.style.borderRightColor = brassGold;
+            dockPanel.style.borderTopLeftRadius = 4;
+            dockPanel.style.borderTopRightRadius = 4;
+            dockPanel.style.borderBottomLeftRadius = 4;
+            dockPanel.style.borderBottomRightRadius = 4;
 
             dockHeader = new Label { name = "director-dock-header" };
             dockHeader.style.fontSize = 15;
@@ -157,6 +180,26 @@ namespace LivingNation.Presentation
             tacticalButtonRow.Add(btnOrderRest);
             tacticalButtonRow.Add(btnDefaultStance);
             dockPanel.Add(tacticalButtonRow);
+
+            bloodSpawnerRow = Row();
+            bloodSpawnerRow.style.flexWrap = Wrap.Wrap;
+            bloodSpawnerRow.style.justifyContent = Justify.Center;
+            bloodSpawnerRow.style.marginTop = 4;
+            bloodSpawnerRow.style.paddingTop = 4;
+            bloodSpawnerRow.style.borderTopWidth = 1;
+            bloodSpawnerRow.style.borderTopColor = new Color(.84f, .68f, .40f, .42f);
+            btnSetAttackZone = MakeButton("공격 구역 지정 [N]", "blood-set-zone", delegate { actions.BeginTacticalTool(PendingTacticalTool.SetAttackZone); });
+            btnBuildBarracks = MakeButton("전선 병영 건설", "blood-build-barracks", delegate { actions.BeginTacticalTool(PendingTacticalTool.BuildBarracks); });
+            btnBuildOutpost = MakeButton("궁병 막사 건설", "blood-build-outpost", delegate { actions.BeginTacticalTool(PendingTacticalTool.BuildOutpost); });
+            btnGlobalAutoSpawn = MakeButton("자동 출격: 켜짐", "blood-toggle-auto", delegate { if (actions.ToggleGlobalAutoSpawn != null) actions.ToggleGlobalAutoSpawn(); });
+            btnSetAttackZone.tooltip = "전투 건물에서 주기적으로 생성된 병력이 집결해 공격할 구역을 지도에 클릭하여 지정합니다 (블러드 방식).";
+            btnBuildBarracks.tooltip = "목재 60·석재 30·금 80: 10초마다 근거리 전열 병사를 자동 생성해 공격 구역으로 출격시킵니다.";
+            btnBuildOutpost.tooltip = "목재 70·석재 25·금 95: 11초마다 원거리 병사를 자동 생성해 공격 구역으로 출격시킵니다.";
+            bloodSpawnerRow.Add(btnSetAttackZone);
+            bloodSpawnerRow.Add(btnBuildBarracks);
+            bloodSpawnerRow.Add(btnBuildOutpost);
+            bloodSpawnerRow.Add(btnGlobalAutoSpawn);
+            dockPanel.Add(bloodSpawnerRow);
             root.Add(dockPanel);
 
             // 3. Left-Bottom Combat Unit Status, Multi-Resource Upgrade & Specialization Card
@@ -272,6 +315,7 @@ namespace LivingNation.Presentation
             bool isHeroView = cameraMode == PlayCameraMode.HeroFollow;
             heroButtonRow.style.display = isHeroView ? DisplayStyle.Flex : DisplayStyle.None;
             tacticalButtonRow.style.display = isHeroView ? DisplayStyle.None : DisplayStyle.Flex;
+            bloodSpawnerRow.style.display = isHeroView ? DisplayStyle.None : DisplayStyle.Flex;
 
             if (isHeroView)
             {
@@ -330,9 +374,31 @@ namespace LivingNation.Presentation
                 for (int i = 0; i < zones.Count; i++)
                     if (zones[i].OwnerFaction == world.PlayerIndex) ownedZones++;
 
-                string toolHint = activeTool == PendingTacticalTool.CaptureZone ? " · [지도 좌클릭: 점령 목표 지정]"
-                    : activeTool == PendingTacticalTool.DefendPost ? " · [지도 좌클릭: 방어 진지 지정]" : "";
-                SetText(dockHeader, "아군 병력 " + ownedCount + "기 (선택 " + selectedSquadCount + "기) · 확보 요충지 " + ownedZones + "/" + zones.Count + " · 적 위협 " + hostiles + "기" + toolHint);
+                string toolHint = activeTool == PendingTacticalTool.CaptureZone ? " · [좌클릭: 점령 목표 지정]"
+                    : activeTool == PendingTacticalTool.DefendPost ? " · [좌클릭: 방어 진지 지정]"
+                    : activeTool == PendingTacticalTool.SetAttackZone ? " · [좌클릭: 자동 출격 공격 구역 지정]"
+                    : activeTool == PendingTacticalTool.BuildBarracks ? " · [좌클릭: 전선 병영 배치]"
+                    : activeTool == PendingTacticalTool.BuildOutpost ? " · [좌클릭: 궁병 막사 배치]" : "";
+                int spawnerCount = dir.Spawners != null ? dir.Spawners.Spawners.Count : 0;
+                double nextWave = 99.0;
+                if (dir.Spawners != null)
+                {
+                    for (int i = 0; i < dir.Spawners.Spawners.Count; i++)
+                        if (dir.Spawners.Spawners[i].AutoSpawnEnabled && dir.Spawners.Spawners[i].CooldownRemaining < nextWave)
+                            nextWave = dir.Spawners.Spawners[i].CooldownRemaining;
+                }
+                string waveHint = (dir.Spawners != null && dir.Spawners.GlobalAutoSpawnEnabled && spawnerCount > 0)
+                    ? (" · 병영 " + spawnerCount + "채 (다음 출격 " + Mathf.Max(0, Mathf.CeilToInt((float)nextWave)) + "초)")
+                    : " · 병영 자동출격 정지";
+                SetText(dockHeader, "병력 " + ownedCount + "기 (선택 " + selectedSquadCount + ") · 거점 " + ownedZones + "/" + zones.Count + " · 적 " + hostiles + waveHint + toolHint);
+                if (dir.Spawners != null)
+                {
+                    SetText(btnGlobalAutoSpawn, dir.Spawners.GlobalAutoSpawnEnabled ? "자동 출격: 켜짐" : "자동 출격: 정지");
+                    StyleButton(btnGlobalAutoSpawn, dir.Spawners.GlobalAutoSpawnEnabled);
+                    StyleButton(btnSetAttackZone, activeTool == PendingTacticalTool.SetAttackZone);
+                    StyleButton(btnBuildBarracks, activeTool == PendingTacticalTool.BuildBarracks);
+                    StyleButton(btnBuildOutpost, activeTool == PendingTacticalTool.BuildOutpost);
+                }
 
                 string raceId = world.Player.Race.id;
                 CombatUnitDef meleeUnit = dir.Rules.FindCombatUnitByRole(raceId, CombatUnitRole.Melee);

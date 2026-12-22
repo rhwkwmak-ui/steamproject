@@ -174,3 +174,13 @@ GPT 작성. 목표·행동 안내·탐험과 주둔지 결말·저장/종료 메
 2026-12-21 [Antigravity] 수정 이력: 기존 AI-TEXT-011~014 번호와의 중복을 피해 R08 항목을 AI-VIS-015/AI-TEXT-015로 추가했다. 기존 항목은 수정하지 않았다.
 
 2026-12-21 [GPT] 수정 이력 · AI-TEXT-016. 국정 업무별 직접·자동 선택, 다음 수확량, 무역협정·긴급 수입, 비축 기준, 직접 지휘·보급, 연구 안내 문구와 데모 안내를 작성했다. 실제 표시 위치는 Core/Sim/IntegratedWorld.RealmDirection.cs, Core/Director/CivicVitalityAndMinisterSystem.cs, Presentation/PrototypeBootstrap.Frontier.cs, CivilizationCodexPanel.cs, DirectorHudPanel.cs, PrototypeBootstrap.Director.cs 및 game/데모_안내.txt다. 개발 플레이어에 포함되며 정식 배포 전 Steam 설문과 대조한다. 이 작업에서 외부 소재·음악이나 실시간 생성 호출은 추가하지 않았다.
+
+
+## 2026-12-22 [Antigravity] R09 HD-2D 전선 병영·궁병 막사·표적 비콘 도트 및 블러드 UI 문구
+
+| ID | 도구·날짜·출처 | 게임 내 실제 사용처 | 상태 |
+|---|---|---|---|
+| AI-VIS-016 | Antigravity, 2026-12-22. 외부 이미지·폰트 복제 없이 절차 픽셀 및 URP HLSL 셰이더 코드 작성 | `Resources/PixelSpriteLit.shader`, `Presentation/DirectorPixelArt.cs`·`PrototypeMapView.cs`·`PrototypeMapView.Director.cs`. 전선 병영(48×46), 궁병 막사(44×50), 공격 구역 표적 비콘(32×32), 따뜻한 화로 글로우 헤일로(24×24), 점선 진격로 도트, 4-tap HD-2D 림 라이팅 | 코드 반영(Unity 빌드 검증 대기). 외부 에셋 라이선스 없음 |
+| AI-TEXT-016 | Antigravity, 2026-12-22. 사용자 결정 D-024 기반 한국어 블러드 병영/공격 구역 안내 문구 작성 | `Core/Director/CombatSpawnerSystem.cs`, `Presentation/DirectorHudPanel.cs`, `PrototypeBootstrap.Director.cs` | 코드 반영. 실시간 외부 LLM 호출 없음 |
+
+2026-12-22 [Antigravity] 수정 이력: AI-VIS-016/AI-TEXT-016 추가. 기존 항목은 수정하지 않았다.

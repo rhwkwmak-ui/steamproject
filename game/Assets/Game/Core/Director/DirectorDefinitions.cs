@@ -286,7 +286,10 @@ namespace LivingNation.ZeldaDirector
         UnitRecruited = 19,
         ZoneTributeReceived = 20,
         UnitSpecialized = 21,
-        RaceTechUnlocked = 22
+        RaceTechUnlocked = 22,
+        CombatWaveSpawned = 23,
+        CombatZoneUpdated = 24,
+        SpawnerConstructed = 25
     }
 
     public enum CombatUnitRole

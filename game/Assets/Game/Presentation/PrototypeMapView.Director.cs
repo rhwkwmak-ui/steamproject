@@ -43,15 +43,33 @@ namespace LivingNation.Presentation
             public SpriteRenderer BarFill;
         }
 
+        private sealed class SpawnerView
+        {
+            public GameObject Root;
+            public SpriteRenderer Body;
+            public SpriteRenderer GlowHalo;
+            public SpriteRenderer Ring;
+            public SpriteRenderer BarBack;
+            public SpriteRenderer BarFill;
+            public MeshFilter ShadowFilter;
+            public MeshRenderer ShadowRenderer;
+            public Vector3 World;
+        }
+
         private DirectorPixelArt directorArt;
         private readonly Dictionary<int, CombatUnitView> combatViews = new Dictionary<int, CombatUnitView>();
         private readonly Dictionary<int, LandmarkView> landmarkViews = new Dictionary<int, LandmarkView>();
         private readonly Dictionary<int, ZoneView> zoneViews = new Dictionary<int, ZoneView>();
+        private readonly Dictionary<int, SpawnerView> spawnerViews = new Dictionary<int, SpawnerView>();
         private readonly List<SpriteRenderer> chemistryOverlayPool = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> weatherParticlePool = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> rallyPathDotPool = new List<SpriteRenderer>();
         private readonly List<ActiveChemistryCell> activeChemistryScratch = new List<ActiveChemistryCell>();
+        private SpriteRenderer attackBeaconSprite;
+        private SpriteRenderer attackBeaconRing;
 
         public int SelectedCombatUnitId { get; set; }
+        public int SelectedSpawnerId { get; set; }
         public HashSet<int> SelectedSquadIds { get { return selectedSquadIds; } }
         private readonly HashSet<int> selectedSquadIds = new HashSet<int>();
 
@@ -72,6 +90,7 @@ namespace LivingNation.Presentation
 
             SyncLandmarks(dir, simTime);
             SyncCaptureZones(dir, world.PlayerIndex);
+            SyncBloodSpawners(dir, world.PlayerIndex, simTime);
             SyncCombatUnits(dir, world.PlayerIndex, alpha, simTime);
             SyncNeighborRealms(world, alpha, simTime);
             SyncChemistryTiles(dir, simTime);
@@ -489,6 +508,187 @@ namespace LivingNation.Presentation
                 }
             }
             return bestId;
+        }
+
+        public int PickCombatSpawner(IntegratedWorld world, Vector3 isoWorld)
+        {
+            if (world == null || !world.HasDirector) return 0;
+            IList<CombatSpawnerBuilding> list = world.Director.Spawners.Spawners;
+            int bestId = 0;
+            float bestDist = 1.15f * 1.15f;
+            for (int i = 0; i < list.Count; i++)
+            {
+                CombatSpawnerBuilding s = list[i];
+                if (s.FactionIndex != world.PlayerIndex) continue;
+                Vector3 pos = IsoProjection.MapToWorld(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
+                float dx = isoWorld.x - pos.x;
+                float dy = (isoWorld.y - 0.35f) - pos.y;
+                float d = dx * dx + dy * dy;
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    bestId = s.Id;
+                }
+            }
+            return bestId;
+        }
+
+        private void SyncBloodSpawners(DirectorWorldCoordinator dir, int playerFaction, float simTime)
+        {
+            if (dir.Spawners == null) return;
+            alive.Clear();
+            IList<CombatSpawnerBuilding> list = dir.Spawners.Spawners;
+            int dotIndex = 0;
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                CombatSpawnerBuilding s = list[i];
+                alive.Add(s.Id);
+                SpawnerView v;
+                if (!spawnerViews.TryGetValue(s.Id, out v))
+                {
+                    v = CreateSpawnerView(s);
+                    spawnerViews.Add(s.Id, v);
+                }
+
+                bool isKeep = s.Kind == CombatSpawnerKind.CastleKeep;
+                Vector3 iso = IsoProjection.MapToWorld(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
+                v.World = iso;
+                v.Root.transform.localPosition = IsoProjection.MapToGround(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
+
+                // Keep uses the existing rendered castle mesh; only show floating spawn progress bar + selection ring.
+                v.Body.enabled = !isKeep;
+                if (v.GlowHalo != null)
+                {
+                    v.GlowHalo.enabled = !isKeep;
+                    if (!isKeep)
+                    {
+                        float pulse = 0.85f + 0.15f * Mathf.Sin(simTime * 5.8f + s.Id);
+                        v.GlowHalo.color = new Color(1f, 0.72f, 0.32f, 0.42f * pulse);
+                        v.GlowHalo.transform.localScale = Vector3.one * (1.85f * pulse);
+                    }
+                }
+                if (v.ShadowRenderer != null) v.ShadowRenderer.enabled = !isKeep;
+
+                int order = IsoProjection.SortOrder(iso.y, 1);
+                if (!isKeep)
+                {
+                    Sprite sp = s.Kind == CombatSpawnerKind.RangedOutpost
+                        ? directorArt.RangedOutpostSprite
+                        : directorArt.ForwardBarracksSprite;
+                    if (v.Body.sprite != sp)
+                    {
+                        v.Body.sprite = sp;
+                        if (v.ShadowFilter != null) ShowShadow(v.ShadowFilter, v.ShadowRenderer, sp);
+                    }
+                    v.Body.sortingOrder = order;
+                    float flash = (float)s.LastSpawnFlash;
+                    v.Body.color = flash > 0.01f
+                        ? Color.Lerp(Color.white, new Color(1f, 0.92f, 0.60f), flash * 0.65f)
+                        : Color.white;
+                }
+
+                bool selected = SelectedSpawnerId == s.Id;
+                v.Ring.enabled = !isKeep || selected;
+                v.Ring.sortingOrder = OverlayOrder + 12;
+                v.Ring.color = selected
+                    ? new Color(1f, 0.92f, 0.28f, 0.95f)
+                    : (s.AutoSpawnEnabled ? new Color(0.95f, 0.56f, 0.26f, 0.65f) : new Color(0.56f, 0.58f, 0.64f, 0.50f));
+
+                float prog = (float)s.Progress01;
+                float barY = isKeep ? 1.85f : 1.50f;
+                float barW = isKeep ? 32f : 26f;
+                v.BarBack.transform.localPosition = new Vector3(-barW * 0.0156f, barY, 0f);
+                v.BarFill.transform.localPosition = new Vector3(-barW * 0.0156f, barY, 0f);
+                v.BarBack.transform.localScale = new Vector3(barW, 4.2f, 1f);
+                v.BarFill.transform.localScale = new Vector3(barW * prog, 2.8f, 1f);
+                v.BarFill.color = !s.AutoSpawnEnabled || !dir.Spawners.GlobalAutoSpawnEnabled
+                    ? new Color(0.55f, 0.58f, 0.65f)
+                    : (s.SpawnRole == CombatUnitRole.Elite ? new Color(0.98f, 0.80f, 0.25f)
+                        : s.SpawnRole == CombatUnitRole.Ranged ? new Color(0.32f, 0.82f, 1f)
+                        : new Color(1f, 0.42f, 0.30f));
+
+                // Animated dashed march path from spawner to target Attack Zone (when visible & friendly)
+                if (s.FactionIndex == playerFaction && s.AutoSpawnEnabled && dir.Spawners.GlobalAutoSpawnEnabled)
+                {
+                    GridCoord target = s.UseGlobalAttackZone ? dir.Spawners.GlobalAttackZoneCell : s.AttackZoneCell;
+                    Vector3 startG = IsoProjection.MapToGround(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
+                    Vector3 endG = IsoProjection.MapToGround(target.X + 0.5f, target.Y + 0.5f);
+                    float dist = Vector3.Distance(startG, endG);
+                    int dots = Mathf.Clamp(Mathf.FloorToInt(dist * 1.15f), 2, 10);
+                    float marchPhase = Mathf.Repeat(simTime * 0.9f, 1f);
+                    for (int d = 0; d < dots; d++)
+                    {
+                        float t = Mathf.Repeat((d + marchPhase) / dots, 1f);
+                        SpriteRenderer dr = GetOrCreateRallyDot(dotIndex++);
+                        dr.enabled = true;
+                        dr.transform.localPosition = Vector3.Lerp(startG, endG, t) + Vector3.up * 0.14f;
+                        dr.color = s.SpawnRole == CombatUnitRole.Ranged
+                            ? new Color(0.42f, 0.88f, 1f, 0.68f)
+                            : new Color(1f, 0.78f, 0.28f, 0.72f);
+                        dr.transform.localScale = Vector3.one * (0.65f + 0.30f * Mathf.Sin(t * Mathf.PI));
+                    }
+                }
+            }
+
+            RemoveStale(spawnerViews, delegate(SpawnerView v) { UnityEngine.Object.Destroy(v.Root); });
+
+            for (int i = dotIndex; i < rallyPathDotPool.Count; i++)
+                rallyPathDotPool[i].enabled = false;
+
+            // Global Attack Zone pulsing Target Beacon & territory ring
+            if (attackBeaconSprite == null)
+            {
+                attackBeaconSprite = CreateRenderer("BloodAttackBeacon", directorArt.AttackZoneBeacon, Color.white, BarOrder - 2, true);
+                attackBeaconRing = CreateRenderer("BloodAttackRing", sprites.DashedOutline, new Color(1f, 0.42f, 0.26f, 0.85f), OverlayOrder + 18, true);
+            }
+            GridCoord zone = dir.Spawners.GlobalAttackZoneCell;
+            Vector3 zoneG = IsoProjection.MapToGround(zone.X + 0.5f, zone.Y + 0.5f);
+            float bPulse = 1f + 0.12f * Mathf.Sin(simTime * 4.2f);
+            attackBeaconSprite.enabled = true;
+            attackBeaconSprite.transform.localPosition = zoneG + Vector3.up * (0.38f + 0.08f * Mathf.Sin(simTime * 3.2f));
+            attackBeaconSprite.transform.localScale = Vector3.one * (1.15f * bPulse);
+
+            attackBeaconRing.enabled = true;
+            attackBeaconRing.transform.localPosition = zoneG;
+            float rScale = Mathf.Max(2.2f, dir.Spawners.GlobalAttackZoneRadius * 1.45f) * (0.96f + 0.05f * Mathf.Sin(simTime * 3.2f));
+            attackBeaconRing.transform.localScale = new Vector3(rScale, rScale, 1f);
+        }
+
+        private SpawnerView CreateSpawnerView(CombatSpawnerBuilding s)
+        {
+            var v = new SpawnerView();
+            v.Root = new GameObject("CombatSpawner_" + s.Id);
+            v.Root.transform.SetParent(root, false);
+            v.Root.transform.localRotation = IsoProjection.Billboard;
+
+            Sprite sp = s.Kind == CombatSpawnerKind.RangedOutpost
+                ? directorArt.RangedOutpostSprite
+                : directorArt.ForwardBarracksSprite;
+            v.Body = Child(v.Root, "Body", sp, Color.white, Vector3.zero, Vector3.one, false);
+            Shadow(v.Body, 1.05f);
+            v.ShadowFilter = CastShadow(v.Body);
+            if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
+
+            v.GlowHalo = Child(v.Root, "BrazierGlow", directorArt.WarmGlowHalo, new Color(1f, 0.72f, 0.32f, 0.4f), new Vector3(0f, 0.48f, 0f), Vector3.one * 1.8f, true);
+            v.GlowHalo.sortingOrder = BarOrder - 4;
+
+            v.Ring = Child(v.Root, "Ring", sprites.TileOutline, new Color(1f, 0.62f, 0.28f), Vector3.zero, new Vector3(1.65f, 1.65f, 1f), true);
+            v.BarBack = Child(v.Root, "SpawnBarBack", sprites.Pixel, new Color(0.05f, 0.05f, 0.08f, 0.88f), new Vector3(-0.4f, 1.5f, 0f), new Vector3(26f, 4.2f, 1f), true);
+            v.BarBack.sortingOrder = BarOrder + 2;
+            v.BarFill = Child(v.Root, "SpawnBarFill", sprites.Pixel, new Color(1f, 0.48f, 0.28f), new Vector3(-0.4f, 1.5f, 0f), new Vector3(26f, 2.8f, 1f), true);
+            v.BarFill.sortingOrder = BarOrder + 3;
+            return v;
+        }
+
+        private SpriteRenderer GetOrCreateRallyDot(int index)
+        {
+            while (rallyPathDotPool.Count <= index)
+            {
+                SpriteRenderer sr = CreateRenderer("RallyPathDot_" + rallyPathDotPool.Count, directorArt.PathDashDot, Color.white, OverlayOrder + 22, true);
+                rallyPathDotPool.Add(sr);
+            }
+            return rallyPathDotPool[index];
         }
     }
 }

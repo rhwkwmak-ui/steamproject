@@ -145,6 +145,18 @@ namespace LivingNation.Core.Sim
             CombatUnit r2 = director.Tactical.SpawnCombatUnit(hostileFaction, "raider_bowman", eastZone, eastZone);
             r2.Policy = RetreatPolicy.HoldToLast;
             director.Tactical.IssueDefendPost(hostileFaction, new int[] { r2.Id }, eastZone, 2, null, 0);
+
+            // Seed the Castle Keep as a live StarCraft Blood-style combat spawner targeting the western frontier zone.
+            CombatSpawnerBuilding keepSpawner = director.Spawners.AddSpawner(
+                PlayerIndex,
+                CombatSpawnerKind.CastleKeep,
+                Player.Race.name + " 본성 병영",
+                castle,
+                CombatUnitRole.Melee,
+                westZone,
+                14.0);
+            director.Spawners.SetGlobalAttackZone(westZone, 3, PlayerIndex, null, null, 0);
+            keepSpawner.UseGlobalAttackZone = true;
         }
 
         public const int EliteUnlockGoldCost = 120;
@@ -326,7 +338,7 @@ namespace LivingNation.Core.Sim
             GameSimulation city = Player.City;
             double hour = city.MinuteOfDay / 60.0;
             int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
-            director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger);
+            director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger, Player.Race.id);
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
             {

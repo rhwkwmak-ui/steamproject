@@ -26,6 +26,10 @@ namespace LivingNation.Presentation
                 BeginTacticalTool = ToggleTacticalTool,
                 OrderRestAndSupply = OrderRestAndSupplyFromUi,
                 ToggleDefaultStance = ToggleDefaultStanceFromUi,
+                ToggleGlobalAutoSpawn = ToggleGlobalAutoSpawnFromUi,
+                SetSelectedSpawnerRole = SetSelectedSpawnerRoleFromUi,
+                UpgradeSelectedSpawner = UpgradeSelectedSpawnerFromUi,
+                ToggleSelectedSpawnerAuto = ToggleSelectedSpawnerAutoFromUi,
                 UpgradeSelectedCombatUnit = UpgradeSelectedCombatUnitFromUi,
                 SpecializeSelectedCombatUnit = SpecializeSelectedCombatUnitFromUi,
                 ToggleUnitControl = ToggleSelectedUnitControl,
@@ -130,6 +134,11 @@ namespace LivingNation.Presentation
                 pendingTacticalTool = PendingTacticalTool.None;
                 return true;
             }
+            if (view.SelectedSpawnerId != 0)
+            {
+                view.SelectedSpawnerId = 0;
+                return true;
+            }
             if (view.SelectedCombatUnitId != 0 || view.SelectedSquadIds.Count > 0)
             {
                 view.SelectedCombatUnitId = 0;
@@ -137,6 +146,42 @@ namespace LivingNation.Presentation
                 return true;
             }
             return false;
+        }
+
+        public void ToggleGlobalAutoSpawnFromUi()
+        {
+            if (world == null || !world.HasDirector || world.Director.Spawners == null) return;
+            world.Director.Spawners.GlobalAutoSpawnEnabled = !world.Director.Spawners.GlobalAutoSpawnEnabled;
+            hud.ShowNotice(
+                world.Director.Spawners.GlobalAutoSpawnEnabled
+                    ? "전투 건물 자동 출격 재개: 주기적으로 병력을 생성해 공격 구역으로 진격합니다."
+                    : "전투 건물 자동 출격 일시 정지.",
+                false,
+                Time.unscaledTime);
+        }
+
+        public void SetSelectedSpawnerRoleFromUi(CombatUnitRole role)
+        {
+            if (world == null || !world.HasDirector || view.SelectedSpawnerId == 0) return;
+            string msg;
+            bool ok = world.Director.Spawners.SetSpawnRole(view.SelectedSpawnerId, role, world.Director.RaceTechnology >= 2, out msg);
+            hud.ShowNotice(msg, !ok, Time.unscaledTime);
+        }
+
+        public void UpgradeSelectedSpawnerFromUi()
+        {
+            if (world == null || !world.HasDirector || view.SelectedSpawnerId == 0) return;
+            string msg;
+            bool ok = world.Director.Spawners.TryUpgradeSpawner(view.SelectedSpawnerId, world.PlayerDirectorLedger, null, world.Director.TickCount, out msg);
+            hud.ShowNotice(msg, !ok, Time.unscaledTime);
+        }
+
+        public void ToggleSelectedSpawnerAutoFromUi()
+        {
+            if (world == null || !world.HasDirector || view.SelectedSpawnerId == 0) return;
+            bool enabled;
+            if (world.Director.Spawners.ToggleSpawnerAuto(view.SelectedSpawnerId, out enabled))
+                hud.ShowNotice("선택한 전투 건물 자동 출격: " + (enabled ? "켜짐" : "정지"), false, Time.unscaledTime);
         }
 
         private bool HandleDirectorLeftClick(Vector3 isoWorld, bool additive)
@@ -156,6 +201,28 @@ namespace LivingNation.Presentation
                 Cell c = IsoProjection.WorldToCell(isoWorld);
                 GridCoord target = new GridCoord(c.X, c.Y);
                 if (!dir.Chemistry.InBounds(target)) return true;
+
+                if (pendingTacticalTool == PendingTacticalTool.SetAttackZone)
+                {
+                    dir.Spawners.SetGlobalAttackZone(target, 3, world.PlayerIndex, dir.Tactical, null, dir.TickCount);
+                    hud.ShowNotice("전투 건물 자동 출격 공격 구역 지정 완료: (" + target.X + ", " + target.Y + ")", false, Time.unscaledTime);
+                    pendingTacticalTool = PendingTacticalTool.None;
+                    return true;
+                }
+
+                if (pendingTacticalTool == PendingTacticalTool.BuildBarracks || pendingTacticalTool == PendingTacticalTool.BuildOutpost)
+                {
+                    CombatSpawnerKind kind = pendingTacticalTool == PendingTacticalTool.BuildOutpost
+                        ? CombatSpawnerKind.RangedOutpost
+                        : CombatSpawnerKind.ForwardBarracks;
+                    CombatSpawnerBuilding created;
+                    string buildMsg;
+                    bool ok = dir.Spawners.TryBuildForwardSpawner(world.PlayerIndex, kind, target, world.PlayerDirectorLedger, null, dir.TickCount, out created, out buildMsg);
+                    hud.ShowNotice(buildMsg, !ok, Time.unscaledTime);
+                    if (ok && created != null) view.SelectedSpawnerId = created.Id;
+                    pendingTacticalTool = PendingTacticalTool.None;
+                    return true;
+                }
 
                 CollectActiveOrAllFriendlySquad(squadCommandScratch);
                 if (squadCommandScratch.Count == 0)
@@ -179,11 +246,25 @@ namespace LivingNation.Presentation
             {
                 councilOpen = false;
                 input.Selection.Clear();
+                view.SelectedSpawnerId = 0;
                 CombatUnit cu = dir.Tactical.FindUnit(pickedCombat);
                 view.SelectedCombatUnitId = pickedCombat;
                 if (!additive) view.SelectedSquadIds.Clear();
                 if (cu != null && cu.FactionIndex == world.PlayerIndex)
                     view.SelectedSquadIds.Add(pickedCombat);
+                return true;
+            }
+
+            int pickedSpawner = view.PickCombatSpawner(world, isoWorld);
+            if (pickedSpawner != 0)
+            {
+                CombatSpawnerBuilding sp = dir.Spawners.Find(pickedSpawner);
+                view.SelectedSpawnerId = pickedSpawner;
+                if (sp != null)
+                {
+                    string roleName = sp.SpawnRole == CombatUnitRole.Elite ? "종족 정예" : (sp.SpawnRole == CombatUnitRole.Ranged ? "원거리 화력" : "근거리 전열");
+                    hud.ShowNotice(sp.DisplayName + " Lv." + sp.UpgradeLevel + " · " + roleName + " 자동 출격 (" + (sp.AutoSpawnEnabled ? "가동중" : "정지") + ") · 누적 " + sp.TotalSpawned + "기", false, Time.unscaledTime);
+                }
                 return true;
             }
 
@@ -288,6 +369,7 @@ namespace LivingNation.Presentation
                 case KeyCode.F: SelectAllFriendlySoldiers(); return true;
                 case KeyCode.Q: ToggleTacticalTool(PendingTacticalTool.CaptureZone); return true;
                 case KeyCode.R: ToggleTacticalTool(PendingTacticalTool.DefendPost); return true;
+                case KeyCode.N: ToggleTacticalTool(PendingTacticalTool.SetAttackZone); return true;
                 case KeyCode.B: OrderRestAndSupplyFromUi(); return true;
             }
             return false;

@@ -73,3 +73,11 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 군비와 확장 | 전열·사격·정예 편성, 요충지 확보, 식량 위기 시 신규 출병 보류 | TacticalCommandSystem, CivicVitalityAndMinisterSystem |
 | 직접 개입 | 국정 위임 안에서 업무별 전환, 부대 직접 지휘와 자동 편제 복귀, F2·F3 직접 조작 | PrototypeBootstrap.Frontier, DirectorHudPanel, CivilizationCodexPanel |
 | 저장 | 직접 맡은 국정 업무와 부대, 정예 선행 연구 여부 보존. 기존 2단계 저장은 기존 두 혜택 유지 | DirectorWorldSnapshot, CombatUnitSnapshot |
+
+
+## 추가 갱신 — 블러드식 전투 건물 자동 출격 & HD-2D 림 라이팅·글로우 (2026-12-22 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 전투 건물 자동 출격(블러드) | 본성·전선 병영·궁병 막사의 주기적 유닛 생성, `Lv.1~3` 증축, 전역/개별 공격 구역 지정, 자동 출격 토글, 최대 병력 상한 | `Core/Director/CombatSpawnerSystem` + `Presentation/PrototypeMapView.Director`·`DirectorHudPanel`·`PrototypeBootstrap.Director`. `DirectorWorldSnapshot.Spawners` 선택 필드 직렬화 ([D-024](06_결정기록_DEC-000.md)) |
+| HD-2D 림 라이팅 & 화로 글로우 | 전 건물·유닛·나무 실루엣 4-tap 림 라이팅, 청보라 그림자 틴트, 완공 건물 따뜻한 글로우 헤일로, 유닛 호흡 모션, 황동·흑요석 명령 독 | `Resources/PixelSpriteLit.shader`, `Presentation/DirectorPixelArt`·`PrototypeMapView`·`DirectorHudPanel` |

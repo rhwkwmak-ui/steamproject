@@ -24,6 +24,7 @@ internal static class DirectorCoreTests
         Run("racial_12_roster_traits_and_counters", TestRacialRosterTraitsAndCounters);
         Run("multi_resource_tier5_and_specialization_branches", TestMultiResourceTier5AndSpecializations);
         Run("manual_civilization_technology_research", TestManualCivilizationResearch);
+        Run("blood_spawner_periodic_wave_and_attack_zone", TestBloodSpawnerSystem);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -434,5 +435,50 @@ internal static class DirectorCoreTests
         Expect(world.TryResearchTechnology("civic", out msg) && world.Director.Civic.CivicResearchTier == 1, "Civic research failed: " + msg);
         Expect(world.TryResearchTechnology("military", out msg) && world.Director.Civic.MilitaryResearchTier == 1, "Military research failed: " + msg);
         Expect(world.TryResearchTechnology("elite", out msg) && world.Director.RaceTechnology == 2, "Elite research failed: " + msg);
+    }
+
+    private static void TestBloodSpawnerSystem()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(777);
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 500);
+        stock.Deposit("wood", 300);
+        stock.Deposit("stone", 200);
+        stock.Deposit("iron", 100);
+
+        Expect(world.Director.Spawners.Spawners.Count == 1, "Castle Keep spawner must be seeded at start");
+        int initialUnits = world.Director.Tactical.Units.Count;
+
+        // Build a forward Blood Barracks away from the castle
+        CombatSpawnerBuilding barracks;
+        string msg;
+        var spot = new GridCoord(1, 1);
+        Expect(world.Director.Spawners.TryBuildForwardSpawner(world.PlayerIndex, CombatSpawnerKind.ForwardBarracks, spot, world.PlayerDirectorLedger, null, 1, out barracks, out msg), "Forward barracks should build: " + msg);
+        Expect(world.Director.Spawners.Spawners.Count == 2, "Should have 2 spawners");
+
+        // Set a custom global attack zone
+        var zone = new GridCoord(Math.Max(0, map.Width - 2), Math.Max(0, map.Height - 2));
+        world.Director.Spawners.SetGlobalAttackZone(zone, 3, world.PlayerIndex, world.Director.Tactical, null, 2);
+
+        // Upgrade barracks to Lv.2 (faster spawn)
+        Expect(world.Director.Spawners.TryUpgradeSpawner(barracks.Id, world.PlayerDirectorLedger, null, 3, out msg), "Barracks upgrade Lv2 failed: " + msg);
+        Expect(barracks.UpgradeLevel == 2, "Barracks level should be 2");
+
+        // Advance time enough to trigger periodic spawn wave
+        for (int i = 0; i < 60; i++)
+            world.Director.Tick(0.25, 12.0, 3, 12, 0, world.PlayerDirectorLedger, world.Player.Race.id);
+
+        Expect(world.Director.Tactical.Units.Count > initialUnits, "Periodic Blood spawner should spawn new units");
+        Expect(barracks.TotalSpawned >= 1, "Forward barracks should record spawned units");
+
+        // Snapshot roundtrip preserves spawners and attack zone
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        Expect(restored.Spawners.Spawners.Count == 2, "Restored spawner count mismatch");
+        Expect(restored.Spawners.GlobalAttackZoneCell.Equals(zone), "Restored attack zone mismatch");
     }
 }

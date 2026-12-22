@@ -30,6 +30,11 @@ namespace LivingNation.Presentation
         public readonly Sprite ParticleDot;
         public readonly Sprite RainStreak;
         public readonly Sprite ProjectileStreak;
+        public readonly Sprite ForwardBarracksSprite;
+        public readonly Sprite RangedOutpostSprite;
+        public readonly Sprite AttackZoneBeacon;
+        public readonly Sprite WarmGlowHalo;
+        public readonly Sprite PathDashDot;
 
         public DirectorPixelArt()
         {
@@ -64,6 +69,11 @@ namespace LivingNation.Presentation
             ParticleDot = BuildSimpleParticle(3, 3, 0xfff2a6);
             RainStreak = BuildRainParticle();
             ProjectileStreak = BuildProjectileStreak();
+            ForwardBarracksSprite = BuildForwardBarracks();
+            RangedOutpostSprite = BuildRangedOutpost();
+            AttackZoneBeacon = BuildAttackZoneBeacon();
+            WarmGlowHalo = BuildWarmGlowHalo();
+            PathDashDot = BuildSimpleParticle(4, 4, 0xffd24c);
         }
 
         public Sprite SpecializationCrest(CombatSpecialization spec)
@@ -822,6 +832,151 @@ namespace LivingNation.Presentation
             c.Rect(1, 1, 1, 6, 0x9ad4ff, 210);
             c.Rect(0, 7, 1, 3, 0xdcf4ff, 230);
             return ToSprite(c, "Fx_RainStreak", 0.5f);
+        }
+
+        // HD-2D Fortified Blood Barracks (48x46): stone masonry, timber beams, crimson pitched roof,
+        // iron portcullis archway, glowing braziers, and fluttering war banner.
+        private Sprite BuildForwardBarracks()
+        {
+            var c = new Canvas(48, 46);
+            // Grounded stone plinth foundation
+            c.Rect(4, 34, 40, 8, 0x524c48);
+            c.Rect(5, 33, 38, 2, 0x8b8278);
+
+            // Main masonry walls (lit left, cool-shaded right)
+            c.Rect(6, 18, 36, 17, 0x8c8478);
+            c.Rect(7, 18, 21, 17, 0xc8bfa8);
+            c.Rect(7, 18, 3, 17, 0xe2d8c0);
+            // Timber cross-bracing
+            c.Rect(6, 22, 36, 2, 0x4e321e);
+            c.Rect(12, 18, 2, 17, 0x4e321e);
+            c.Rect(34, 18, 2, 17, 0x4e321e);
+
+            // Stone block highlights
+            for (int y = 24; y < 34; y += 3)
+                for (int x = 9 + (y % 2) * 3; x < 39; x += 6)
+                    c.Rect(x, y, 2, 1, x < 28 ? 0xb4aa94 : 0x726b62);
+
+            // Arched iron portcullis gate
+            c.Rect(19, 25, 10, 10, 0x261c1a);
+            c.Rect(20, 24, 8, 1, 0x3b2c26);
+            for (int gx = 21; gx <= 27; gx += 2) c.Rect(gx, 25, 1, 10, 0x626c78);
+            c.Rect(20, 29, 8, 1, 0x626c78);
+            // Warm interior torchlight peeking behind gate
+            c.Rect(22, 26, 4, 3, 0xf29f3d, 150);
+
+            // Twin flanking fire braziers
+            c.Rect(14, 30, 3, 4, 0x3c3430);
+            c.Rect(14, 27, 3, 3, 0xff922b);
+            c.Dot(15, 28, 0xfff08a);
+            c.Rect(31, 30, 3, 4, 0x3c3430);
+            c.Rect(31, 27, 3, 3, 0xff922b);
+            c.Dot(32, 28, 0xfff08a);
+
+            // Pitched crimson-and-brass battle roof
+            for (int row = 0; row < 10; row++)
+            {
+                int left = 4 + row;
+                int right = 44 - row;
+                c.Rect(left, 17 - row, right - left, 1, row < 3 ? 0x6e1f24 : 0x9e2d2d);
+                c.Rect(left, 17 - row, Math.Max(1, (right - left) / 2), 1, row == 9 ? 0xf6c94c : 0xc44138);
+            }
+            c.Rect(13, 7, 22, 2, 0xf6c94c); // Brass ridge beam
+
+            // Battle banner pole & fluttering pennant
+            c.Rect(23, 0, 2, 8, 0x422a1a);
+            c.Rect(25, 1, 9, 4, 0xd83a32);
+            c.Rect(27, 2, 4, 2, 0xf6c94c);
+            c.Dot(34, 2, 0xd83a32);
+
+            c.Outline(0x1b1216);
+            return ToSprite(c, "Blood_ForwardBarracks", 0.08f);
+        }
+
+        // HD-2D Ranged Outpost Tower (44x50): stone base, elevated timber archer deck, azure roof, lantern.
+        private Sprite BuildRangedOutpost()
+        {
+            var c = new Canvas(44, 50);
+            // Foundation plinth
+            c.Rect(9, 38, 26, 7, 0x524e4a);
+            c.Rect(10, 37, 24, 2, 0x8d887f);
+
+            // Tapered stone & timber shaft
+            c.Rect(13, 20, 18, 19, 0x7b7870);
+            c.Rect(14, 20, 10, 19, 0xbab4a4);
+            c.Rect(14, 20, 2, 19, 0xdad2be);
+            // Arrow slits
+            c.Rect(19, 25, 2, 5, 0x241e1a);
+            c.Rect(25, 25, 2, 5, 0x241e1a);
+            // Warm ground doorway
+            c.Rect(19, 32, 6, 7, 0x3b2618);
+            c.Rect(20, 33, 4, 3, 0xffc15a, 185);
+
+            // Elevated archer battlements deck
+            c.Rect(7, 16, 30, 5, 0x624024);
+            c.Rect(8, 15, 28, 2, 0x8c6038);
+            for (int bx = 8; bx <= 34; bx += 5) c.Rect(bx, 12, 3, 4, 0x78502e);
+
+            // Hanging golden watchtower lantern
+            c.Rect(33, 18, 2, 4, 0x30241c);
+            c.Rect(32, 22, 4, 4, 0xffb84d);
+            c.Dot(33, 23, 0xfff8b8);
+
+            // Pitched azure slate watchtower roof
+            for (int row = 0; row < 8; row++)
+            {
+                int left = 10 + row;
+                int right = 34 - row;
+                c.Rect(left, 11 - row, right - left, 1, 0x2b5078);
+                c.Rect(left, 11 - row, Math.Max(1, (right - left) / 2), 1, 0x457cb0);
+            }
+            c.Rect(17, 3, 10, 1, 0xf6c94c);
+
+            // Fluttering azure pennant
+            c.Rect(21, 0, 2, 4, 0x3a281a);
+            c.Rect(23, 0, 8, 3, 0x3a82d8);
+            c.Dot(26, 1, 0xfff08a);
+
+            c.Outline(0x16141d);
+            return ToSprite(c, "Blood_RangedOutpost", 0.08f);
+        }
+
+        // Ornate golden-crimson crossed-swords rally target emblem (32x32)
+        private Sprite BuildAttackZoneBeacon()
+        {
+            var c = new Canvas(32, 32);
+            c.Oval(16, 16, 12, 12, 0xc8322c, 160);
+            c.Oval(16, 16, 9, 9, 0xf6c94c, 220);
+            c.Oval(16, 16, 6, 6, 0x2a1414, 210);
+            // Crossed golden blades
+            for (int i = -6; i <= 6; i++)
+            {
+                c.Dot(16 + i, 16 + i, 0xfff2c2);
+                c.Dot(16 + i, 16 - i, 0xfff2c2);
+            }
+            c.Dot(16, 16, 0xff5a3c);
+            c.Outline(0x281010);
+            return ToSprite(c, "Blood_AttackBeacon", 0.5f);
+        }
+
+        // Soft warm amber radial glow for HD-2D building hearths, windows & braziers.
+        private Sprite BuildWarmGlowHalo()
+        {
+            var c = new Canvas(24, 24);
+            for (int y = 0; y < 24; y++)
+            {
+                for (int x = 0; x < 24; x++)
+                {
+                    float dx = (x - 11.5f) / 11.5f;
+                    float dy = (y - 11.5f) / 11.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (d >= 1f) continue;
+                    float falloff = (1f - d) * (1f - d);
+                    byte a = (byte)Mathf.RoundToInt(falloff * 140f);
+                    c.Dot(x, y, d < 0.35f ? 0xfff0aa : 0xffa838, a);
+                }
+            }
+            return ToSprite(c, "Fx_WarmGlowHalo", 0.5f);
         }
 
         public void Dispose()

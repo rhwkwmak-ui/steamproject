@@ -105,7 +105,8 @@ namespace LivingNation.Presentation
         {
             public SpriteRenderer Box; public SpriteRenderer Ring; public SpriteRenderer BarBack; public SpriteRenderer BarFill;
             public SpriteRenderer SiteOutline; public SpriteRenderer WorkEffect; public SpriteRenderer DustEffect;
-            public Color BaseColor; public float BarWidth;
+            public SpriteRenderer GlowHalo;
+            public Color BaseColor; public float BarWidth; public bool HasHearthGlow;
             public Vector3 EffectOrigin; public Vector3 DustOrigin;
         }
         private sealed class NodeView { public SpriteRenderer Sprite; public SpriteRenderer Ring; }
@@ -373,7 +374,8 @@ namespace LivingNation.Presentation
                 }
                 else
                 {
-                    view.Body.transform.localPosition = Vector3.zero;
+                    float idleBob = Mathf.Sin(simTime * (unit.Def.IsLeaderHero ? 2.6f : 3.2f) + unit.Id * 1.3f);
+                    view.Body.transform.localPosition = new Vector3(0f, walking ? 0f : (idleBob * 0.018f), 0f);
                     view.ToolSwing.enabled = false;
                     view.HarvestSpark.enabled = false;
                 }
@@ -462,9 +464,17 @@ namespace LivingNation.Presentation
                     view.SiteOutline.enabled = false;
                     view.WorkEffect.enabled = false;
                     view.DustEffect.enabled = false;
+                    if (view.GlowHalo != null && view.HasHearthGlow)
+                    {
+                        view.GlowHalo.enabled = true;
+                        float flicker = 0.85f + 0.15f * Mathf.Sin(simTime * 5.2f + building.Id * 2.1f);
+                        view.GlowHalo.transform.localScale = Vector3.one * (1.75f * flicker);
+                        view.GlowHalo.color = new Color(1f, 0.78f, 0.42f, 0.36f * flicker);
+                    }
                 }
                 else
                 {
+                    if (view.GlowHalo != null) view.GlowHalo.enabled = false;
                     view.Box.transform.localScale = new Vector3(1f, 0.35f + 0.65f * fraction, 1f);
                     view.SiteOutline.enabled = true;
                     if (info.Stage == ConstructionStage.WaitingForCrew)
@@ -586,6 +596,7 @@ namespace LivingNation.Presentation
                 UnityEngine.Object.Destroy(v.BarBack.gameObject); UnityEngine.Object.Destroy(v.BarFill.gameObject);
                 UnityEngine.Object.Destroy(v.SiteOutline.gameObject); UnityEngine.Object.Destroy(v.WorkEffect.gameObject);
                 UnityEngine.Object.Destroy(v.DustEffect.gameObject);
+                if (v.GlowHalo != null) UnityEngine.Object.Destroy(v.GlowHalo.gameObject);
             });
         }
 
@@ -629,6 +640,17 @@ namespace LivingNation.Presentation
             view.DustEffect.transform.localPosition = view.DustOrigin;
             view.DustEffect.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             view.DustEffect.enabled = false;
+
+            string bid = building.Def.Id;
+            view.HasHearthGlow = bid.EndsWith("_castle", StringComparison.Ordinal) || bid == "town_center" || bid == "house" || bid == "storage";
+            if (view.HasHearthGlow)
+            {
+                EnsureDirectorArt();
+                view.GlowHalo = CreateRenderer("HearthGlow", directorArt.WarmGlowHalo, new Color(1f, 0.78f, 0.42f, 0.34f), IsoProjection.SortOrder(centre.y, 20), true);
+                view.GlowHalo.transform.localPosition = IsoProjection.Lift(corner, centre.x - corner.x, (6f * size + height * 0.25f) / IsoProjection.PixelsPerUnit);
+                view.GlowHalo.transform.localScale = Vector3.one * (size >= 3 ? 2.6f : 1.5f);
+                view.GlowHalo.enabled = building.Completed;
+            }
             return view;
         }
 

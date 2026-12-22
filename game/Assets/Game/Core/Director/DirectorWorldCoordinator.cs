@@ -23,6 +23,7 @@ namespace LivingNation.ZeldaDirector
         public TacticalSnapshot Tactical;
         public HeroExpeditionSnapshot Hero;
         public CivicMinisterSnapshot Civic;
+        public CombatSpawnerSnapshot Spawners;
     }
 
     public sealed class DirectorWorldCoordinator
@@ -35,6 +36,7 @@ namespace LivingNation.ZeldaDirector
         public readonly TacticalCommandSystem Tactical;
         public readonly HeroExpeditionSystem Hero;
         public readonly CivicVitalityAndMinisterSystem Civic;
+        public readonly CombatSpawnerSystem Spawners;
         public readonly CameraDirectorController CameraDirector;
 
         public int PlayerFactionIndex { get; private set; }
@@ -67,6 +69,7 @@ namespace LivingNation.ZeldaDirector
             Tactical = new TacticalCommandSystem(rules, Chemistry);
             Hero = new HeroExpeditionSystem(rules, Chemistry, Tactical, castleCell);
             Civic = new CivicVitalityAndMinisterSystem(rules, Tactical);
+            Spawners = new CombatSpawnerSystem(rules, Chemistry, new GridCoord(Math.Max(0, castleCell.X - 6), Math.Max(0, castleCell.Y - 6)));
             CameraDirector = new CameraDirectorController(castleCell.X + 0.5, castleCell.Y + 0.5);
         }
 
@@ -81,13 +84,15 @@ namespace LivingNation.ZeldaDirector
             int populationUsed,
             int populationCap,
             int warFatigue,
-            IResourceLedger playerLedger)
+            IResourceLedger playerLedger,
+            string raceId = "human")
         {
             if (!DirectorValidation.IsFinitePositive(dt)) return;
 
             Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
             bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
             Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
+            Spawners.Update(dt, PlayerFactionIndex, raceId ?? "human", RaceTechnology >= 2, Tactical, events, TickCount);
             Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount, Civic.GetPolicy(MinisterDepartment.Defense));
             Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
             TickCount++;
@@ -116,7 +121,8 @@ namespace LivingNation.ZeldaDirector
                 Chemistry = Chemistry.Capture(),
                 Tactical = Tactical.Capture(),
                 Hero = Hero.Capture(),
-                Civic = Civic.Capture()
+                Civic = Civic.Capture(),
+                Spawners = Spawners.Capture()
             };
         }
 
@@ -145,6 +151,7 @@ namespace LivingNation.ZeldaDirector
             coordinator.Tactical.Restore(save.Tactical);
             coordinator.Hero.Restore(save.Hero);
             coordinator.Civic.Restore(save.Civic);
+            if (save.Spawners != null) coordinator.Spawners.Restore(save.Spawners);
             coordinator.Rng.Restore(save.RngState);
             coordinator.TickCount = save.TickCount;
             coordinator.Ending = (FrontierEnding)save.FrontierEnding;
