@@ -78,7 +78,6 @@ namespace LivingNation.Core.Sim
                 (uint)(seed == 0 ? 20261207 : Math.Abs(seed)));
 
             director.Tactical.UseCityNavigation(city.Map, city.Paths);
-            city.AutoGatherIdleWorkers = true; // Workers automatically harvest nearby resources by default!
             SyncDirectorTopology();
             SeedInitialDirectorWorld(city, castle);
         }

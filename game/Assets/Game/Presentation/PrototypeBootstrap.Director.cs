@@ -54,6 +54,11 @@ namespace LivingNation.Presentation
             input.OnWorldRightClickExtra = HandleDirectorRightClick;
             input.OnKeyPressExtra = HandleDirectorKeyDown;
             input.OnCancelExtra = CancelDirectorTools;
+
+            // Live gameplay defaults (R09 + R10): workers auto-gather & Blood combat spawners auto-spawn!
+            if (sim != null) sim.AutoGatherIdleWorkers = true;
+            if (world != null && world.HasDirector && world.Director.Spawners != null)
+                world.Director.Spawners.GlobalAutoSpawnEnabled = true;
         }
 
         private void UpdateDirectorPresentation(float now)

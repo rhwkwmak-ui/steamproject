@@ -67,8 +67,8 @@ namespace LivingNation.Tests
                 Assert.NotNull(bannerLayer, "Neighbor banners layer must exist");
                 Assert.AreEqual(7, bannerLayer.childCount, "All 7 neighboring kingdoms must have world banners");
 
-                // 3) Open Civilization [건물] tab -> click [지도에 건설 배치] on human_field -> automatically switches to Free Map placement!
-                Assert.AreEqual(PlayCameraMode.HeroFollow, game.ViewMode);
+                // 3) R10 starts directly in TopView (village focus); open [건물] tab -> click [지도에 건설 배치]!
+                Assert.AreEqual(PlayCameraMode.TopView, game.ViewMode);
                 SubmitButton(root.Q<Button>("open-buildings-tab"), "open-buildings-tab");
                 yield return null;
                 Assert.AreEqual(DisplayStyle.Flex, root.Q("civ-codex-modal").resolvedStyle.display);
@@ -172,7 +172,9 @@ namespace LivingNation.Tests
                 Assert.NotNull(root.Q<Label>("director-status-pill"));
                 Assert.NotNull(root.Q("director-command-dock"));
 
-                // 1) Cast Hero RallyBanner in HeroFollow view -> lights SanctuaryLit around castle!
+                // 1) Switch to optional HeroFollow view & cast Hero RallyBanner -> lights SanctuaryLit around castle!
+                game.SetPlayView(PlayCameraMode.HeroFollow);
+                yield return null;
                 Assert.AreEqual(PlayCameraMode.HeroFollow, game.ViewMode);
                 SubmitButton(root.Q<Button>("hero-skill-banner"), "hero-skill-banner");
                 yield return null;

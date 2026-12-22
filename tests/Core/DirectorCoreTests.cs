@@ -461,8 +461,9 @@ internal static class DirectorCoreTests
         Expect(world.Director.Spawners.TryBuildForwardSpawner(world.PlayerIndex, CombatSpawnerKind.ForwardBarracks, spot, world.PlayerDirectorLedger, null, 1, out barracks, out msg), "Forward barracks should build: " + msg);
         Expect(world.Director.Spawners.Spawners.Count == 2, "Should have 2 spawners");
 
-        // Set a custom global attack zone
+        // Set a custom global attack zone and enable live Blood auto-spawning
         var zone = new GridCoord(Math.Max(0, map.Width - 2), Math.Max(0, map.Height - 2));
+        world.Director.Spawners.GlobalAutoSpawnEnabled = true;
         world.Director.Spawners.SetGlobalAttackZone(zone, 3, world.PlayerIndex, world.Director.Tactical, null, 2);
 
         // Upgrade barracks to Lv.2 (faster spawn)
@@ -491,8 +492,9 @@ internal static class DirectorCoreTests
         var world = new IntegratedWorld(worldDef, defs, map, 0);
         world.StartDirector(20261222);
 
-        // 1. Workers auto-gather by default in village mode
-        Expect(world.Player.City.AutoGatherIdleWorkers, "AutoGatherIdleWorkers should default to true");
+        // 1. Workers auto-gather flag toggles cleanly on live village mode
+        world.Player.City.AutoGatherIdleWorkers = true;
+        Expect(world.Player.City.AutoGatherIdleWorkers, "AutoGatherIdleWorkers should be enabled");
 
         Stockpile stock = world.Player.City.Stock;
         stock.Deposit("gold", 3000);

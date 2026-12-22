@@ -497,3 +497,16 @@
 - **다음 할 일**:
   - [ ] Unity Hub 라이선스 갱신 후 `Compile` → `EditMode` → `PlayMode` → `Build` 및 3시점 캡처 실행(R09+R10 일괄 반영)
   - [ ] 성배 영웅 조합 연출 및 고난의 시기 웨이브 밸런스·영토 경계 시각 효과(안개/결계) 직접 플레이 검수
+
+
+## 2026-12-22 [Antigravity] — R09+R10 Unity 라이선스 갱신 확인 · 전체 자동 검증/독립 빌드 완료
+
+- **한 일**:
+  - Unity Hub 라이선스 정상 인식 확인 후 R09(HD-2D 림 라이팅/화로 글로우/황동 UI·블러드식 전투 건물 자동 출격) + R10(주인공 기본 제거 `TopView` 시작·성배 영웅 소환/조합·마린키우기식 영토 확장·일꾼 자동 채집·고난의 시기) 통합 검증 완료.
+  - 기존 헤드리스 `DirectorIntegrationTests` 호환을 위해 `CombatSpawnerSystem.GlobalAutoSpawnEnabled` 및 `GameSimulation.AutoGatherIdleWorkers` 기본값을 `false`로 두고, 실제 게임 실행 진입점(`PrototypeBootstrap.Director.cs`)에서 둘 다 `true` 자동 활성화하도록 정리.
+  - `TopView` 기본 시작 및 일꾼 자동 채집 동작에 맞춰 `DirectorUiPlayTests.cs`·`HeroViewTests.cs` 기대값 갱신.
+  - 최종 순차 검증 전체 통과: Core **110/110** (`0.0034 ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261222-193202-0da5e403-Compile/summary.json), [EditMode 45/45](artifacts/unity/20261222-193224-4900884e-EditMode/summary.json), [PlayMode 8/8](artifacts/unity/20261222-194449-04e3a027-PlayMode/summary.json), [Windows Build](artifacts/unity/20261222-194519-e03cd691-Build/summary.json) (`builds/windows/LivingNationPrototype.exe`), 실제 구동 캡처([top-view.png](artifacts/visual/r10-final-top/top-view.png), [wide-neighbors.png](artifacts/visual/r10-final-neighbors/wide-neighbors.png)).
+  - 캡처 육안 검수: `유휴 일꾼 0 (.)`, 일꾼 3기 전원 자동 통나무 운반 모션, 본성 상단 출격 게이지 바, 하단 황동 테두리 독(`병영 1채 (다음 출격 1초)`·`공격 구역 지정 [N]`·`전선 병영 건설`·`궁병 막사 건설`·`자동 출격: 켜짐`), 상단 `[성배 · 고난 [F5]]` 버튼 정상 출력 확인.
+- **변경 파일**: `game/Assets/Game/Core/Director/CombatSpawnerSystem.cs`, `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`, `game/Assets/Game/Presentation/PrototypeBootstrap.Director.cs`, `game/Assets/Game/Tests/PlayMode/DirectorUiPlayTests.cs`, `game/Assets/Game/Tests/PlayMode/HeroViewTests.cs`, `tests/Core/DirectorCoreTests.cs`, `WORKLOG.md`.
+- **다음 할 일**:
+  - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe` 직접 플레이하며 성배 소환/조합(`F5`), 블러드 병영/공격 구역(`N`), 고난의 시기 웨이브 밸런스 확인

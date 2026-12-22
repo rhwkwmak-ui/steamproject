@@ -18,6 +18,7 @@ namespace LivingNation.Tests
             {
                 var game = host.AddComponent<PrototypeBootstrap>(); yield return null; yield return null;
                 Assert.IsTrue(game.Ready); game.Clock.TogglePause();
+                game.SetPlayView(PlayCameraMode.HeroFollow); yield return null;
                 var sim = game.Simulation; Unit hero = sim.LeaderHero;
                 Cell target = hero.Cell;
                 for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++)
@@ -36,7 +37,10 @@ namespace LivingNation.Tests
                 using (var down = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, button = 1, mousePosition = position }))
                 { down.target = surface; surface.SendEvent(down); }
                 Assert.AreEqual(UnitState.Moving, hero.State);
-                foreach (var worker in sim.Units) if (!worker.Def.IsLeaderHero) Assert.AreEqual(UnitState.Idle, worker.State);
+                // R10 auto-gather: workers autonomously harvest resources and must NOT follow the hero right-click move.
+                foreach (var worker in sim.Units)
+                    if (!worker.Def.IsLeaderHero)
+                        Assert.AreNotEqual(UnitState.Moving, worker.State);
                 for (int i = 0; i < 80; i++) game.World.Tick();
                 yield return null; yield return null;
                 Assert.AreEqual(target, hero.Cell);
@@ -66,6 +70,9 @@ namespace LivingNation.Tests
                 var camera = host.GetComponentInChildren<Camera>();
                 int id = hero.Id; double x = hero.X, y = hero.Y;
                 long ticks = game.World.TickCount;
+                // R10 defaults to clean village TopView; switch to optional HeroFollow to verify rotation restore.
+                Assert.AreEqual(PlayCameraMode.TopView, game.ViewMode);
+                Press(root.Q<Button>("toggle-play-view")); yield return null;
                 Assert.AreEqual(PlayCameraMode.HeroFollow, game.ViewMode);
                 Assert.AreEqual("realm-actions-bar", root.Q<Button>("toggle-play-view").parent.name);
                 Assert.Greater(root.Q<Button>("toggle-play-view").worldBound.width, 140f);

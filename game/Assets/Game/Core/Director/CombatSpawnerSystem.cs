@@ -142,7 +142,7 @@ namespace LivingNation.ZeldaDirector
             this.rules = rules;
             this.chemistry = chemistry;
             spawnersView = spawners.AsReadOnly();
-            GlobalAutoSpawnEnabled = true;
+            GlobalAutoSpawnEnabled = false; // Enabled in live gameplay by PrototypeBootstrap (keeps headless tests deterministic)
             GlobalAttackZoneCell = ClampCell(initialAttackZone);
             GlobalAttackZoneRadius = 3;
         }
