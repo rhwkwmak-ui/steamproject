@@ -61,6 +61,8 @@ namespace LivingNation.Presentation
         private readonly Dictionary<int, LandmarkView> landmarkViews = new Dictionary<int, LandmarkView>();
         private readonly Dictionary<int, ZoneView> zoneViews = new Dictionary<int, ZoneView>();
         private readonly Dictionary<int, SpawnerView> spawnerViews = new Dictionary<int, SpawnerView>();
+        private readonly Dictionary<int, CombatUnitView> grailHeroViews = new Dictionary<int, CombatUnitView>();
+        private readonly Dictionary<int, CombatUnitView> monsterViews = new Dictionary<int, CombatUnitView>();
         private readonly List<SpriteRenderer> chemistryOverlayPool = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> weatherParticlePool = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> rallyPathDotPool = new List<SpriteRenderer>();
@@ -91,6 +93,8 @@ namespace LivingNation.Presentation
             SyncLandmarks(dir, simTime);
             SyncCaptureZones(dir, world.PlayerIndex);
             SyncBloodSpawners(dir, world.PlayerIndex, simTime);
+            SyncGrailHeroes(dir, alpha, simTime);
+            SyncTribulationMonsters(dir, alpha, simTime);
             SyncCombatUnits(dir, world.PlayerIndex, alpha, simTime);
             SyncNeighborRealms(world, alpha, simTime);
             SyncChemistryTiles(dir, simTime);
@@ -689,6 +693,105 @@ namespace LivingNation.Presentation
                 rallyPathDotPool.Add(sr);
             }
             return rallyPathDotPool[index];
+        }
+
+        private void SyncGrailHeroes(DirectorWorldCoordinator dir, float alpha, float simTime)
+        {
+            if (dir.GrailHeroes == null) return;
+            alive.Clear();
+            IList<GrailHeroUnit> list = dir.GrailHeroes.Heroes;
+            int animTick = (int)Mathf.Floor(simTime * 7f);
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                GrailHeroUnit h = list[i];
+                alive.Add(h.Id);
+                CombatUnitView v;
+                if (!grailHeroViews.TryGetValue(h.Id, out v))
+                {
+                    v = new CombatUnitView();
+                    v.Root = new GameObject("GrailHero_" + h.Id);
+                    v.Root.transform.SetParent(root, false);
+                    v.Root.transform.localRotation = IsoProjection.Billboard;
+                    v.Body = Child(v.Root, "Body", directorArt.Hero("human", 0), Color.white, Vector3.zero, Vector3.one, false);
+                    Shadow(v.Body, 0.70f);
+                    v.Ring = Child(v.Root, "Ring", sprites.TileOutline, Color.white, Vector3.zero, new Vector3(0.95f, 0.95f, 1f), true);
+                    v.BarBack = Child(v.Root, "BarBack", sprites.Pixel, new Color(0.06f, 0.06f, 0.08f, 0.85f), new Vector3(-0.30f, 1.05f, 0f), new Vector3(20f, 3.8f, 1f), true);
+                    v.BarBack.sortingOrder = BarOrder;
+                    v.HpFill = Child(v.Root, "HpFill", sprites.Pixel, new Color(0.35f, 0.94f, 0.55f), new Vector3(-0.30f, 1.05f, 0f), new Vector3(20f, 2.4f, 1f), true);
+                    v.HpFill.sortingOrder = BarOrder + 1;
+                    grailHeroViews.Add(h.Id, v);
+                }
+
+                float mx = Mathf.Lerp((float)h.PreviousX, (float)h.X, alpha);
+                float my = Mathf.Lerp((float)h.PreviousY, (float)h.Y, alpha);
+                Vector3 iso = IsoProjection.MapToWorld(mx, my);
+                v.World = iso;
+                v.Root.transform.localPosition = IsoProjection.MapToGround(mx, my);
+                v.Root.SetActive(!HideCharactersInMapView);
+                if (HideCharactersInMapView) continue;
+
+                string spriteRace = h.StarGrade >= 5 ? "elf" : (h.StarGrade >= 3 ? "human" : "druid");
+                v.Body.sprite = directorArt.Hero(spriteRace, animTick + h.Id);
+                float scale = 0.95f + h.StarGrade * 0.12f;
+                v.Body.transform.localScale = Vector3.one * scale;
+                v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 3);
+                v.Ring.sortingOrder = v.Body.sortingOrder - 1;
+                v.Ring.color = h.StarGrade >= 5 ? new Color(0.42f, 0.96f, 1f, 0.95f)
+                    : h.StarGrade >= 4 ? new Color(1f, 0.84f, 0.28f, 0.90f)
+                    : h.StarGrade >= 2 ? new Color(0.75f, 0.84f, 0.96f, 0.82f)
+                    : new Color(0.72f, 0.56f, 0.36f, 0.75f);
+                float hpFrac = Mathf.Clamp01((float)h.Hp / Mathf.Max(1, h.MaxHp));
+                v.HpFill.transform.localScale = new Vector3(20f * hpFrac, 2.4f, 1f);
+            }
+            RemoveStale(grailHeroViews, delegate(CombatUnitView v) { UnityEngine.Object.Destroy(v.Root); });
+        }
+
+        private void SyncTribulationMonsters(DirectorWorldCoordinator dir, float alpha, float simTime)
+        {
+            if (dir.Tribulation == null) return;
+            alive.Clear();
+            IList<TribulationMonster> list = dir.Tribulation.Monsters;
+            int animTick = (int)Mathf.Floor(simTime * 7f);
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                TribulationMonster m = list[i];
+                alive.Add(m.Id);
+                CombatUnitView v;
+                if (!monsterViews.TryGetValue(m.Id, out v))
+                {
+                    v = new CombatUnitView();
+                    v.Root = new GameObject("TribMonster_" + m.Id);
+                    v.Root.transform.SetParent(root, false);
+                    v.Root.transform.localRotation = IsoProjection.Billboard;
+                    v.Body = Child(v.Root, "Body", directorArt.Soldier("raider_hostile", 0), Color.white, Vector3.zero, Vector3.one, false);
+                    Shadow(v.Body, m.IsBoss ? 0.95f : 0.62f);
+                    v.Ring = Child(v.Root, "Ring", sprites.TileOutline, new Color(0.96f, 0.22f, 0.22f, 0.85f), Vector3.zero, new Vector3(m.IsBoss ? 1.25f : 0.78f, m.IsBoss ? 1.25f : 0.78f, 1f), true);
+                    v.BarBack = Child(v.Root, "BarBack", sprites.Pixel, new Color(0.06f, 0.04f, 0.06f, 0.85f), new Vector3(-0.28f, m.IsBoss ? 1.35f : 0.90f, 0f), new Vector3(m.IsBoss ? 24f : 16f, 3.6f, 1f), true);
+                    v.BarBack.sortingOrder = BarOrder;
+                    v.HpFill = Child(v.Root, "HpFill", sprites.Pixel, new Color(0.98f, 0.26f, 0.22f), new Vector3(-0.28f, m.IsBoss ? 1.35f : 0.90f, 0f), new Vector3(m.IsBoss ? 24f : 16f, 2.2f, 1f), true);
+                    v.HpFill.sortingOrder = BarOrder + 1;
+                    monsterViews.Add(m.Id, v);
+                }
+
+                float mx = Mathf.Lerp((float)m.PreviousX, (float)m.X, alpha);
+                float my = Mathf.Lerp((float)m.PreviousY, (float)m.Y, alpha);
+                Vector3 iso = IsoProjection.MapToWorld(mx, my);
+                v.World = iso;
+                v.Root.transform.localPosition = IsoProjection.MapToGround(mx, my);
+                v.Root.SetActive(!HideCharactersInMapView);
+                if (HideCharactersInMapView) continue;
+
+                v.Body.sprite = directorArt.Soldier(m.IsBoss ? "zerg_elite" : "raider_hostile", animTick + m.Id);
+                v.Body.color = m.IsBoss ? new Color(1f, 0.55f, 0.48f) : Color.white;
+                v.Body.transform.localScale = Vector3.one * (m.IsBoss ? 1.45f : 1.0f);
+                v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 2);
+                v.Ring.sortingOrder = v.Body.sortingOrder - 1;
+                float hpFrac = Mathf.Clamp01((float)m.Hp / Mathf.Max(1, m.MaxHp));
+                v.HpFill.transform.localScale = new Vector3((m.IsBoss ? 24f : 16f) * hpFrac, 2.2f, 1f);
+            }
+            RemoveStale(monsterViews, delegate(CombatUnitView v) { UnityEngine.Object.Destroy(v.Root); });
         }
     }
 }

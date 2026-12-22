@@ -37,7 +37,8 @@ namespace LivingNation.Presentation
             hud.Root.Add(viewHelp);
 
             input.ToggleView = TogglePlayView;
-            SetPlayView(PlayCameraMode.HeroFollow);
+            // R10 pivot: hero/king follow is removed as default; start directly in clean village TopView.
+            SetPlayView(PlayCameraMode.TopView);
 
             // A finite capture option used by visual QA, never changes the simulation.
             string[] args = System.Environment.GetCommandLineArgs();

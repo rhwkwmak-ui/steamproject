@@ -9,6 +9,7 @@ namespace LivingNation.Presentation
     public sealed partial class PrototypeBootstrap
     {
         private DirectorHudPanel directorHud;
+        private GrailTribulationModal grailModal;
         private PendingTacticalTool pendingTacticalTool;
         private readonly List<DirectorEvent> directorEvents = new List<DirectorEvent>();
         private readonly List<int> squadCommandScratch = new List<int>();
@@ -37,6 +38,18 @@ namespace LivingNation.Presentation
             };
             directorHud = new DirectorHudPanel(hud.Root, actions);
 
+            grailModal = new GrailTribulationModal(hud.Root, delegate { return world; }, delegate(string msg, bool warn)
+            {
+                hud.ShowNotice(msg, warn, Time.unscaledTime);
+            });
+            var grailBtn = new UnityEngine.UIElements.Button(delegate { if (grailModal != null) grailModal.Toggle(); })
+            {
+                name = "open-grail-modal",
+                text = "성배 · 고난 [F5]",
+                tooltip = "은/금/다이아 성배 영웅 소환·조합, 영토 확장, 고난의 시기 웨이브를 확인합니다."
+            };
+            hud.AttachRealmBarButton(grailBtn, 128);
+
             input.OnWorldLeftClickExtra = HandleDirectorLeftClick;
             input.OnWorldRightClickExtra = HandleDirectorRightClick;
             input.OnKeyPressExtra = HandleDirectorKeyDown;
@@ -55,7 +68,8 @@ namespace LivingNation.Presentation
                     bool warn = ev.Kind == DirectorEventKind.FamineStageChanged
                         || ev.Kind == DirectorEventKind.SquadAutoRetreated
                         || ev.Kind == DirectorEventKind.HeroRetreated
-                        || ev.Kind == DirectorEventKind.BuildingDamagedByNeglect;
+                        || ev.Kind == DirectorEventKind.BuildingDamagedByNeglect
+                        || ev.Kind == DirectorEventKind.TribulationStarted;
                     if (!string.IsNullOrEmpty(ev.Message))
                         hud.ShowNotice(ev.Message, warn, now);
                 }
@@ -70,7 +84,7 @@ namespace LivingNation.Presentation
                 bool standardSelected = input.Selection.Units.Count > 0
                     || input.Selection.Building != 0
                     || input.Selection.Node != 0;
-                bool modalOpen = IsAnyModalOpen || IsCharacterFreeMapOnly;
+                bool modalOpen = IsAnyModalOpen || IsCharacterFreeMapOnly || (grailModal != null && grailModal.IsOpen);
                 directorHud.Refresh(
                     world,
                     ViewMode,
@@ -80,7 +94,8 @@ namespace LivingNation.Presentation
                     standardSelected || (councilOpen && !chapterFolded),
                     modalOpen);
             }
-            view.SyncNeighborBanners(hud.Root, rig, world, IsAnyModalOpen || ViewMode == PlayCameraMode.HeroFollow);
+            if (grailModal != null && grailModal.IsOpen) grailModal.Refresh();
+            view.SyncNeighborBanners(hud.Root, rig, world, IsAnyModalOpen || (grailModal != null && grailModal.IsOpen) || ViewMode == PlayCameraMode.HeroFollow);
         }
 
         private void UpdateDioramaAtmosphere(float now)
@@ -120,6 +135,7 @@ namespace LivingNation.Presentation
 
         private void DisposeDirectorPresentation()
         {
+            if (grailModal != null) grailModal.Dispose();
             if (directorHud != null) directorHud.Dispose();
         }
 
@@ -127,6 +143,7 @@ namespace LivingNation.Presentation
 
         private bool CancelDirectorTools()
         {
+            if (grailModal != null && grailModal.IsOpen) { grailModal.Close(); return true; }
             if (settingsModal != null && settingsModal.IsOpen) { settingsModal.Close(); return true; }
             if (codexPanel != null && codexPanel.IsOpen) { codexPanel.Close(); return true; }
             if (pendingTacticalTool != PendingTacticalTool.None)
@@ -344,6 +361,7 @@ namespace LivingNation.Presentation
 
             if (key == KeyCode.F2) { ToggleCodex("buildings"); return true; }
             if (key == KeyCode.F3) { ToggleCodex("tech"); return true; }
+            if (key == KeyCode.F5) { if (grailModal != null) grailModal.Toggle(); return true; }
             if (key == KeyCode.F10) { if (settingsModal != null) settingsModal.Toggle(); return true; }
             if (key == KeyCode.M && ViewMode == PlayCameraMode.TopView) { ToggleCharacterFreeMapOnly(); return true; }
 

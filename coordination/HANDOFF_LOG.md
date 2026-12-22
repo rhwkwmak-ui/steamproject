@@ -150,3 +150,16 @@
   1. **HD-2D 그래픽 & UI 아트 업그레이드**: `PixelSpriteLit.shader` 4-tap 림 라이팅·청보라 그림자 틴트·수직 깊이 그라데이션, 완공 건물 화로 글로우 헤일로, 유닛 호흡 아이들 모션, 황동·흑요석 장식형 명령 독.
   2. **스타크래프트 유즈맵 '블러드' 전투 건물 시스템 (`CombatSpawnerSystem.cs`)**: 본성 병영·전선 병영·궁병 막사에서 주기적으로 병력을 자동 생성(Lv.1~3 증축, 상한 16기)해 사용자가 지정한 공격 구역(`[N]`) 표적 비콘으로 어택땅 집결·교전. 출격 게이지 바·흐르는 점선 진격로·병영 클릭 선택 연동.
 - **검증 상태**: Core **109/109 통과** (`0.0040 ms/tick`, 30분 Gen0 `4회`). Unity 배치 `Compile`은 **Unity Hub 라이선스 토큰 만료(종료 코드 198)**로 차단되어 라이선스 갱신 후 `Compile` → `EditMode` → `PlayMode` → `Build` → 3시점 캡처 실행이 필요하다 ([R09 통합 보고](reports/R09-HD2D-BLOOD-SPAWNERS.md)).
+
+
+---
+
+## 11. 2026-12-22 업데이트 (R10 — 주인공 기본 제거 · 마린키우기식 영토 확장 · 성배 영웅 소환/조합 · 일꾼 자동 채집 · 고난의 시기)
+
+- **구현 완료 ([D-025](../docs/06_결정기록_DEC-000.md))**:
+  1. **주인공 기본 추적 제거**: `PrototypeBootstrap.Hero.cs`에서 기본 시작 시점을 `TopView`(마을 중심)로 변경.
+  2. **성배 영웅 소환 & 조합 (`GrailHeroSystem.cs`, `GrailTribulationModal.cs`)**: 은성배(`1~3★`), 금성배(`2~4★`), 다이아 성배(`5★` 확정) 뽑기 및 영웅 2명 조합(성공 `+1★` / 실패 `-1★`).
+  3. **고난의 시기 (`TribulationWaveSystem.cs`)**: 주기적(45s/40s) 외부 몬스터 습격, 3기마다 보스 출현, 격퇴 시 대량 자원 보상.
+  4. **마린키우기식 영토 확장 (`TerritoryExpansionSystem.cs`)**: 1단계(반경 10칸) → 5단계(56칸) 개방.
+  5. **일꾼 기본 자동 자원 채집 (`GameSimulation.AutoGatherIdleWorkers`)**: `IntegratedWorld.StartDirector`에서 자동 활성화(기존 `ControlTests 24/24` 계약 유지).
+- **최신 통과 기준선**: Core **110/110** (`0.0036 ms/tick`, 30분 Gen0 `4회`). Unity 배치 검증/빌드는 Unity Hub 라이선스 갱신 후 실행 필요 ([R10 통합 보고](reports/R10-GRAIL-TRIBULATION-TERRITORY.md)).

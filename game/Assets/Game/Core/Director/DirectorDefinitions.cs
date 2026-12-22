@@ -289,7 +289,12 @@ namespace LivingNation.ZeldaDirector
         RaceTechUnlocked = 22,
         CombatWaveSpawned = 23,
         CombatZoneUpdated = 24,
-        SpawnerConstructed = 25
+        SpawnerConstructed = 25,
+        HeroSummoned = 26,
+        HeroFused = 27,
+        TribulationStarted = 28,
+        TribulationCleared = 29,
+        TerritoryExpanded = 30
     }
 
     public enum CombatUnitRole

@@ -81,3 +81,12 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 |---|---|---|
 | 전투 건물 자동 출격(블러드) | 본성·전선 병영·궁병 막사의 주기적 유닛 생성, `Lv.1~3` 증축, 전역/개별 공격 구역 지정, 자동 출격 토글, 최대 병력 상한 | `Core/Director/CombatSpawnerSystem` + `Presentation/PrototypeMapView.Director`·`DirectorHudPanel`·`PrototypeBootstrap.Director`. `DirectorWorldSnapshot.Spawners` 선택 필드 직렬화 ([D-024](06_결정기록_DEC-000.md)) |
 | HD-2D 림 라이팅 & 화로 글로우 | 전 건물·유닛·나무 실루엣 4-tap 림 라이팅, 청보라 그림자 틴트, 완공 건물 따뜻한 글로우 헤일로, 유닛 호흡 모션, 황동·흑요석 명령 독 | `Resources/PixelSpriteLit.shader`, `Presentation/DirectorPixelArt`·`PrototypeMapView`·`DirectorHudPanel` |
+
+
+## 추가 갱신 — 성배 영웅 소환/조합 · 고난의 시기 · 영토 확장 · 자동 채집 (2026-12-22 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 성배 영웅 소환 & 조합 | 은(`1~3★`)/금(`2~4★`)/다이아(`5★` 확정) 성배 소환, `1~5★` 등급 배율, 영웅 2명 조합(`+1★`/`-1★`), 전장 자동 방어 교전 | `Core/Director/GrailHeroSystem` + `Presentation/GrailTribulationModal`·`PrototypeMapView.Director`. `F5` 모달 연결 ([D-025](06_결정기록_DEC-000.md)) |
+| 고난의 시기 웨이브 | 게임 시간 주기별 외부 몬스터 자동 습격, 스테이지 스케일링·보스(3기 주기), 격퇴 시 단계별 자원 보상 | `Core/Director/TribulationWaveSystem` + `Presentation/GrailTribulationModal`·`PrototypeMapView.Director` |
+| 영토 확장 & 자동 채집 | 제한된 초기 마을(1단계 반경 10칸) → 5단계(56칸) 확장, 유휴 일꾼 자동 채집 및 건설 명령 시 자동 전환 | `Core/Director/TerritoryExpansionSystem`, `Core/Sim/GameSimulation.AutoGatherIdleWorkers` |

@@ -474,3 +474,26 @@
 - **다음 할 일**:
   - [ ] Unity Hub에서 계정 로그인/라이선스 갱신 후 `tools/unity-check.ps1` (`Compile` → `EditMode` → `PlayMode` → `Build`) 및 3시점 화면 캡처 실행
   - [ ] 새로 빌드된 `LivingNationPrototype.exe`에서 HD-2D 림 라이팅/화로 글로우 및 전선 병영 자동 출격·공격 구역 지정(`N`) 플레이 확인
+
+
+## 2026-12-22 [Antigravity] — R10 주인공 기본 제거·마린키우기식 영토 확장·성배 영웅 소환/조합·일꾼 자동 채집·고난의 시기
+
+- **한 일**:
+  - 사용자 요청([D-025](docs/06_결정기록_DEC-000.md))에 따라 게임 구조 대규모 개편 구현:
+    1. 주인공(왕) 기본 추적 시점 제거 → `TopView` 마을 중심 기본 시작(`PrototypeBootstrap.Hero.cs`).
+    2. `GrailHeroSystem.cs`: 은성배(`1~3★`), 금성배(`2~4★`), 다이아 성배(`5★` 확정) 영웅 뽑기, 8종 판타지 영웅 원형, 영웅 2명 조합(성공 `+1★`, 실패 `-1★`), 전장 자동 방어 교전 구현.
+    3. `TribulationWaveSystem.cs`: 첫 45초·이후 40초 주기 외부 몬스터 습격, 스테이지 상승에 따른 강화·보스(3기 주기), 격퇴 시 단계별 자원 보상 구현.
+    4. `TerritoryExpansionSystem.cs`: 1단계 제한된 시작 마을(반경 10칸) → 5단계 대륙 패권 개방(반경 56칸) 구현.
+    5. `GameSimulation.AutoGatherIdleWorkers`: 유휴 일꾼 기본 자동 자원 채집 및 건설 명령 시 자동 건축 투입(`IntegratedWorld.StartDirector`에서 `true` 활성화, 기존 `ControlTests 24/24` 계약 유지).
+    6. `GrailTribulationModal.cs` (`[성배 · 고난 [F5]]`) 및 전장 성배 영웅/고난 몬스터 렌더링(`PrototypeMapView.Director.cs`) 연결.
+  - Core 테스트 + 30분 벤치마크 **110/110 통과** (디렉터 `15/15`, 평균 `0.0036 ms/tick`, Gen0 `4회`).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/GrailHeroSystem.cs`, `TribulationWaveSystem.cs`, `TerritoryExpansionSystem.cs`, `DirectorDefinitions.cs`, `DirectorWorldCoordinator.cs`
+  - `game/Assets/Game/Core/Sim/GameSimulation.cs`, `IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/GrailTribulationModal.cs`, `PrototypeBootstrap.Hero.cs`, `PrototypeBootstrap.Director.cs`, `PrototypeMapView.Director.cs`
+  - `tests/Core/DirectorCoreTests.cs`
+  - `docs/06_결정기록_DEC-000.md`, `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `coordination/reports/R10-GRAIL-TRIBULATION-TERRITORY.md`, `WORKLOG.md`
+- **결정**: [D-025](docs/06_결정기록_DEC-000.md).
+- **다음 할 일**:
+  - [ ] Unity Hub 라이선스 갱신 후 `Compile` → `EditMode` → `PlayMode` → `Build` 및 3시점 캡처 실행(R09+R10 일괄 반영)
+  - [ ] 성배 영웅 조합 연출 및 고난의 시기 웨이브 밸런스·영토 경계 시각 효과(안개/결계) 직접 플레이 검수

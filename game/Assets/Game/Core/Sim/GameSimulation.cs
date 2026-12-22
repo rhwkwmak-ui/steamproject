@@ -41,6 +41,7 @@ namespace LivingNation.Core.Sim
 
         public long TickCount { get; private set; }
         public int PopulationCap { get; private set; }
+        public bool AutoGatherIdleWorkers { get; set; }
 
         public GameSimulation(GameDefinitions definitions, MapDef mapDef)
         {
@@ -134,10 +135,46 @@ namespace LivingNation.Core.Sim
         public void Tick()
         {
             DispatchCrews();
+            if (AutoGatherIdleWorkers) DispatchAutoGatherWorkers();
             double dt = TickSeconds;
             for (int i = 0; i < units.Count; i++) behavior.Update(units[i], dt);
             for (int i = 0; i < buildings.Count; i++) UpdateTraining(buildings[i], dt);
             TickCount++;
+        }
+
+        private void DispatchAutoGatherWorkers()
+        {
+            if (nodes.Count == 0) return;
+            for (int i = 0; i < units.Count; i++)
+            {
+                Unit u = units[i];
+                if (u.Def.IsLeaderHero || !u.Def.CanGather) continue;
+                if (u.State != UnitState.Idle || u.ConstructionId != 0) continue;
+
+                ResourceNode nearest = null;
+                int bestDistSq = int.MaxValue;
+                Cell uc = u.Cell;
+                for (int n = 0; n < nodes.Count; n++)
+                {
+                    ResourceNode node = nodes[n];
+                    if (node.Remaining <= 0) continue;
+                    int dx = node.Cell.X - uc.X;
+                    int dy = node.Cell.Y - uc.Y;
+                    int dSq = dx * dx + dy * dy;
+                    if (dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        nearest = node;
+                    }
+                }
+                if (nearest != null)
+                {
+                    u.GatherResourceId = nearest.Def.Id;
+                    u.TargetNodeId = nearest.Id;
+                    if (!behavior.GoToNode(u, nearest))
+                        behavior.GoToNearestNode(u, nearest.Def.Id, nearest.Cell, ClickFallbackRadius);
+                }
+            }
         }
 
         // ---- queries -----------------------------------------------------------------------
@@ -394,7 +431,9 @@ namespace LivingNation.Core.Sim
             long distance = long.MaxValue;
             foreach (Unit unit in units)
             {
-                if (unit.State != UnitState.Idle || !unit.Def.CanBuild || unit.CarryAmount != 0 || unit.ProductionBuildingId != 0) continue;
+                bool eligible = unit.State == UnitState.Idle
+                    || (AutoGatherIdleWorkers && (unit.State == UnitState.Gathering || unit.State == UnitState.MovingToResource));
+                if (!eligible || !unit.Def.CanBuild || unit.CarryAmount != 0 || unit.ProductionBuildingId != 0) continue;
                 int region = Map.RegionOf(unit.Cell);
                 if (region == 0) continue;
                 foreach (Cell cell in crewRing)

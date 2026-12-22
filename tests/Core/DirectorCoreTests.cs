@@ -25,6 +25,7 @@ internal static class DirectorCoreTests
         Run("multi_resource_tier5_and_specialization_branches", TestMultiResourceTier5AndSpecializations);
         Run("manual_civilization_technology_research", TestManualCivilizationResearch);
         Run("blood_spawner_periodic_wave_and_attack_zone", TestBloodSpawnerSystem);
+        Run("grail_summon_fusion_tribulation_territory_and_autogather", TestR10GrailTribulationTerritoryAndAutoGather);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -480,5 +481,70 @@ internal static class DirectorCoreTests
         DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
         Expect(restored.Spawners.Spawners.Count == 2, "Restored spawner count mismatch");
         Expect(restored.Spawners.GlobalAttackZoneCell.Equals(zone), "Restored attack zone mismatch");
+    }
+
+    private static void TestR10GrailTribulationTerritoryAndAutoGather()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(20261222);
+
+        // 1. Workers auto-gather by default in village mode
+        Expect(world.Player.City.AutoGatherIdleWorkers, "AutoGatherIdleWorkers should default to true");
+
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 3000);
+        stock.Deposit("wood", 1000);
+        stock.Deposit("stone", 500);
+        stock.Deposit("iron", 500);
+        stock.Deposit("food", 500);
+
+        // 2. Grail summoning tiers: Silver (1~3★), Gold (2~4★), Diamond (5★ guaranteed)
+        GrailHeroUnit hSilver, hGold, hDiamond;
+        string msg;
+        var spawn = new GridCoord(3, 3);
+        Expect(world.Director.GrailHeroes.TrySummon(GrailTier.Silver, spawn, world.PlayerDirectorLedger, world.Director.Rng, null, 1, out hSilver, out msg), "Silver Grail summon failed: " + msg);
+        Expect(hSilver.StarGrade >= 1 && hSilver.StarGrade <= 3, "Silver Grail must yield 1~3★");
+
+        Expect(world.Director.GrailHeroes.TrySummon(GrailTier.Gold, spawn, world.PlayerDirectorLedger, world.Director.Rng, null, 2, out hGold, out msg), "Gold Grail summon failed: " + msg);
+        Expect(hGold.StarGrade >= 2 && hGold.StarGrade <= 4, "Gold Grail must yield 2~4★");
+
+        Expect(world.Director.GrailHeroes.TrySummon(GrailTier.Diamond, spawn, world.PlayerDirectorLedger, world.Director.Rng, null, 3, out hDiamond, out msg), "Diamond Grail summon failed: " + msg);
+        Expect(hDiamond.StarGrade == 5, "Diamond Grail MUST guarantee 5★");
+
+        // 3. Hero Fusion (combine 2 heroes -> +1★ on success OR -1★ on failure)
+        GrailHeroUnit fodder;
+        Expect(world.Director.GrailHeroes.TrySummon(GrailTier.Silver, spawn, world.PlayerDirectorLedger, world.Director.Rng, null, 4, out fodder, out msg), "Fodder summon failed");
+        int beforeStar = hSilver.StarGrade;
+        bool fusedOk;
+        Expect(world.Director.GrailHeroes.TryFuse(hSilver.Id, fodder.Id, world.Director.Rng, null, 5, out fusedOk, out msg), "Hero fusion should execute: " + msg);
+        int expectedStar = fusedOk ? Math.Min(5, beforeStar + 1) : Math.Max(1, beforeStar - 1);
+        Expect(hSilver.StarGrade == expectedStar, "Fusion star outcome mismatch");
+        Expect(world.Director.GrailHeroes.Find(fodder.Id) == null, "Sacrificed hero must be consumed");
+
+        // 4. Tribulation periodic monster wave & stage reward
+        world.Director.Tribulation.TriggerWaveNow(world.Director.Hero.CastleCell, map.Width, map.Height, world.Director.Rng, null, 6);
+        Expect(world.Director.Tribulation.IsWaveActive && world.Director.Tribulation.Monsters.Count >= 5, "Tribulation Stage 1 should spawn monsters");
+        int goldBeforeClear = stock.Amount("gold");
+        // Defeat all wave monsters and tick to claim Stage reward
+        for (int i = 0; i < world.Director.Tribulation.Monsters.Count; i++)
+            world.Director.Tribulation.Monsters[i].Hp = 0;
+        world.Director.Tribulation.Update(0.5, world.Director.Hero.CastleCell, map.Width, map.Height, world.PlayerDirectorLedger, world.Director.Rng, world.Director.GrailHeroes, null, 7);
+        Expect(!world.Director.Tribulation.IsWaveActive && world.Director.Tribulation.Stage == 2, "Wave clear must advance to Stage 2");
+        Expect(stock.Amount("gold") > goldBeforeClear, "Wave clear must grant gold reward");
+
+        // 5. Territory expansion (Marine Raising style restricted homeland -> expand)
+        Expect(world.Director.Territory.CurrentTier == 1, "Territory should start at Tier 1");
+        Expect(world.Director.Territory.TryExpand(world.PlayerDirectorLedger, world.Director.Hero.CastleCell, null, 8, out msg), "Territory expand to Tier 2 failed: " + msg);
+        Expect(world.Director.Territory.CurrentTier == 2 && world.Director.Territory.UnlockedRadius == 16, "Territory Tier 2 radius mismatch");
+
+        // 6. Snapshot determinism
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        Expect(restored.GrailHeroes.Heroes.Count == world.Director.GrailHeroes.Heroes.Count, "Restored Grail hero count mismatch");
+        Expect(restored.Tribulation.Stage == 2, "Restored Tribulation stage mismatch");
+        Expect(restored.Territory.CurrentTier == 2, "Restored Territory tier mismatch");
     }
 }
