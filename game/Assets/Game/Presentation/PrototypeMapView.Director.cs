@@ -16,6 +16,8 @@ namespace LivingNation.Presentation
             public SpriteRenderer BarBack;
             public SpriteRenderer HpFill;
             public SpriteRenderer RationFill;
+            public int PreviousHealth;
+            public float FeedbackEnds;
             public SpriteRenderer SpecCrest;
             public SpriteRenderer Projectile;
             public MeshFilter ShadowFilter;
@@ -179,7 +181,13 @@ namespace LivingNation.Presentation
                 if (!v.Root.activeSelf) v.Root.SetActive(true);
 
                 bool moving = Mathf.Abs((float)(u.X - u.PreviousX)) > 0.001f || Mathf.Abs((float)(u.Y - u.PreviousY)) > 0.001f;
-                Sprite frame = directorArt.Soldier(u.Def.Id, moving ? (animTick + u.Id) : 0);
+                int role = u.Def.Role == CombatUnitRole.Elite ? 3 : u.Def.Role == CombatUnitRole.Ranged ? 2 : 1;
+                int row = CrownArt.Race(u.Def.RaceId) * 6 + role;
+                double sinceShot = u.LastShotCooldownMark - u.AttackCooldown;
+                int attack = u.LastTargetId != 0 && u.LastShotCooldownMark > 0 && sinceShot >= 0 && sinceShot < .56 ? (int)(sinceShot * 14) : -1;
+                Sprite frame = u.Def.RaceId == "neutral" ? CrownArt.Actor(role == 2 ? 27 : 26, animTick + u.Id, moving, attack)
+                    : CrownArt.Actor(row,animTick + u.Id,moving,attack);
+                if (moving) v.Body.flipX = u.X - u.PreviousX < u.Y - u.PreviousY;
                 if (v.Body.sprite != frame)
                 {
                     v.Body.sprite = frame;
@@ -187,6 +195,17 @@ namespace LivingNation.Presentation
                 }
 
                 // Scale slightly up by upgrade tier (Tier 1..5) so veterans look imposing!
+                if (v.PreviousHealth > 0 && u.Hp != v.PreviousHealth)
+                {
+                    v.FeedbackEnds = simTime + .16f;
+                    v.Body.color = u.Hp < v.PreviousHealth ? new Color(1f,.48f,.42f) : new Color(.54f,1f,.72f);
+                }
+                if (v.FeedbackEnds > 0 && simTime >= v.FeedbackEnds)
+                {
+                    v.Body.color = Color.white;
+                    v.FeedbackEnds = 0;
+                }
+                v.PreviousHealth = u.Hp;
                 float tierScale = 1f + (u.Tier - 1) * 0.08f;
                 v.Body.transform.localScale = new Vector3(tierScale, tierScale, 1f);
 
@@ -262,7 +281,7 @@ namespace LivingNation.Presentation
             v.Root.transform.SetParent(root, false);
             v.Root.transform.localRotation = IsoProjection.Billboard;
 
-            v.Body = Child(v.Root, "Body", directorArt.Soldier(u.Def.Id, 0), Color.white, Vector3.zero, Vector3.one, false);
+            v.Body = Child(v.Root, "Body", CrownArt.Actor(CrownArt.Race(u.Def.RaceId)*6+1,0), Color.white, Vector3.zero, Vector3.one, false);
             Shadow(v.Body, 0.58f);
             v.ShadowFilter = CastShadow(v.Body);
             if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
@@ -318,7 +337,8 @@ namespace LivingNation.Presentation
                     landmarkViews.Add(lm.Id, v);
                 }
 
-                Sprite desired = directorArt.Landmark(lm.Def.Kind, lm.Cleared);
+                Sprite desired = lm.Def.Kind == LandmarkKind.BossLair && !lm.Cleared
+                    ? CrownArt.Ember((int)(simTime*4)) : directorArt.Landmark(lm.Def.Kind, lm.Cleared);
                 if (v.Body.sprite != desired)
                 {
                     v.Body.sprite = desired;
@@ -600,7 +620,7 @@ namespace LivingNation.Presentation
                     : (s.AutoSpawnEnabled ? new Color(0.95f, 0.56f, 0.26f, 0.65f) : new Color(0.56f, 0.58f, 0.64f, 0.50f));
 
                 float prog = (float)s.Progress01;
-                float barY = isKeep ? 1.85f : 1.50f;
+                float barY = isKeep ? 1.73f : 1.50f;
                 float barW = isKeep ? 32f : 26f;
                 v.BarBack.transform.localPosition = new Vector3(-barW * 0.0156f, barY, 0f);
                 v.BarFill.transform.localPosition = new Vector3(-barW * 0.0156f, barY, 0f);
@@ -713,7 +733,7 @@ namespace LivingNation.Presentation
                     v.Root = new GameObject("GrailHero_" + h.Id);
                     v.Root.transform.SetParent(root, false);
                     v.Root.transform.localRotation = IsoProjection.Billboard;
-                    v.Body = Child(v.Root, "Body", directorArt.Hero("human", 0), Color.white, Vector3.zero, Vector3.one, false);
+                    v.Body = Child(v.Root, "Body", CrownArt.Actor(4,0), Color.white, Vector3.zero, Vector3.one, false);
                     Shadow(v.Body, 0.70f);
                     v.Ring = Child(v.Root, "Ring", sprites.TileOutline, Color.white, Vector3.zero, new Vector3(0.95f, 0.95f, 1f), true);
                     v.BarBack = Child(v.Root, "BarBack", sprites.Pixel, new Color(0.06f, 0.06f, 0.08f, 0.85f), new Vector3(-0.30f, 1.05f, 0f), new Vector3(20f, 3.8f, 1f), true);
@@ -732,7 +752,7 @@ namespace LivingNation.Presentation
                 if (HideCharactersInMapView) continue;
 
                 string spriteRace = h.StarGrade >= 5 ? "elf" : (h.StarGrade >= 3 ? "human" : "druid");
-                v.Body.sprite = directorArt.Hero(spriteRace, animTick + h.Id);
+                v.Body.sprite = CrownArt.Actor(CrownArt.Race(spriteRace)*6+4+(h.Id & 1), animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY);
                 float scale = 0.95f + h.StarGrade * 0.12f;
                 v.Body.transform.localScale = Vector3.one * scale;
                 v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 3);
@@ -765,7 +785,7 @@ namespace LivingNation.Presentation
                     v.Root = new GameObject("TribMonster_" + m.Id);
                     v.Root.transform.SetParent(root, false);
                     v.Root.transform.localRotation = IsoProjection.Billboard;
-                    v.Body = Child(v.Root, "Body", directorArt.Soldier("raider_hostile", 0), Color.white, Vector3.zero, Vector3.one, false);
+                    v.Body = Child(v.Root, "Body", CrownArt.Actor(24,0), Color.white, Vector3.zero, Vector3.one, false);
                     Shadow(v.Body, m.IsBoss ? 0.95f : 0.62f);
                     v.Ring = Child(v.Root, "Ring", sprites.TileOutline, new Color(0.96f, 0.22f, 0.22f, 0.85f), Vector3.zero, new Vector3(m.IsBoss ? 1.25f : 0.78f, m.IsBoss ? 1.25f : 0.78f, 1f), true);
                     v.BarBack = Child(v.Root, "BarBack", sprites.Pixel, new Color(0.06f, 0.04f, 0.06f, 0.85f), new Vector3(-0.28f, m.IsBoss ? 1.35f : 0.90f, 0f), new Vector3(m.IsBoss ? 24f : 16f, 3.6f, 1f), true);
@@ -783,7 +803,7 @@ namespace LivingNation.Presentation
                 v.Root.SetActive(!HideCharactersInMapView);
                 if (HideCharactersInMapView) continue;
 
-                v.Body.sprite = directorArt.Soldier(m.IsBoss ? "zerg_elite" : "raider_hostile", animTick + m.Id);
+                v.Body.sprite = CrownArt.Actor(m.IsBoss ? 25 : 24, animTick + m.Id, m.X != m.PreviousX || m.Y != m.PreviousY);
                 v.Body.color = m.IsBoss ? new Color(1f, 0.55f, 0.48f) : Color.white;
                 v.Body.transform.localScale = Vector3.one * (m.IsBoss ? 1.45f : 1.0f);
                 v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 2);

@@ -52,7 +52,7 @@ namespace LivingNation.Presentation
             var bar=new VisualElement();bar.style.position=Position.Absolute;bar.style.left=12;bar.style.right=12;bar.style.bottom=10;
             bar.style.height=44;bar.style.paddingLeft=12;bar.style.paddingRight=8;bar.style.alignItems=Align.Center;
             bar.style.flexDirection=FlexDirection.Row;bar.style.backgroundColor=new Color(.10f,.14f,.14f,.97f);
-            info=new Label();info.style.flexGrow=1;bar.Add(info);
+            info=new Label();info.style.flexGrow=1;info.style.color=new Color(1,.92f,.75f);bar.Add(info);
             audience=new Button(()=>{int n=selected;Close();if(n!=world.PlayerIndex)visit(n);});bar.Add(audience);
             bar.Add(new Button(Close){text="닫기 (Esc)"});panel.Add(bar);
             panel.RegisterCallback<GeometryChangedEvent>(e=>{if(IsOpen)Layout();});
@@ -105,17 +105,25 @@ namespace LivingNation.Presentation
             field=new FieldLandscape(scenery.transform,new GridMap(Size,Size,cells),Seats);sprites=new SpriteFactory();
             for(int y=3;y<Size-3;y++)for(int x=3;x<Size-3;x++){
                 if(cells[y*Size+x].Id!="grass" || (x*13+y*17)%5>1 || Mathf.PerlinNoise(x*.13f,y*.12f)<.53f)continue;
-                bool clear=false;foreach(var s in Seats)if(Math.Abs(x-s.X)+Math.Abs(y-s.Y)<4)clear=true;
+                bool clear=false;foreach(var s in Seats)if(Math.Abs(x-s.X)+Math.Abs(y-s.Y)<5)clear=true;
                 if(!clear)Stamp((x+y)%3==0?sprites.GoldTree:sprites.Tree,new Cell(x,y),1.4f);
             }
-            for(int i=0;i<Seats.Length;i++)Stamp(sprites.Structure(world.Nations[i].Race.castle,3,34),Seats[i],.94f);
+            for(int i=0;i<Seats.Length;i++){
+                var nation=world.Nations[i];
+                Stamp(sprites.Structure(nation.Race.castle,3,34),Seats[i],1.05f);
+                Stamp(CrownArt.Actor(CrownArt.Race(nation.Race.id)*6+(nation.Leader.gender=="f"?5:4),0),
+                    new Cell(Seats[i].X+2,Seats[i].Y-2),1.82f);
+            }
             foreach(var site in new[]{new Cell(31,19),new Cell(19,32),new Cell(34,32)})
                 if(cells[site.X+site.Y*Size].Passable)Stamp(sprites.Ruin,site,1.3f);
         }
         private void Stamp(Sprite sprite,Cell cell,float scale){
             var go=new GameObject(sprite.name);go.transform.SetParent(scenery.transform,false);
             Vector3 iso=IsoProjection.CellCentre(cell);IsoProjection.Stand(go.transform,iso);go.transform.localScale=Vector3.one*scale;
-            var r=go.AddComponent<SpriteRenderer>();r.sprite=sprite;r.sortingOrder=IsoProjection.SortOrder(iso.y,0);
+            var r=go.AddComponent<SpriteRenderer>();r.sprite=sprite;
+            // Capital representatives should remain legible above nearby decorative tree crowns.
+            r.sortingOrder=sprite.name.StartsWith("CrownFigures",StringComparison.Ordinal) ? 20200 :
+                sprite.name.StartsWith("CrownSeats",StringComparison.Ordinal) ? 20100 : IsoProjection.SortOrder(iso.y,0);
             if(standMaterial!=null){r.sharedMaterial=standMaterial;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;}
         }
         public void Dispose(){if(standMaterial!=null)UnityEngine.Object.Destroy(standMaterial);if(field!=null)field.Dispose();if(sprites!=null)sprites.Dispose();if(scenery!=null)UnityEngine.Object.Destroy(scenery);}

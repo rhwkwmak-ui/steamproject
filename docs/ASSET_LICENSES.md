@@ -184,3 +184,12 @@ GPT 작성. 목표·행동 안내·탐험과 주둔지 결말·저장/종료 메
 | AI-TEXT-016 | Antigravity, 2026-12-22. 사용자 결정 D-024 기반 한국어 블러드 병영/공격 구역 안내 문구 작성 | `Core/Director/CombatSpawnerSystem.cs`, `Presentation/DirectorHudPanel.cs`, `PrototypeBootstrap.Director.cs` | 코드 반영. 실시간 외부 LLM 호출 없음 |
 
 2026-12-22 [Antigravity] 수정 이력: AI-VIS-016/AI-TEXT-016 추가. 기존 항목은 수정하지 않았다.
+
+## 2026-12-22 [GPT] AI-VIS-ART22 수정 이력
+
+Codex가 직접 작성한 tools/illuminate.mjs와 Node 내장 기능으로 원본 픽셀을 생성했다. 제3자 그림·게임 추출물·외부 코드·폰트 추가 없음. AI 보조 제작 그래픽으로 출시 전 공개 검토에 포함한다. 실행 중 생성 AI 호출 없음.
+
+- game/Assets/Game/Resources/CrownFigures.png, CrownEmber.png → 도시, 이웃, 전장, 화염 드래곤 제단, 지도자 교섭과 대륙 지도.
+- CrownSeats.png, CrownHomes.png, CrownGrove.png → 종족 본성, 생활 시설, 숲, 배치 미리보기와 대륙 표시. 미사용 생산 시설 후보 2칸 포함.
+- CrownFrame.png, CrownIcons.png, CrownSkin.uss → 상단 자원·시계, 종족 인장, 지휘창 테두리와 버튼 상태. 성배 아이콘은 미연결. CrownSwatches.png는 팔레트 참고용.
+- HighlandField.shader, PixelSpriteLit.shader → 지면·수변과 도트 명암 조정. 상세 사용처와 후속 항목은 10 ART22 참조.

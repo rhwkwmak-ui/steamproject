@@ -109,10 +109,12 @@ namespace LivingNation.Presentation
             public Color BaseColor; public float BarWidth; public bool HasHearthGlow;
             public Vector3 EffectOrigin; public Vector3 DustOrigin;
         }
-        private sealed class NodeView { public SpriteRenderer Sprite; public SpriteRenderer Ring; }
+        private sealed class NodeView { public SpriteRenderer Sprite; public SpriteRenderer Ring; public bool NearLair; }
+        private readonly List<Vector3> lairPositions = new List<Vector3>();
 
         private readonly Transform root;
         private readonly WorldDefinition economy;
+        private readonly int artRace, leaderRow;
         private readonly SpriteFactory sprites = new SpriteFactory();
         private readonly Dictionary<string, Color> colors = new Dictionary<string, Color>();
         private readonly Dictionary<string, int> heights = new Dictionary<string, int>();
@@ -145,6 +147,12 @@ namespace LivingNation.Presentation
         public PrototypeMapView(Transform parent, GameSimulation sim, PrototypeConfig config, WorldDefinition economy = null, IntegratedWorld fullWorld = null)
         {
             this.economy = economy;
+            if (fullWorld?.Director?.Hero != null)
+                foreach (var site in fullWorld.Director.Hero.Landmarks)
+                    if (site.Def.Kind == LivingNation.ZeldaDirector.LandmarkKind.BossLair)
+                        lairPositions.Add(IsoProjection.MapToWorld(site.Cell.X+.5f,site.Cell.Y+.5f));
+            artRace = CrownArt.Race(sim.RacialRules?.id);
+            leaderRow = artRace * 6 + (fullWorld?.Player.Leader.gender == "f" ? 5 : 4);
             root = new GameObject("World").transform;
             root.SetParent(parent, false);
             standMaterial = SpriteMaterials.Stand();
@@ -254,7 +262,9 @@ namespace LivingNation.Presentation
         private Sprite TreeAt(Cell cell)
         {
             if (sprites.Trees == null || sprites.Trees.Length == 0) return sprites.Tree;
-            return sprites.Trees[((cell.X * 13 + cell.Y * 7) & 0x7fffffff) % sprites.Trees.Length];
+            int mix = (cell.X * 19349663) ^ (cell.Y * 73856093);
+            int pick = (mix ^ (mix >> 7)) & 7;
+            return sprites.Trees[pick < 4 ? pick : pick & 2];
         }
 
         // Impassable rock cells become pixel crags standing on the raised stone of the terrain.
@@ -325,19 +335,9 @@ namespace LivingNation.Presentation
 
                 bool walking = unit.X != unit.PreviousX || unit.Y != unit.PreviousY;
                 bool gathering = unit.State == UnitState.Gathering && !unit.Def.IsLeaderHero;
-                Sprite frame;
-                if (unit.Def.IsLeaderHero)
-                {
-                    EnsureDirectorArt();
-                    string raceId = sim.RacialRules != null ? sim.RacialRules.id : "human";
-                    frame = directorArt.Hero(raceId, walking ? (animTick + unit.Id) : 0);
-                }
-                else
-                {
-                    frame = (walking || gathering) && sprites.UnitWalk != null && sprites.UnitWalk.Length > 0
-                        ? sprites.UnitWalk[(animTick + unit.Id) % sprites.UnitWalk.Length]
-                        : sprites.Unit;
-                }
+                Sprite frame = CrownArt.Actor(unit.Def.IsLeaderHero ? leaderRow : artRace * 6,
+                    animTick + unit.Id, walking, gathering || unit.State == UnitState.Building ? (swingTick + unit.Id) & 7 : -1);
+                if (walking) view.Body.flipX = unit.X - unit.PreviousX < unit.Y - unit.PreviousY;
                 if (view.Body.sprite != frame)
                 {
                     view.Body.sprite = frame;
@@ -408,12 +408,11 @@ namespace LivingNation.Presentation
             view.Root.transform.SetParent(root, false);
             view.Root.transform.localRotation = IsoProjection.Billboard;
             // The worker art is a white/ivory base; the race colour from the config tints it.
-            view.Body = Child(view.Root, "Body", sprites.Unit, Color.Lerp(Color.white, ColorOf(unit.Def.Id), 0.65f), Vector3.zero, Vector3.one, false);
+            view.Body = Child(view.Root, "Body", CrownArt.Actor(artRace*6,0), Color.white, Vector3.zero, Vector3.one, false);
             if (unit.Def.IsLeaderHero)
             {
                 EnsureDirectorArt();
-                string raceId = sim.RacialRules != null ? sim.RacialRules.id : "human";
-                view.Body.sprite = directorArt.Hero(raceId, 0);
+                view.Body.sprite = CrownArt.Actor(leaderRow, 0);
                 view.Body.color = Color.white;
                 view.Body.transform.localScale = Vector3.one * 1.15f;
             }
@@ -459,6 +458,11 @@ namespace LivingNation.Presentation
                 ConstructionInfo info = ConstructionStateView.Inspect(sim, building);
                 if (building.Completed)
                 {
+                    if (building.Def.Size == 3)
+                    {
+                        Sprite seat = CrownArt.Building(building.Def.Id, artRace, (int)(simTime * 4));
+                        if (seat != null && view.Box.sprite != seat) view.Box.sprite = seat;
+                    }
                     view.Box.color = view.BaseColor;
                     view.Box.transform.localScale = Vector3.one;
                     view.SiteOutline.enabled = false;
@@ -610,7 +614,7 @@ namespace LivingNation.Presentation
             view.BaseColor = Color.white;
             Vector3 corner = IsoProjection.MapToWorld(building.Origin.X, building.Origin.Y);
             Vector3 centre = IsoProjection.MapToWorld(building.Origin.X + size / 2f, building.Origin.Y + size / 2f);
-            view.Box = CreateRenderer("Building_" + building.Id, sprites.Structure(building.Def.Id, size, height), view.BaseColor, IsoProjection.SortOrder(centre.y, 0));
+            view.Box = CreateRenderer("Building_" + building.Id, CrownArt.Building(building.Def.Id, artRace, 0) ?? sprites.Structure(building.Def.Id, size, height), view.BaseColor, IsoProjection.SortOrder(centre.y, 0));
             view.Box.transform.localPosition = IsoProjection.ToGround(corner);
             Shadow(view.Box,size*.8f);
             CastShadow(view.Box);
@@ -669,6 +673,11 @@ namespace LivingNation.Presentation
                     Vector3 centre = IsoProjection.CellCentre(node.Cell);
                     bool stone=rockShaped.Contains(node.Def.Id);
                     Sprite shape = stone ? sprites.Rock : TreeAt(node.Cell);
+                    // Shorter foreground saplings preserve the resource and its pickable cell.
+                    if (!stone)
+                        foreach (var lair in lairPositions)
+                            if (Mathf.Abs(centre.x - lair.x) < 1.3f && centre.y < lair.y && centre.y > lair.y - 1.4f)
+                                view.NearLair = true;
                     view.Sprite = CreateRenderer("Node_" + node.Id, shape, stone?ColorOf(node.Def.Id):Color.white,
                         IsoProjection.SortOrder(centre.y, 0));
                     view.Sprite.transform.localPosition = IsoProjection.ToGround(centre);
@@ -679,7 +688,7 @@ namespace LivingNation.Presentation
                     nodeViews.Add(node.Id, view);
                 }
                 float remaining = node.Initial > 0 ? (float)node.Remaining / node.Initial : 0f;
-                view.Sprite.transform.localScale = Vector3.one * (0.6f + 0.4f * remaining);
+                view.Sprite.transform.localScale = Vector3.one * (0.6f + 0.4f * remaining) * (view.NearLair ? .36f : .89f + .035f * (node.Id % 6));
                 view.Ring.enabled = selection.Node == node.Id;
             }
             RemoveStale(nodeViews, delegate(NodeView v)
@@ -756,7 +765,7 @@ namespace LivingNation.Presentation
             int height;
             if (!heights.TryGetValue(def.Id, out height)) height = 12 + 6 * size;
             previewGhost.enabled = true;
-            previewGhost.sprite = sprites.Structure(def.Id, size, height);
+            previewGhost.sprite = CrownArt.Building(def.Id, artRace, 0) ?? sprites.Structure(def.Id, size, height);
             previewGhost.transform.localPosition = IsoProjection.MapToGround(origin.X, origin.Y);
             previewGhost.sortingOrder = IsoProjection.SortOrder(centre.y, 6);
             Color baseTint = Color.white;

@@ -163,3 +163,7 @@
   4. **마린키우기식 영토 확장 (`TerritoryExpansionSystem.cs`)**: 1단계(반경 10칸) → 5단계(56칸) 개방.
   5. **일꾼 기본 자동 자원 채집 (`GameSimulation.AutoGatherIdleWorkers`)**: `IntegratedWorld.StartDirector`에서 자동 활성화(기존 `ControlTests 24/24` 계약 유지).
 - **최신 통과 기준선**: Core **110/110** (`0.0036 ms/tick`, 30분 Gen0 `4회`). Unity 배치 검증/빌드는 Unity Hub 라이선스 갱신 후 실행 필요 ([R10 통합 보고](reports/R10-GRAIL-TRIBULATION-TERRITORY.md)).
+
+## 2026-12-22 [GPT] ART-20261222
+- 4종족 본성·지도자·전투/일꾼·전장·지도·HUD에 공용 시트 반영. 도트 원본 수정은 tools/illuminate.mjs 기준. 10 ART22와 19의 검증 표, coordination/reports/ART22 참조.
+- 탑뷰 시작과 기존 주인공 추적 전환 모두 유지. 110+60+8 검사 통과. 후속은 대규모 전투와 방향별 동작, 시설별 생산 연출, 나머지 화면 통일.

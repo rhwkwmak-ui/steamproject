@@ -47,10 +47,10 @@ namespace LivingNation.Presentation
             Camera.transparencySortMode = TransparencySortMode.Orthographic;
             stage = new DioramaStage(parent);
             SetBounds(mapWidth, mapHeight);
-            focusIso = IsoProjection.MapToWorld(mapWidth / 2f, mapHeight / 2f);
+            focusIso = IsoProjection.MapToWorld(mapWidth / 2f - 1.05f, mapHeight / 2f - 1.05f);
             // HD-2D framing starts closer than the old overview (characters read at ~1/10 of the
             // screen). Done here, not in PrototypeConfig.json, so the save content hash is unchanged.
-            size = Mathf.Clamp(settings.initialZoom * 0.6f, settings.minZoom, settings.maxZoom);
+            size = Mathf.Clamp(settings.initialZoom * 0.60f, settings.minZoom, settings.maxZoom);
             Mode = PlayCameraMode.TopView;
             lens.Overview = true;
             topFocus = focusIso;

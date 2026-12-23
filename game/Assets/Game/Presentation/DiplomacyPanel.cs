@@ -37,7 +37,7 @@ namespace LivingNation.Presentation
         private readonly IntegratedWorld world;
         private readonly Action<string, Action> confirm;
         private readonly Action<string> say;
-        private readonly Func<NationState, Texture2D> portrait;
+        private readonly Func<NationState, Sprite> portrait;
         private readonly List<NationRow> rows = new List<NationRow>();
         private readonly Label playerLine, header, mood, stocks, status, history, worldView, pendingText;
         private readonly Meter playerCredibility, opinion, trust, tension, credibility;
@@ -48,7 +48,7 @@ namespace LivingNation.Presentation
         private string category = "talk";
         private int signature = int.MinValue;
 
-        public DiplomacyPanel(IntegratedWorld world, Action<string, Action> confirm, Action<string> say, Func<NationState, Texture2D> portrait)
+        public DiplomacyPanel(IntegratedWorld world, Action<string, Action> confirm, Action<string> say, Func<NationState, Sprite> portrait)
         {
             this.world = world; this.confirm = confirm; this.say = say; this.portrait = portrait;
             Root = new VisualElement { name = "diplomacy-panel" };

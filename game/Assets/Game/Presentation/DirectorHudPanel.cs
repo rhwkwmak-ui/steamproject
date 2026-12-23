@@ -53,6 +53,7 @@ namespace LivingNation.Presentation
         private readonly Label statusPill;
         private readonly VisualElement dockPanel;
         private readonly Label dockHeader;
+        private readonly Image seal;
         private readonly VisualElement heroButtonRow;
         private readonly VisualElement tacticalButtonRow;
 
@@ -144,7 +145,19 @@ namespace LivingNation.Presentation
             dockHeader.style.unityFontStyleAndWeight = FontStyle.Bold;
             dockHeader.style.marginBottom = 4;
             dockHeader.style.unityTextAlign = TextAnchor.MiddleCenter;
-            dockPanel.Add(dockHeader);
+            PrototypeHud.ApplyNineSlice(dockPanel, Resources.Load<Texture2D>("CrownFrame"), 21);
+            dockPanel.style.paddingTop = 10;
+            dockPanel.style.paddingBottom = 11;
+            var titleStrip = Row();
+            titleStrip.style.justifyContent = Justify.Center;
+            seal = new Image { pickingMode = PickingMode.Ignore };
+            seal.style.width = 24;
+            seal.style.height = 24;
+            seal.style.marginRight = 6;
+            seal.style.marginBottom = 4;
+            titleStrip.Add(seal);
+            titleStrip.Add(dockHeader);
+            dockPanel.Add(titleStrip);
 
             heroButtonRow = Row();
             heroButtonRow.style.justifyContent = Justify.Center;
@@ -177,8 +190,7 @@ namespace LivingNation.Presentation
             tacticalButtonRow.Add(btnSelectAll);
             tacticalButtonRow.Add(btnOrderCapture);
             tacticalButtonRow.Add(btnOrderDefend);
-            tacticalButtonRow.Add(btnOrderRest);
-            tacticalButtonRow.Add(btnDefaultStance);
+
             dockPanel.Add(tacticalButtonRow);
 
             bloodSpawnerRow = Row();
@@ -195,6 +207,8 @@ namespace LivingNation.Presentation
             btnSetAttackZone.tooltip = "전투 건물에서 주기적으로 생성된 병력이 집결해 공격할 구역을 지도에 클릭하여 지정합니다 (블러드 방식).";
             btnBuildBarracks.tooltip = "목재 60·석재 30·금 80: 10초마다 근거리 전열 병사를 자동 생성해 공격 구역으로 출격시킵니다.";
             btnBuildOutpost.tooltip = "목재 70·석재 25·금 95: 11초마다 원거리 병사를 자동 생성해 공격 구역으로 출격시킵니다.";
+            bloodSpawnerRow.Add(btnOrderRest);
+            bloodSpawnerRow.Add(btnDefaultStance);
             bloodSpawnerRow.Add(btnSetAttackZone);
             bloodSpawnerRow.Add(btnBuildBarracks);
             bloodSpawnerRow.Add(btnBuildOutpost);
@@ -312,6 +326,8 @@ namespace LivingNation.Presentation
             }
 
             dockPanel.style.display = DisplayStyle.Flex;
+            dockPanel.style.left = selectedCombatUnitId != 0 || standardSelectionActive ? 354 : 12;
+            if (seal.sprite == null) seal.sprite = CrownArt.Icon(8 + CrownArt.Race(world.Player.Race.id));
             bool isHeroView = cameraMode == PlayCameraMode.HeroFollow;
             heroButtonRow.style.display = isHeroView ? DisplayStyle.Flex : DisplayStyle.None;
             tacticalButtonRow.style.display = isHeroView ? DisplayStyle.None : DisplayStyle.Flex;
@@ -553,7 +569,8 @@ namespace LivingNation.Presentation
         {
             var b = new Button(onClick) { text = caption, name = elementName };
             b.focusable = false;
-            b.style.minHeight = 28;
+            b.style.minHeight = 32;
+            b.style.height = 34;
             b.style.marginLeft = 3;
             b.style.marginRight = 3;
             b.style.paddingLeft = 8;

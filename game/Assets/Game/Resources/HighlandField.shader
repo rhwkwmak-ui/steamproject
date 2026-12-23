@@ -70,9 +70,14 @@ Shader "LivingNation/Highland Field"
                         float flowers=step(.93,hash(floor(p)+17.));
                         meadow=lerp(lerp(tile(0.,p),tile(1.,p),step(.5,patch*.7+hash(floor(p*2.))*.3)),tile(2.,p),flowers);
                         meadow*=lerp(float3(.90,.95,.88),float3(1.06,1.04,.94),sun);
-                        sand=tile(4.+step(.5,patch),p);
+                        sand=lerp(sand,tile(4.+step(.5,patch),p),.57);
                     }
-                    c=lerp(meadow,sand,smoothstep(.12,.78,m.g));
+                    // Broad cool shadows break up repeating high-frequency grass and sand tiles.
+                    float glade = sun;
+                    meadow = lerp(meadow,float3(.32,.49,.36),.43-.27*glade);
+                    meadow *= float3(1.03,.95,1.04);
+                    sand = lerp(sand,float3(.80,.65,.47),.36);
+                    c=lerp(meadow,sand,smoothstep(.10,.83,m.g));
                     float steep=1.-saturate(n.y);
                     float3 stone=lerp(float3(.50,.47,.42),float3(.66,.62,.54),noise(p*3.));
                     stone=lerp(stone,float3(.38,.35,.32),smoothstep(.25,.6,steep));
@@ -84,6 +89,8 @@ Shader "LivingNation/Highland Field"
                     float crest=sin(iso.y*35.+noise(p*1.4)*7.+_Time.y*1.25);
                     water+=smoothstep(.86,.99,crest)*smoothstep(.52,.85,noise(float2(iso.x*2.,iso.y*10.)))*.20;
                     water+=float3(.30,.28,.18)*(1.-smoothstep(.19,.44,m.r));
+                    float foam = (1.-smoothstep(.0,.07,abs(m.r-.44+.023*crest))) * smoothstep(.34,.75,patch);
+                    water += float3(.20,.23,.20)*foam;
                     c=lerp(c,water,shore);
                     float boundary=smoothstep(.24,.68,m.a)*step(.34,frac((p.x+p.y)*1.42))*(1.-shore);
                     c=lerp(c,float3(.95,.82,.52),boundary*.70);

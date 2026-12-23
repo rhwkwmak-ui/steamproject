@@ -59,6 +59,8 @@ namespace LivingNation.Presentation
             // A hidden player has no readable swap-chain buffer. Render this game's camera and
             // UI into dedicated targets instead; it never reads another application/window.
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-atlasArt") >= 0) Submit(game.GetComponent<UIDocument>().rootVisualElement,"open-atlas");
+            if (Array.IndexOf(args, "-closeArt") >= 0) game.SetPlayView(PlayCameraMode.HeroFollow);
             if (Array.IndexOf(args, "-councilView") >= 0)
             {
                 var root = game.GetComponent<UIDocument>().rootVisualElement;
@@ -76,7 +78,23 @@ namespace LivingNation.Presentation
             settings.targetTexture = ui;
             settings.clearColor = true;
             settings.colorClearValue = Color.clear;
-            yield return new WaitForSecondsRealtime(delay);
+            using (var draws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"))
+            {
+                yield return new WaitForSecondsRealtime(Mathf.Min(delay * .5f, 3f));
+                double begin = Time.realtimeSinceStartupAsDouble, elapsed = 0;
+                int samples = 0, valid = 0;
+                long total = 0;
+                var request = new UniversalRenderPipeline.SingleCameraRequest { destination = scene };
+                do
+                {
+                    yield return null;
+                    RenderPipeline.SubmitRenderRequest(camera, request);
+                    samples++;
+                    if (draws.Valid && draws.LastValue > 0) { total += draws.LastValue; valid++; }
+                    elapsed = Time.realtimeSinceStartupAsDouble - begin;
+                } while (elapsed < delay - Mathf.Min(delay * .5f, 3f));
+                Debug.Log($"[ArtMetrics] {width}x{height} frames={samples} fps={samples/elapsed:F2} ms={elapsed*1000/samples:F2} allocatedMiB={UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576.0:F2} draws={(valid == 0 ? -1 : total/(double)valid):F1}");
+            }
             yield return new WaitForEndOfFrame();
             Texture2D shot = null, overlay = null;
             try

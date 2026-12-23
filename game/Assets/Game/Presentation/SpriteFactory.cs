@@ -48,10 +48,10 @@ namespace LivingNation.Presentation
             Unit = UnitWalk[0];
             Trees = new[]
             {
-                Own(FieldPixelArt.Tree(0)),
-                Own(FieldPixelArt.Tree(1)),
-                Own(FieldPixelArt.Tree(2)),
-                Own(FieldPixelArt.Tree(3))
+                CrownArt.Tree(0),
+                CrownArt.Tree(1),
+                CrownArt.Tree(2),
+                CrownArt.Tree(3)
             };
             Tree = Trees[0];
             GoldTree = Trees[1];
@@ -148,7 +148,7 @@ namespace LivingNation.Presentation
             if (structures.TryGetValue(id, out result)) return result;
             if(id.EndsWith("_castle",StringComparison.Ordinal) || id=="town_center")
             {
-                result=Own(FieldPixelArt.Keep(id,size));
+                result=CrownArt.Building(id,0,0) ?? Own(FieldPixelArt.Keep(id,size));
                 structures.Add(id,result);
                 return result;
             }

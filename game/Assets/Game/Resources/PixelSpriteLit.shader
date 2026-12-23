@@ -45,6 +45,7 @@ Shader "LivingNation/Pixel Sprite Lit"
                 float3 light : TEXCOORD1;
                 float3 footWS : TEXCOORD2;
                 float3 sunColor : TEXCOORD3;
+                float localHeight : TEXCOORD4;
             };
             Varyings vert(Attributes v)
             {
@@ -52,6 +53,7 @@ Shader "LivingNation/Pixel Sprite Lit"
                 float3 positionWS = TransformObjectToWorld(v.positionOS.xyz);
                 o.positionCS = TransformWorldToHClip(positionWS);
                 o.uv = v.uv;
+                o.localHeight = v.positionOS.y;
                 o.color = v.color * _Color;
                 float3 toCamera = normalize(GetCameraPositionWS() - positionWS);
                 float3 n = normalize(float3(0, 1, 0) * 0.56 + toCamera * 0.44);
@@ -86,7 +88,7 @@ Shader "LivingNation/Pixel Sprite Lit"
                 float rim = saturate(rimTop + rimSide) * _RimStrength;
 
                 // Subtle vertical depth gradient keeps roofs/heads bright and foundations grounded.
-                float heightBoost = lerp(0.92, 1.06, saturate(i.uv.y));
+                float heightBoost = lerp(0.92, 1.06, saturate(i.localHeight));
 
                 float shadow = GetMainLight(TransformWorldToShadowCoord(i.footWS + float3(0, 0.05, 0))).shadowAttenuation;
                 float3 shadeTint = lerp(float3(0.76, 0.82, 1.04), float3(1.0, 1.0, 1.0), shadow);

@@ -134,6 +134,7 @@ namespace LivingNation.Presentation
             document.panelSettings = panel;
             Root = document.rootVisualElement;
             Root.style.flexGrow = 1;
+            Root.styleSheets.Add(Resources.Load<StyleSheet>("CrownSkin"));
             Root.pickingMode = PickingMode.Ignore;
             font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 18);
             if (font != null) Root.style.unityFontDefinition = FontDefinition.FromFont(font);
@@ -142,7 +143,7 @@ namespace LivingNation.Presentation
 
             // 9-slice warm wood & parchment pixel frames created once and disposed in Dispose().
             texPanel = OwnTex(CreateNineSlicePanel("PanelParchment", 0x2b1c12, 0xb88452, 0x8a5b34, 0x5c391e, 0x4a2e1a, 0xf3e6c8, 0xe8c468));
-            texTopBar = OwnTex(CreateNineSlicePanel("PanelTopWood", 0x24160e, 0x9c6c3f, 0x6e4726, 0x482c16, 0x2c1a0e, 0x3b2619, 0xe4be5e));
+            texTopBar = OwnTex(CreateNineSlicePanel("PanelTopWood", 0x111724, 0xcfab67, 0x625141, 0x2b454b, 0x11202b, 0x172d34, 0xfce49c));
             texBtnNormal = OwnTex(CreateNineSliceButton("BtnParchment", 0x382416, 0xfff8e6, 0xe8d5ae, 0xb99864));
             texBtnActive = OwnTex(CreateNineSliceButton("BtnGold", 0x3e2610, 0xfff4b4, 0xf4c858, 0xc28a26));
             texBtnBig = OwnTex(CreateNineSlicePanel("BtnRealm", 0x2d1d12, 0xc69454, 0x8f5f34, 0x5f3c1e, 0xd8be8c, 0xf8edd2, 0xf2ce68));
@@ -159,7 +160,7 @@ namespace LivingNation.Presentation
 
             // Top bar: 12px pixel resource icons + numbers, population, date/time, compact speed controls, menu button.
             var top = FramePanel(texTopBar, 5);
-            top.style.backgroundImage = StyleKeyword.None;
+            ApplyNineSlice(top, Resources.Load<Texture2D>("CrownFrame"),21);
             top.style.backgroundColor = new Color(.055f,.105f,.13f,.97f);
             top.style.borderBottomWidth = 2;
             top.style.borderBottomColor = new Color(.76f,.64f,.41f);
@@ -169,7 +170,7 @@ namespace LivingNation.Presentation
             top.style.alignItems = Align.Center;
             top.style.justifyContent = Justify.SpaceBetween;
             top.style.paddingTop = 6; top.style.paddingBottom = 6;
-            top.style.paddingLeft = 10; top.style.paddingRight = 10;
+            top.style.paddingLeft = 17; top.style.paddingRight = 17;
 
             var stats = Row();
             resourceRow = Row();
@@ -182,7 +183,7 @@ namespace LivingNation.Presentation
 
             var popBox = Row();
             popBox.style.marginLeft = 14;
-            popBox.Add(PixelIcon(OwnTex(SpriteFactory.CreateUiIcon("pop")), 14, 5));
+            popBox.Add(StockIcon(5,"pop"));
             populationLabel = Bold(new Label());
             populationLabel.style.color = CreamText;
             populationLabel.style.fontSize = 14;
@@ -199,7 +200,7 @@ namespace LivingNation.Presentation
             var rightGroup = Row();
             var timeBox = Row();
             timeBox.style.marginRight = 10;
-            timeBox.Add(PixelIcon(OwnTex(SpriteFactory.CreateUiIcon("clock")), 14, 5));
+            timeBox.Add(StockIcon(6,"clock"));
             timeLabel = Bold(new Label());
             timeLabel.style.color = CreamText;
             timeLabel.style.fontSize = 14;
@@ -601,7 +602,7 @@ namespace LivingNation.Presentation
             button.style.minWidth = minWidth;
             button.style.flexShrink = 0;
             button.style.height = 38;
-            button.style.marginLeft = 8;
+            button.style.marginLeft = 6;
             button.style.paddingLeft = 12;
             button.style.paddingRight = 12;
             button.style.fontSize = 14;
@@ -703,6 +704,16 @@ namespace LivingNation.Presentation
             button.Add(icon);
         }
 
+        private VisualElement StockIcon(int index, string id)
+        {
+            if (index < 0) return PixelIcon(OwnTex(SpriteFactory.CreateResourceIcon(id)),18,4);
+            var icon = new Image { sprite = CrownArt.Icon(index), pickingMode = PickingMode.Ignore };
+            icon.style.width = 22;
+            icon.style.height = 22;
+            icon.style.marginRight = 3;
+            return icon;
+        }
+
         private static VisualElement PixelIcon(Texture2D tex, int size, int marginRight)
         {
             var img = new VisualElement();
@@ -714,7 +725,7 @@ namespace LivingNation.Presentation
             return img;
         }
 
-        private static void ApplyNineSlice(VisualElement element, Texture2D tex, int slice)
+        internal static void ApplyNineSlice(VisualElement element, Texture2D tex, int slice)
         {
             element.style.backgroundColor = Color.clear;
             element.style.backgroundImage = new StyleBackground(tex);
@@ -741,7 +752,7 @@ namespace LivingNation.Presentation
             var box = Row();
             box.style.marginRight = 12;
             box.tooltip = tooltip;
-            box.Add(PixelIcon(OwnTex(SpriteFactory.CreateResourceIcon(id)), 18, 4));
+            box.Add(StockIcon(Array.IndexOf(DefaultResourceOrder,id), id));
             var def = id == "wood" ? "목재" : id == "stone" ? "석재" : id == "food" ? "식량" : id == "iron" ? "철" : "금화";
             var caption = new Label(def);
             caption.style.color = new Color(.82f,.88f,.83f);

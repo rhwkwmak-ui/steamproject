@@ -60,12 +60,30 @@ namespace LivingNation.Presentation
         private void Initialize()
         {
             setup = GameDataLoader.LoadFromResources();
-            if (world == null) world = FoundWorld(0);
+            if (world == null)
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                int pos = Array.IndexOf(args, "-artSeat");
+                int seat = 0;
+                if (Array.IndexOf(args,"-capture") >= 0 && pos >= 0 && pos+1 < args.Length)
+                    int.TryParse(args[pos+1], out seat);
+                world = FoundWorld(Mathf.Clamp(seat,0,7));
+            }
             sim = world.Player.City;
             sim.EnsureLeaderHero();
             if (clock == null) clock = new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame);
             rig = new CameraRig(transform, setup.Config.camera, sim.Map.Width, sim.Map.Height);
             rig.SetWorldCellExtents(PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMaxCell, PrototypeMapView.WorldMaxCell);
+            string[] captureArgs = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(captureArgs, "-capture") >= 0)
+            {
+                if (Array.IndexOf(captureArgs, "-artBenchmark") >= 0)
+                    rig.CenterOn(IsoProjection.MapToWorld(sim.Map.Width / 2f, sim.Map.Height / 2f));
+                if (Array.IndexOf(captureArgs, "-emberArt") >= 0)
+                    foreach (var site in world.Director.Hero.Landmarks)
+                        if (site.Def.Id == "boss_ember_dragon")
+                            rig.CenterOn(IsoProjection.MapToWorld(site.Cell.X + .5f, site.Cell.Y + .5f));
+            }
             view = new PrototypeMapView(transform, sim, setup.Config, world.Definition, world);
 
             var options = new List<BuildOption>();

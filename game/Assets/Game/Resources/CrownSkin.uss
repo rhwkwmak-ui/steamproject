@@ -1,0 +1,23 @@
+Button {
+    transition-property: background-color, color, border-top-color;
+    transition-duration: 0.09s;
+    -unity-font-style: bold;
+}
+Button:hover {
+    background-color: rgb(250, 219, 149);
+    color: rgb(43, 29, 24);
+    border-top-color: rgb(255, 241, 184);
+}
+Button:active { translate: 0 1px; background-color: rgb(203, 159, 88); }
+Button:disabled { opacity: 0.58; }
+#director-command-dock Button {
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding-left: 6px;
+    padding-right: 6px;
+}
+#director-command-dock Button:hover, #top-bar Button:hover {
+    scale: 1.02 1.02;
+}
+#director-command-dock Button:active { scale: 0.98 0.98; }

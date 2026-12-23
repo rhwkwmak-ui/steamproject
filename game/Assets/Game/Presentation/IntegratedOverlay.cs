@@ -43,7 +43,6 @@ namespace LivingNation.Presentation
         private float laborNoticeUntil;
         private readonly Label finance;
         private readonly Label chartCaption;
-        private readonly Dictionary<string,Texture2D> portraits = new Dictionary<string,Texture2D>();
         public IntegratedOverlay(VisualElement root,IntegratedWorld world,Func<int> selectedBuilding,Action save,Action load,Action<int> restart)
         {
             this.root=root;this.world=world;this.save=save;this.load=load;this.restart=restart;this.selectedBuilding=selectedBuilding;
@@ -81,28 +80,11 @@ namespace LivingNation.Presentation
             }
             backdrop.Add(window);root.Add(backdrop);Refresh();
         }
-        private Texture2D Portrait(NationState nation)
+        private static Sprite Portrait(NationState nation)
         {
-            Texture2D texture;if(portraits.TryGetValue(nation.Leader.id,out texture))return texture;
-            texture=new Texture2D(20,20,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
-            Color coat=nation.Race.id=="human"?new Color(.8f,.3f,.22f):nation.Race.id=="elf"?new Color(.4f,.7f,.85f):nation.Race.id=="druid"?new Color(.3f,.65f,.3f):new Color(.6f,.3f,.7f);
-            var pixels=new Color[400];for(int y=0;y<20;y++)for(int x=0;x<20;x++)
-            {
-                Color color=new Color(.15f,.23f,.25f);int dx=Math.Abs(x-10);
-                if(y<8&&dx<7)color=coat;
-                if(y>=7&&y<16&&dx<5)color=new Color(.96f,.79f,.60f);
-                if(y>=13&&y<18&&dx<6)color=nation.Leader.gender=="f"?new Color(.45f,.26f,.18f):new Color(.3f,.25f,.18f);
-                if(y==11&&(x==8||x==12))color=new Color(.1f,.13f,.18f);
-                if(y==8&&x>=9&&x<=11)color=new Color(.75f,.3f,.3f);
-                if(nation.Race.id=="elf"&&y==12&&dx>=5&&dx<8)color=new Color(.96f,.79f,.60f);
-                if(nation.Race.id=="druid"&&y>16&&dx<7&&(x+y)%3==0)color=coat;
-                if(nation.Race.id=="zerg"&&x<10&&y>=7&&y<17)color=coat;
-                if(y==18&&dx<5&&(x%3==0||dx<2))color=new Color(1,.85f,.25f);
-                pixels[y*20+x]=color;
-            }
-            texture.SetPixels(pixels);texture.Apply();portraits.Add(nation.Leader.id,texture);return texture;
+            return CrownArt.Actor(CrownArt.Race(nation.Race.id)*6+(nation.Leader.gender=="f"?5:4),0);
         }
-        public void Dispose(){foreach(var texture in portraits.Values)UnityEngine.Object.Destroy(texture);portraits.Clear();}
+        public void Dispose() { }
         private static VisualElement Row(){var row=new VisualElement();row.style.flexDirection=FlexDirection.Row;row.style.alignItems=Align.Center;row.style.flexWrap=Wrap.Wrap;return row;}
         private static Label Text(string value,int size=14){var label=new Label(value);label.style.whiteSpace=WhiteSpace.Normal;label.style.fontSize=size;label.style.marginTop=5;label.style.marginBottom=5;return label;}
         private static Button Button(string text,Action action){var b=new Button(action){text=text};b.style.minHeight=30;b.style.marginLeft=4;b.style.marginTop=3;b.style.color=new Color(0.06f,0.1f,0.12f);b.style.backgroundColor=new Color(0.85f,0.91f,0.86f);return b;}

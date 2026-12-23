@@ -288,7 +288,7 @@ namespace LivingNation.Presentation
                         SpriteRenderer sr = CreateSectorRenderer(
                             sec.SectorRoot.transform,
                             "NBuilding_" + b.Id,
-                            sprites.Structure(b.Def.Id, sz, hPx),
+                            CrownArt.Building(b.Def.Id, CrownArt.Race(nation.Race.id), 0) ?? sprites.Structure(b.Def.Id, sz, hPx),
                             Color.white,
                             IsoProjection.SortOrder(centre.y, 0),
                             false);
@@ -297,6 +297,11 @@ namespace LivingNation.Presentation
                         CastShadow(sr);
                         entry = new NeighborBuildingEntry { Renderer = sr };
                         sec.Buildings.Add(b.Id, entry);
+                    }
+                    if (b.Completed && b.Def.Size == 3)
+                    {
+                        Sprite seat = CrownArt.Building(b.Def.Id, CrownArt.Race(nation.Race.id), (int)(simTime * 4) + s);
+                        if (seat != null && entry.Renderer.sprite != seat) entry.Renderer.sprite = seat;
                     }
                     entry.Renderer.color = b.Completed ? Color.white : new Color(1f, 1f, 1f, 0.55f);
                 }
@@ -323,7 +328,7 @@ namespace LivingNation.Presentation
                         var go = new GameObject("NWorker_" + u.Id);
                         go.transform.SetParent(sec.SectorRoot.transform, false);
                         go.transform.localRotation = IsoProjection.Billboard;
-                        SpriteRenderer body = Child(go, "Body", sprites.Unit, Color.Lerp(Color.white, ColorOf(u.Def.Id), 0.65f), Vector3.zero, Vector3.one, false);
+                        SpriteRenderer body = Child(go, "Body", CrownArt.Actor(CrownArt.Race(nation.Race.id)*6,0), Color.white, Vector3.zero, Vector3.one, false);
                         Shadow(body, 0.5f);
                         SpriteRenderer cargo = Child(go, "Cargo", directorArt.ResourceCargo("wood"), Color.white, new Vector3(0.16f, 0.44f, 0f), new Vector3(0.92f, 0.92f, 1f), false);
                         cargo.enabled = false;
@@ -343,8 +348,9 @@ namespace LivingNation.Presentation
                     Vector3 iso = IsoProjection.MapToWorld(wx, wy);
                     wEntry.Root.transform.localPosition = IsoProjection.MapToGround(wx, wy);
                     bool walking = u.X != u.PreviousX || u.Y != u.PreviousY || u.State == UnitState.Gathering;
-                    if (sprites.UnitWalk != null && sprites.UnitWalk.Length > 0)
-                        wEntry.Body.sprite = walking ? sprites.UnitWalk[(animTick + u.Id) % sprites.UnitWalk.Length] : sprites.Unit;
+                    int row = CrownArt.Race(nation.Race.id) * 6 + (u.Def.IsLeaderHero ? (nation.Leader.gender == "f" ? 5 : 4) : 0);
+                    wEntry.Body.sprite = CrownArt.Actor(row,animTick + u.Id,walking);
+                    if (walking) wEntry.Body.flipX = u.X - u.PreviousX < u.Y - u.PreviousY;
                     int ord = IsoProjection.SortOrder(iso.y, 0);
                     wEntry.Body.sortingOrder = ord;
                     wEntry.Cargo.sortingOrder = ord + 2;

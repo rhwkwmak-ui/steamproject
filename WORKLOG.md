@@ -510,3 +510,12 @@
 - **변경 파일**: `game/Assets/Game/Core/Director/CombatSpawnerSystem.cs`, `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`, `game/Assets/Game/Presentation/PrototypeBootstrap.Director.cs`, `game/Assets/Game/Tests/PlayMode/DirectorUiPlayTests.cs`, `game/Assets/Game/Tests/PlayMode/HeroViewTests.cs`, `tests/Core/DirectorCoreTests.cs`, `WORKLOG.md`.
 - **다음 할 일**:
   - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe` 직접 플레이하며 성배 소환/조합(`F5`), 블러드 병영/공격 구역(`N`), 고난의 시기 웨이브 밸런스 확인
+
+## 2026-12-22 [GPT]
+- 한 일: 네 종족의 성·지도자·일꾼·병사, 생활 시설, 수목, 화염 드래곤과 HUD 도트를 제작하고 실제 플레이어에 연결했다. 화면 가림과 지휘창을 두 차례 수정하고 코어 110개와 Unity 68개 검사, Windows 빌드와 화면 비교를 진행했다.
+- 바꾼/만든 파일: tools/illuminate.mjs, game/Assets/Game/Resources/{Crown*,HighlandField.shader,PixelSpriteLit.shader}, Presentation/{CrownArt,CameraRig,DiplomacyPanel,DirectorHudPanel,IntegratedOverlay,LaunchCapture,PrototypeBootstrap,PrototypeHud,PrototypeMapView,PrototypeMapView.Director,PrototypeMapView.Neighbors,RealmAtlas,SpriteFactory}.cs, Tests/EditMode/CrownAtlasTests.cs와 새 메타 파일, docs/{10_그래픽_스타일,19_현재상태,ASSET_LICENSES}.md, coordination/{HANDOFF_LOG.md,reports/ART22/*.png}, WORKLOG.md
+- 결정한 것: 이번 검증용 시트는 48px 인물·192px 본성·96px 생활 시설·32px 아이콘이다. 기존 화면 생성 구조와 저장·경제·전투 로직을 유지했다.
+- 다음 할 일:
+  - [ ] 독립 방향·사망·운반 동작, 성배 전용 영웅 및 생산·손상·붕괴 연출 추가
+  - [ ] 시장·장관·설정·저장 UI 통일 및 근접 첨탑 가림 보완
+  - [ ] 대규모 교전에서 드로우콜·메모리·프레임 분포와 ICU 줄바꿈 점검
