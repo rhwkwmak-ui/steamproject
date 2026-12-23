@@ -111,6 +111,8 @@ namespace LivingNation.ZeldaDirector
 
         public readonly ReadOnlyCollection<ManagedStructure> Structures;
 
+        public int BathBonus { get; internal set; }
+        internal bool Fortified;
         public double Happiness { get; private set; }
         public FamineStage CurrentFamineStage { get; private set; }
         public double ConsecutiveShortfallSeconds { get; private set; }
@@ -390,7 +392,7 @@ namespace LivingNation.ZeldaDirector
 
         private void UpdateHappiness(double dt, int foodStock, int popUsed, int popCap, int warFatigue, bool hasSanctuaryBlessing)
         {
-            double target = 65.0 + CivicResearchTier * 5.0;
+            double target = 65.0 + CivicResearchTier * 5.0 + BathBonus;
             if (foodStock >= rules.FoodWatchThreshold * 2) target += 12.0;
             else if (CurrentFamineStage == FamineStage.Watch) target -= 6.0;
             else if (CurrentFamineStage == FamineStage.Rationing) target -= 18.0;
@@ -418,7 +420,7 @@ namespace LivingNation.ZeldaDirector
                 if (!ledger.TrySpend(new LedgerCost[] { new LedgerCost("gold", s.GoldMaintenance) }, out missing))
                 {
                     int minAllowed = s.IsCapitalCastle ? 1 : 0;
-                    int nextDurability = Math.Max(minAllowed, s.Durability - 12);
+                    int nextDurability = Math.Max(minAllowed, s.Durability - (Fortified ? 6 : 12));
                     if (nextDurability != s.Durability)
                     {
                         s.Durability = nextDurability;

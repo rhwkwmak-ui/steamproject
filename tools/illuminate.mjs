@@ -208,3 +208,92 @@ for(let x of [8,39])for(let y of [8,39]){
  let u=x<10?1:-1,v=y<10?1:-1;
  line(x,y,x+u*11,y,gold);line(x,y,x,y+v*11,gold);gem(x,y,4,5,'875233',gold,light);gem(x,y,2,3,'14646a','59d6bc',ivory)
 }save('CrownFrame')
+// Realm commands, patron portraits and civil districts. All coordinates in source pixels.
+page(48*8,48*2);
+for(let i=0;i<16;i++){
+ X=i%8*48; Y=Math.floor(i/8)*48;
+ const steel='87a9c0',blue='29597b',mint='86fce6',red='d8483a',oak='9a5035';
+ if(i===0){rect(6,25,26,16,oak);rect(8,25,21,14,ivory);rect(15,30,7,10,dark);
+ poly(dark,1,27,18,9,36,27);poly(red,5,24,18,11,32,24);rod(22,41,38,15,gold,4);rod(30,10,43,18,steel,7);line(29,6,42,14,ivory,2)}
+ if(i===1){for(let j=0;j<3;j++){let x=13+j*11;bead(x,34,8,8,oak,gold,light)}
+ rod(4,16,39,16,light,2);poly(gold,41,16,31,8,31,24);rod(10,23,10,10,light,1);bead(21,26,10,10,oak,gold,light);gem(21,26,4,6,red,light,ivory)}
+ if(i===2){for(let s of [-1,1]){poly(blue,24,18,24+s*21,12,24+s*21,37,24,43);poly(ivory,24,18,24+s*18,10,24+s*18,33,24,40);for(let j=0;j<3;j++)line(24+s*4,25+j*5,24+s*15,21+j*5,oak)}
+ gem(24,12,6,10,blue,mint,ivory);star(34,9,light)}
+ if(i===3){for(let s of [-1,1]){rod(24+s*14,39,24+s*14,6,gold,2);bead(24+s*14,6,3,3,oak,gold,light);poly(s<0?red:blue,24+s*15,9,24+s*2,9,24+s*2,28,24+s*9,34,24+s*15,28);gem(24+s*9,19,4,7,gold,light,ivory)}}
+ if(i===4){for(let s of [-1,1]){bead(24+s*11,16,9,9,oak,gold,light);oval(24+s*11,16,5,5,ink)}rect(21,25,6,15,gold);rect(12,38,24,4,light);poly(gold,10,8,38,8,34,24,24,33,13,24);line(10,8,38,8,light,3);gem(24,19,6,10,red,'ff734b',ivory)}
+ if(i===5){for(let s of [-1,1])for(let j=0;j<3;j++)rod(24,29+j*4,24+s*(18-3*j),14+j*8,j==0?ivory:steel,3);
+ gem(24,18,10,16,blue,'54d8c2',ivory);star(22,14,light);star(38,6,ivory)}
+ if(i===6){rod(7,41,38,8,steel,5);line(8,38,38,6,ivory,2);rod(6,28,19,40,gold,3);poly(gold,19,16,42,16,41,32,31,42,20,32);poly(red,22,19,39,19,38,30,31,38,23,30);gem(31,27,4,8,oak,light,ivory)}
+ if(i===7){bead(24,24,19,19,oak,gold,light);bead(24,24,15,15,blue,'387877',mint);poly(ivory,12,35,21,20,36,10,27,28);poly(red,21,20,36,10,27,28);star(24,24,light)}
+ if(i>=8&&i<14){const col=['c85933','6464b1','459054','3b839b','727e9c','af3254'][i-8];
+ bead(23,35,15,10,ink,col,light);bead(22,21,13,13,oak,'ffcb8e',ivory);
+ for(let x of [17,26]){rect(x,20,3,5,dark);p(x,20,ivory)}
+ oval(21,14,14,9,col);rect(6,14,31,4,gold);gem(21,12,5,7,blue,light,ivory);
+ if(i==8)rod(32,27,44,31,steel,5);
+ if(i==9){for(let x of [18,27])bead(x,23,5,5,blue,mint,ivory);star(37,28,mint)}
+ if(i==10){oval(37,27,6,4,'8bc347');oval(32,33,5,4,'549844');line(30,41,40,23,light)}
+ if(i==11){poly(ivory,26,35,35,24,45,35);rect(30,35,12,8,oak);rect(34,36,4,7,dark)}
+ if(i==12)gem(36,33,9,11,blue,steel,ivory);
+ if(i==13){rod(33,42,42,19,ivory,3);rod(29,31,42,36,gold,3);line(22,8,30,3,red,4)}
+ }
+ if(i==14){for(let x of [10,23,36])gem(x,29,6,13,red,gold,light);poly(ivory,24,1,39,16,28,14,28,26,20,26,20,14,9,16)}
+ if(i==15){bead(24,24,18,18,blue,steel,light);gem(24,23,8,15,blue,mint,ivory)}
+}
+save('CrownCommands');
+page(384,96);Y=0;
+for(let i=0;i<4;i++){
+ X=96*i;oval(48,74,44,16,ink);oval(48,71,42,15,'876247');oval(47,68,39,14,'be9263');
+ if(i===0){for(let x of [16,77])rod(x,71,x,29,'81422c',4);
+ rect(15,60,65,15,'8f5035');rect(14,59,67,4,light);
+ for(let j=0;j<8;j++){let x=9+j*10,c=j%2?'ec5340':ivory;
+ poly(c,17+j*8,18,25+j*8,18,x+10,44,x,44);oval(x+5,44,5,6,c);
+ bead(x+5,57,4,5,'722d3a',j%2?gold:'6aa13d',light)}
+ flag(44,2,2,'a6383b','de563d')}
+ if(i===1){bead(48,63,37,19,'6a5564','c2aa99',ivory);
+ oval(48,57,31,12,'226379');oval(47,55,26,9,'72ced0');
+ for(let x of [28,47,64]){for(let y=0;y<28;y++)rect(x+3*Math.sin(y*.27),20+y,3,1,'eaf6e6');line(x-5,57,x+5,57,ivory)}}
+ if(i===2){for(let x of [24,48,72]){bead(x,50,16,29,'254354','5caaa4','cef7e0');line(x,21,x,76,ivory,2);line(x-13,46,x+13,46,light,2);
+ for(let j=0;j<5;j++)bead(x-10+5*j,70-j%2*4,5,6,'37652d','96be38',light)}
+ gem(48,23,6,11,'ad5629',gold,light)}
+ if(i===3){rect(16,40,63,36,'956253');rect(18,40,42,34,ivory);
+ for(let x of [26,41,56,70])bead(x,59,4,10,'643c47',gold,light);
+ poly('252948',5,45,27,15,65,15,90,45);poly('4b568c',9,42,28,16,62,16,85,42);
+ for(let y=0;y<4;y++)line(28-y*5,17+7*y,63+5*y,17+7*y,'8e90ba',2);
+ gem(49,26,9,16,'36608a','53ebce',ivory);star(56,12,light)}
+}
+save('CrownDistricts');
+
+
+
+// Nine heraldic palettes, stable portrait/field rows and 20 animation frames each.
+page(960,432);
+const champions=[
+ [0,4,'8a2525 d9441e ff8938 ffde66'],[1,2,'293369 5457ae aeb3ff e4ebff'],
+ [1,5,'293779 556fc6 79cbff e6fcff'],[2,3,'61392a 9b592a ca8736 ffd372'],
+ [3,4,'261b40 552572 9e4eca fa7dff'],[0,5,'a35733 e68932 ffda74 fff9d7'],
+ [0,3,'332d63 5160bf 989aff fff693'],[1,4,'005371 038eb2 39e3dc c1fff6'],
+ [3,3,'631431 b12b41 fe5332 ffb744']
+];
+for(let i=0;i<9;i++){
+ const [race,job,pal]=champions[i],colors=pal.split(' '),old=palettes[race];
+ palettes[race]=[old[0],...colors,...old.slice(5)];
+ for(let f=0;f<20;f++){
+  X=f*48;Y=i*48;seed=i*99+101;
+  if(i==8)for(let s of [-1,1]){
+   let tip=5+Math.round(Math.sin(f*1.57)*3);
+   poly(dark,22,19,22+s*20,tip,22+s*21,29,22+s*15,26,22+s*9,33);
+   poly(colors[1],22,21,22+s*19,tip+3,22+s*19,25,22+s*14,23,22+s*9,30);
+   line(22+s*19,tip+4,22+s*13,21,colors[2],2)
+  }
+  figure(race,job,f);
+  const y=5+(f%4==2?1:0);
+  gem(22,y,3,3,colors[1],colors[2],colors[3]);
+  if(i==7){rod(36,17,36,33,gold,2);rect(32,15,9,3,ivory);rect(35,12,3,9,ivory)}
+  if(i==2||i==5){rod(36,13,36,34,gold,2);gem(36,12,4,6,colors[1],colors[2],ivory)}
+  if(i==6){rod(36,10,36,36,ivory,2);gem(36,9,3,6,colors[1],colors[2],ivory)}
+  if(i==4){rod(35,28,42,21,colors[3],2);rod(12,28,5,21,colors[3],2)}
+  if(f>=12)star(38,16+(f-12)*2,colors[3]);
+ }
+ palettes[race]=old;
+}
+save('CrownHeroes');

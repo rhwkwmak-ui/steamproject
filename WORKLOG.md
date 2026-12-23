@@ -519,3 +519,11 @@
   - [ ] 독립 방향·사망·운반 동작, 성배 전용 영웅 및 생산·손상·붕괴 연출 추가
   - [ ] 시장·장관·설정·저장 UI 통일 및 근접 첨탑 가림 보완
   - [ ] 대규모 교전에서 드로우콜·메모리·프레임 분포와 ICU 줄바꿈 점검
+
+## 2026-12-23 [GPT]
+- 한 일: 하단 아이콘 명령, 건설 필터·교역소, 9종 영웅과 자동 병력 진화, 공용 시설 4종, 전술 유닛 6종의 3자리 축복 제단을 구현했다. Core 110·EditMode 67·PlayMode 9 통과, Windows 데모 패키지와 화면 확인.
+- 바꾼/만든 파일: game/Assets/Game/{Core/Director,Core/Sim,Presentation,Resources,Tests}, tools/illuminate.mjs, docs/{19_현재상태,27_시스템목록_SYSTEMS-000,ASSET_LICENSES}.md, coordination/HANDOFF_LOG.md, coordination/reports/Realm23, WORKLOG.md
+- 결정한 것: 데모 기준 소환 100금·판매 60금, 훈련 교범 18초. 본편 수치 미확정. 영웅의 고난 전투와 병력 점령 전투 구분 유지.
+- 다음 할 일:
+  - [ ] 영웅·부대의 합동 전투 및 공성 방어 검증
+  - [ ] 3~6시간 무인 운영, 대규모 부대 및 다른 화면 비율 점검

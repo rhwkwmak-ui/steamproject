@@ -22,15 +22,24 @@ namespace LivingNation.Presentation
             var diplomacy=Resources.Load<TextAsset>("Diplomacy");if(diplomacy==null)throw new InvalidOperationException("Diplomacy.json missing.");
             var definition=JsonUtility.FromJson<WorldDefinition>(asset.text);
             definition.diplomacy=JsonUtility.FromJson<DiplomacyRules>(diplomacy.text);
+            var districts = GameDataLoader.LoadDistricts();
+            foreach (var race in definition.races)
+            {
+                var ids = new System.Collections.Generic.List<string>(race.buildable);
+                foreach (var site in districts) ids.Add(site.id);
+                race.buildable = ids.ToArray();
+            }
             return definition;
         }
         public static string ContentHash(){return ContentHash(Schema);}
-        public static string ContentHash(int schema)
+        public static string ContentHash(int schema) { return ContentHash(schema, schema >= 4); }
+        private static string ContentHash(int schema, bool districts)
         {
             var a=Resources.Load<TextAsset>("PrototypeConfig");var b=Resources.Load<TextAsset>("IntegratedWorld");
             string text=a.text+"\n"+b.text;
             if(schema>=4)text+="\n"+Resources.Load<TextAsset>("HighlandMap").text;
             if(schema>=3)text+="\n"+Resources.Load<TextAsset>("Diplomacy").text;
+            if (districts) text+="\n"+Resources.Load<TextAsset>("Districts").text;
             using(var hash=SHA256.Create())return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-","");
         }
         public static string SavePath
@@ -54,7 +63,7 @@ namespace LivingNation.Presentation
             if(string.IsNullOrEmpty(json)||json.Length>16000000)throw new InvalidDataException("저장 파일이 비어 있거나 크기 한도를 넘었습니다.");
             IntegratedSave save;
             try{save=JsonUtility.FromJson<IntegratedSave>(json);}catch(Exception e){throw new InvalidDataException("저장 파일 형식을 읽을 수 없습니다.",e);}
-            if(save==null||(save.schema<2||save.schema>Schema)||save.contentHash!=ContentHash(save.schema)||save.clock==null||save.world==null)throw new InvalidDataException("지원하지 않는 저장 버전 또는 콘텐츠입니다. 현재 진행은 유지됩니다.");
+            if(save==null||(save.schema<2||save.schema>Schema)||(save.contentHash!=ContentHash(save.schema) && !(save.schema==4 && save.contentHash==ContentHash(4,false)))||save.clock==null||save.world==null)throw new InvalidDataException("지원하지 않는 저장 버전 또는 콘텐츠입니다. 현재 진행은 유지됩니다.");
             // Schema 2 holds a version-1 world: IntegratedWorld.Restore migrates it (diplomacy starts from the rules).
             if(save.world.version!=save.schema-1)throw new InvalidDataException("저장 스키마와 세계 버전이 맞지 않습니다. 현재 진행은 유지됩니다.");
             PreserveNumbers(save,true);

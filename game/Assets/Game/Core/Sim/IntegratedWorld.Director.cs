@@ -93,6 +93,7 @@ namespace LivingNation.Core.Sim
             directorRules = DirectorRules.CreateDefaultExperimental();
             playerDirectorLedger = new StockpileLedgerAdapter(Player.City.Stock);
             director = DirectorWorldCoordinator.Restore(directorRules, snapshot);
+            ApplyPatrons();
             director.Tactical.UseCityNavigation(Player.City.Map, Player.City.Paths);
         }
 
@@ -203,6 +204,7 @@ namespace LivingNation.Core.Sim
                 message = "연구 시스템이 초기화되지 않았습니다.";
                 return false;
             }
+            if (techId == "drill") return BeginDrill(out message);
             if (techId == "heritage")
             {
                 if (director.HarvestResearched)
@@ -336,6 +338,7 @@ namespace LivingNation.Core.Sim
             if (!HasDirector) return;
             SyncDirectorTopology();
             GameSimulation city = Player.City;
+            UpdateDistricts();
             double hour = city.MinuteOfDay / 60.0;
             int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
             director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger, Player.Race.id);
@@ -352,7 +355,7 @@ namespace LivingNation.Core.Sim
         public bool HasFrontierFarm()
         {
             foreach (var building in Player.City.Buildings)
-                if (building.Completed && Definition.Recipe(building.Def.Id) != null) return true;
+                if (building.Completed && (building.Def.Id == "sun_garden" || Definition.Recipe(building.Def.Id) != null)) return true;
             return false;
         }
 

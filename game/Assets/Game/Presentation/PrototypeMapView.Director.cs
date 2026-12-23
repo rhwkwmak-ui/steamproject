@@ -751,8 +751,7 @@ namespace LivingNation.Presentation
                 v.Root.SetActive(!HideCharactersInMapView);
                 if (HideCharactersInMapView) continue;
 
-                string spriteRace = h.StarGrade >= 5 ? "elf" : (h.StarGrade >= 3 ? "human" : "druid");
-                v.Body.sprite = CrownArt.Actor(CrownArt.Race(spriteRace)*6+4+(h.Id & 1), animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY);
+                v.Body.sprite = CrownArt.Hero(h.ArchetypeId, animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY, h.AttackCooldown);
                 float scale = 0.95f + h.StarGrade * 0.12f;
                 v.Body.transform.localScale = Vector3.one * scale;
                 v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 3);

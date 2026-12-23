@@ -40,7 +40,10 @@ namespace LivingNation.Core.Sim
         public readonly ReadOnlyCollection<ResourceNode> Nodes;
 
         public long TickCount { get; private set; }
-        public int PopulationCap { get; private set; }
+        private int housing;
+        internal int BonusCapacity;
+        internal double ConstructionFactor = 1;
+        public int PopulationCap { get { return housing + BonusCapacity; } private set { housing = value; } }
         public bool AutoGatherIdleWorkers { get; set; }
 
         public GameSimulation(GameDefinitions definitions, MapDef mapDef)

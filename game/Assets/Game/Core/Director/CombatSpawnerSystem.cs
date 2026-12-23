@@ -338,13 +338,16 @@ namespace LivingNation.ZeldaDirector
             }
             else
             {
-                s.WaveSize = 2;
-                message = s.DisplayName + " Lv.3 정예 증축! 1회 출격당 2기씩 동시 생성됩니다!";
+                s.IntervalSeconds = Math.Max(3.0, s.IntervalSeconds * .65);
+                s.CooldownRemaining = Math.Min(s.CooldownRemaining, s.IntervalSeconds);
+                message = s.DisplayName + " Lv.3 · 출격 간격 추가 단축";
             }
             if (events != null)
                 events.Add(new DirectorEvent(tick, DirectorEventKind.UnitUpgraded, s.Id, s.Cell, s.UpgradeLevel, message));
             return true;
         }
+
+        internal int TrainedTier = 1;
 
         public void Update(
             double dt,
@@ -390,6 +393,12 @@ namespace LivingNation.ZeldaDirector
                     int oy = 2 + (w / 2);
                     GridCoord spot = ClampCell(new GridCoord(s.Cell.X + ox, s.Cell.Y + oy));
                     CombatUnit unit = tactical.SpawnCombatUnit(s.FactionIndex, def.Id, spot, s.Cell);
+                    if (s.FactionIndex == playerFaction)
+                    {
+                        unit.Tier = Math.Min(TrainedTier,def.MaxTier);
+                        unit.Hp = unit.EffectiveMaxHp;
+                        unit.FieldRation = unit.EffectiveMaxRation;
+                    }
                     spawnScratch.Add(unit.Id);
                     s.TotalSpawned++;
                 }
@@ -490,7 +499,7 @@ namespace LivingNation.ZeldaDirector
                     e.AttackZoneRadius);
                 s.CooldownRemaining = Math.Max(0.0, e.CooldownRemaining);
                 s.AutoSpawnEnabled = e.AutoSpawnEnabled;
-                s.WaveSize = Math.Max(1, Math.Min(3, e.WaveSize));
+                s.WaveSize = 1;
                 s.UpgradeLevel = Math.Max(1, Math.Min(3, e.UpgradeLevel));
                 s.UseGlobalAttackZone = e.UseGlobalAttackZone;
                 s.TotalSpawned = Math.Max(0, e.TotalSpawned);

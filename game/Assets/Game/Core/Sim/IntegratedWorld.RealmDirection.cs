@@ -16,6 +16,17 @@ namespace LivingNation.Core.Sim
             string waiting = "식량 시설 필요";
             foreach (var building in Player.City.Buildings)
             {
+                if (building.Completed && building.Def.Id == "sun_garden")
+                {
+                    double due = 12 - building.ProductionProgress;
+                    if (due <= next)
+                    {
+                        if (due < next) output = 0;
+                        next = due;
+                        output += HarvestWithBlessing(Player,8);
+                    }
+                    continue;
+                }
                 var recipe = Definition.Recipe(building.Def.Id);
                 if (recipe == null) continue;
                 if (!building.Completed)

@@ -233,7 +233,7 @@ namespace LivingNation.Core.Sim
         {
             Building site = sim.FindBuilding(unit.ConstructionId);
             if (site == null || site.Completed) { AfterConstruction(unit); return; }
-            site.BuildProgress += unit.Def.BuildPerSecond * dt * (sim.RacialRules == null ? 1 : sim.RacialRules.buildBonus);
+            site.BuildProgress += sim.ConstructionFactor * unit.Def.BuildPerSecond * dt * (sim.RacialRules == null ? 1 : sim.RacialRules.buildBonus);
             if (site.BuildProgress >= site.Def.BuildSeconds)
             {
                 sim.CompleteBuilding(site);

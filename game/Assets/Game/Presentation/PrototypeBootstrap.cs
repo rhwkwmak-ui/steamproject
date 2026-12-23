@@ -36,7 +36,7 @@ namespace LivingNation.Presentation
         {
             get
             {
-                return (overlay != null && overlay.IsOpen)
+                return CommandOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
                     || (atlas != null && atlas.IsOpen)
                     || (settingsModal != null && settingsModal.IsOpen)
                     || (codexPanel != null && codexPanel.IsOpen);
@@ -145,6 +145,7 @@ namespace LivingNation.Presentation
             InitializeHeroView();
             InitializeDirectorPresentation();
             InitializeFrontierChapter();
+            InitializeCommands();
 
             RefreshHud();
         }
@@ -191,6 +192,7 @@ namespace LivingNation.Presentation
             if (IsAnyModalOpen) input.OnFocusLost(); else input.Update(Time.unscaledDeltaTime);
             view.Sync(sim, clock.Alpha, input.Selection, now);
             UpdateHeroView();
+            UpdateCommands();
             UpdateDirectorPresentation(now);
             hud.UpdateNotice(now);
             if (now >= nextHudRefresh)

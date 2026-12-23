@@ -44,10 +44,29 @@ namespace LivingNation.ZeldaDirector
             RecalculateStats(true);
         }
 
+        public string Discipline
+        {
+            get
+            {
+                switch (ArchetypeId)
+                {
+                    case "sun_paladin": return "불 · 근접  |  타격 시 체력 흡수";
+                    case "moon_archer": return "달 · 원거리  |  장거리 저격";
+                    case "storm_sage": return "번개 · 광역  |  주변 두 적에게 연쇄";
+                    case "earth_titan": return "땅 · 탱커  |  근처 적 도발";
+                    case "shadow_blade": return "어둠 · 암살  |  체력 40% 이하에 2배";
+                    case "holy_judge": return "빛 · 원거리  |  방어 관통";
+                    case "thunder_dragoon": return "번개 · 근접  |  빠른 연격";
+                    case "tide_keeper": return "물 · 힐러  |  주변 부상 영웅 우선 치유";
+                    default: return "불 · 광역  |  주변 적에게 화염 피해";
+                }
+            }
+        }
+
         public void RecalculateStats(bool healToFull)
         {
             double mult = StarMultiplier(StarGrade);
-            bool ranged = ArchetypeId == "moon_archer" || ArchetypeId == "storm_sage" || ArchetypeId == "holy_judge";
+            bool ranged = ArchetypeId == "moon_archer" || ArchetypeId == "storm_sage" || ArchetypeId == "holy_judge" || ArchetypeId == "tide_keeper";
             int baseHp = ArchetypeId == "earth_titan" ? 280 : (ranged ? 155 : 210);
             int baseAtk = ArchetypeId == "shadow_blade" ? 32 : (ranged ? 28 : 24);
             int baseDef = ArchetypeId == "sun_paladin" || ArchetypeId == "earth_titan" ? 12 : 6;
@@ -55,7 +74,7 @@ namespace LivingNation.ZeldaDirector
             MaxHp = (int)Math.Round(baseHp * mult);
             Attack = (int)Math.Round(baseAtk * mult);
             Defense = (int)Math.Round(baseDef * (0.85 + StarGrade * 0.28));
-            AttackRange = ranged ? (3.5 + StarGrade * 0.2) : 1.5;
+            AttackRange = ArchetypeId == "moon_archer" ? 5.5 : ranged ? (3.5 + StarGrade * 0.2) : 1.5;
             MoveSpeed = ArchetypeId == "shadow_blade" ? 2.9 : (ArchetypeId == "earth_titan" ? 2.0 : 2.45);
             if (healToFull || Hp > MaxHp) Hp = MaxHp;
         }
@@ -141,6 +160,7 @@ namespace LivingNation.ZeldaDirector
             new HeroArchetype("shadow_blade", "그림자 암살자", "침묵의 칼날"),
             new HeroArchetype("holy_judge", "성화 심판관", "심판의 사도"),
             new HeroArchetype("thunder_dragoon", "천둥 드라군", "하늘의 창병"),
+            new HeroArchetype("tide_keeper", "조수의 사제", "푸른 샘의 수호자"),
             new HeroArchetype("ancient_wyrm", "고대 수호룡", "왕국의 화신")
         };
 
@@ -326,6 +346,22 @@ namespace LivingNation.ZeldaDirector
                 h.PreviousY = h.Y;
                 if (h.AttackCooldown > 0.0) h.AttackCooldown = Math.Max(0.0, h.AttackCooldown - dt);
 
+                if (h.ArchetypeId == "tide_keeper" && h.AttackCooldown <= 0)
+                {
+                    GrailHeroUnit patient = null;
+                    foreach (var ally in heroes)
+                    {
+                        double ax = ally.X - h.X, ay = ally.Y - h.Y;
+                        if (ally.Hp >= ally.MaxHp || ax*ax+ay*ay > 25) continue;
+                        if (patient == null || ally.Hp * patient.MaxHp < patient.Hp * ally.MaxHp) patient = ally;
+                    }
+                    if (patient != null)
+                    {
+                        patient.Hp = Math.Min(patient.MaxHp,patient.Hp + h.Attack);
+                        h.AttackCooldown = 1.25;
+                        continue;
+                    }
+                }
                 TribulationMonster target = tribulation != null ? tribulation.FindNearestMonster(h.X, h.Y) : null;
                 if (target != null)
                 {
@@ -336,9 +372,24 @@ namespace LivingNation.ZeldaDirector
                     {
                         if (h.AttackCooldown <= 0.0)
                         {
-                            int dmg = Math.Max(3, h.Attack - target.Defense);
+                            int dmg = Math.Max(3,h.Attack - (h.ArchetypeId == "holy_judge" ? 0 : target.Defense));
+                            if (h.ArchetypeId == "shadow_blade" && target.Hp * 5 <= target.MaxHp * 2) dmg *= 2;
+                            if (h.ArchetypeId == "sun_paladin") h.Hp = Math.Min(h.MaxHp,h.Hp + dmg/5);
+                            if (h.ArchetypeId == "storm_sage" || h.ArchetypeId == "ancient_wyrm")
+                            {
+                                bool chain = h.ArchetypeId == "storm_sage";
+                                int hits = 0;
+                                for (int j = 0; j < tribulation.Monsters.Count; j++)
+                                {
+                                    var other = tribulation.Monsters[j];
+                                    double ox = other.X - target.X, oy = other.Y - target.Y;
+                                    if (other == target || other.Hp <= 0 || ox*ox + oy*oy > (chain ? 9 : 4)) continue;
+                                    other.Hp -= Math.Max(1,dmg * 3/5);
+                                    if (chain && ++hits >= 2) break;
+                                }
+                            }
                             target.Hp -= dmg;
-                            h.AttackCooldown = Math.Max(0.45, 0.95 - h.StarGrade * 0.08);
+                            h.AttackCooldown = h.ArchetypeId == "thunder_dragoon" ? .4 : Math.Max(0.45, 0.95 - h.StarGrade * 0.08);
                         }
                     }
                     else if (dist > 0.01)

@@ -1,0 +1,104 @@
+{
+  "buildings": [
+    {
+      "id": "guild_market",
+      "name": "상단 시장",
+      "description": "12초마다 식량 4 → 금화 9 · 식량 40 보존",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 25
+        },
+        {
+          "resource": "stone",
+          "amount": 5
+        }
+      ],
+      "buildSeconds": 12,
+      "populationCapacity": 0,
+      "storageCapacity": 0,
+      "dropOff": false,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "",
+      "color": "#B69556",
+      "heightPx": 22
+    },
+    {
+      "id": "public_bath",
+      "name": "공중목욕탕",
+      "description": "목표 행복도 +6 · 최대 두 곳",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 15
+        },
+        {
+          "resource": "stone",
+          "amount": 12
+        }
+      ],
+      "buildSeconds": 12,
+      "populationCapacity": 0,
+      "storageCapacity": 0,
+      "dropOff": false,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "",
+      "color": "#B69556",
+      "heightPx": 22
+    },
+    {
+      "id": "sun_garden",
+      "name": "햇살 온실",
+      "description": "일꾼 없이 12초마다 식량 +8",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 25
+        },
+        {
+          "resource": "stone",
+          "amount": 8
+        }
+      ],
+      "buildSeconds": 12,
+      "populationCapacity": 0,
+      "storageCapacity": 0,
+      "dropOff": false,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "",
+      "color": "#B69556",
+      "heightPx": 22
+    },
+    {
+      "id": "study_hall",
+      "name": "학술원",
+      "description": "병력 진화 연구 속도 +50% · 중복 불가",
+      "size": 2,
+      "cost": [
+        {
+          "resource": "wood",
+          "amount": 30
+        },
+        {
+          "resource": "stone",
+          "amount": 10
+        }
+      ],
+      "buildSeconds": 12,
+      "populationCapacity": 0,
+      "storageCapacity": 0,
+      "dropOff": false,
+      "playerBuildable": true,
+      "trainsUnit": "",
+      "hotkey": "",
+      "color": "#B69556",
+      "heightPx": 22
+    }
+  ]
+}

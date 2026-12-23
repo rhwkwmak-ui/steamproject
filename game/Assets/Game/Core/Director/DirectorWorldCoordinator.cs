@@ -17,6 +17,7 @@ namespace LivingNation.ZeldaDirector
         public int PlayerFactionIndex;
         public int FrontierEnding;
         public int RealmDirection, RaceTechnology;
+        public int Patrons, DrillLeft, DrillLevel;
         public bool EliteBeforeHarvest;
         public int ReservedDuties;
         public ChemistrySnapshot Chemistry;
@@ -50,6 +51,10 @@ namespace LivingNation.ZeldaDirector
         public FrontierEnding Ending { get; internal set; }
         public RealmDirection Direction { get; internal set; }
         public int RaceTechnology { get; internal set; }
+        public int Patrons { get; internal set; }
+        public int DrillLeft { get; internal set; }
+        public int DrillLevel { get; internal set; }
+        public int SpawnTier { get { return 1 + Civic.MilitaryResearchTier + DrillLevel; } }
         // Old saves with tier 2 already granted both benefits. Only new elite-first saves opt out.
         internal bool EliteBeforeHarvest;
         public bool HarvestResearched { get { return RaceTechnology > 0 && !EliteBeforeHarvest; } }
@@ -101,6 +106,7 @@ namespace LivingNation.ZeldaDirector
             Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
             bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
             Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
+            Spawners.TrainedTier = SpawnTier;
             Spawners.Update(dt, PlayerFactionIndex, raceId ?? "human", RaceTechnology >= 2, Tactical, events, TickCount);
             Tribulation.Update(dt, Hero.CastleCell, Chemistry.Width, Chemistry.Height, playerLedger, Rng, GrailHeroes, events, TickCount);
             GrailHeroes.Update(dt, Hero.CastleCell, Tribulation, events, TickCount);
@@ -125,6 +131,7 @@ namespace LivingNation.ZeldaDirector
                 FrontierEnding = (int)Ending,
                 RealmDirection = (int)Direction,
                 RaceTechnology = RaceTechnology,
+                Patrons = Patrons, DrillLeft = DrillLeft, DrillLevel = DrillLevel,
                 EliteBeforeHarvest = EliteBeforeHarvest,
                 ReservedDuties = (int)ReservedDuties,
                 RngState = Rng.State,
@@ -144,6 +151,9 @@ namespace LivingNation.ZeldaDirector
         {
             if (rules == null) throw new ArgumentNullException("rules");
             if (save == null || save.SchemaVersion != CurrentSchemaVersion ||
+                (uint)save.Patrons >= 64 || LivingNation.Core.Sim.IntegratedWorld.CountPatrons(save.Patrons) > 3 ||
+                (uint)save.DrillLevel > 1 || (uint)save.DrillLeft > LivingNation.Core.Sim.IntegratedWorld.DrillDuration ||
+                (save.DrillLevel == 1 && save.DrillLeft != 0) ||
                 (save.EliteBeforeHarvest && save.RaceTechnology != 2) ||
                 (save.ReservedDuties & ~(int)(ReservedDuty.Research | ReservedDuty.Hero | ReservedDuty.Trade | ReservedDuty.Army)) != 0 ||
                 !Enum.IsDefined(typeof(RealmDirection), save.RealmDirection) || save.RaceTechnology < 0 || save.RaceTechnology > 2 ||
@@ -170,6 +180,9 @@ namespace LivingNation.ZeldaDirector
             if (save.Tribulation != null) coordinator.Tribulation.Restore(save.Tribulation);
             if (save.Territory != null) coordinator.Territory.Restore(save.Territory);
             coordinator.Rng.Restore(save.RngState);
+            coordinator.Patrons = save.Patrons;
+            coordinator.DrillLevel = save.DrillLevel;
+            coordinator.DrillLeft = save.DrillLeft;
             coordinator.TickCount = save.TickCount;
             coordinator.Ending = (FrontierEnding)save.FrontierEnding;
             coordinator.Direction = (RealmDirection)save.RealmDirection;

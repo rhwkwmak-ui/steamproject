@@ -242,7 +242,7 @@ namespace LivingNation.Core.Sim
         {
             double labor = Math.Min(1.5, 1 + (workers - recipe.minimumWorkers) * 0.15);
             double multiplier = Math.Min(nation.Race.maxBonus, labor * world.ProductionMultiplier(nation, building));
-            return (int)Math.Floor(recipe.output * multiplier) + world.AgricultureLevel(world.IndexOf(nation.Leader.id));
+            return world.HarvestWithBlessing(nation,(int)Math.Floor(recipe.output * multiplier) + world.AgricultureLevel(world.IndexOf(nation.Leader.id)));
         }
 
         internal static void Update(IntegratedWorld world,NationState n)
@@ -250,7 +250,7 @@ namespace LivingNation.Core.Sim
             var city=n.City;
             foreach(var b in city.Buildings)
             {
-                if(!b.Completed && n.Race.selfConstruction){b.BuildProgress+=city.TickSeconds*n.Race.buildBonus;if(b.BuildProgress>=b.Def.BuildSeconds)city.CompleteBuilding(b);}
+                if(!b.Completed && n.Race.selfConstruction){b.BuildProgress+=city.TickSeconds*n.Race.buildBonus*city.ConstructionFactor;if(b.BuildProgress>=b.Def.BuildSeconds)city.CompleteBuilding(b);}
                 var recipe=world.Definition.Recipe(b.Def.Id);if(!b.Completed||recipe==null||recipe.race!=n.Race.id)continue;
                 int workers=n.Race.automaticLabor?recipe.maximumWorkers:world.AssignedWorkers(n,b.Id);
                 if(workers<recipe.minimumWorkers||workers==0)continue;

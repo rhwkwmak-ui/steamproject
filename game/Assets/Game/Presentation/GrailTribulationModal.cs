@@ -37,7 +37,12 @@ namespace LivingNation.Presentation
             this.getWorld = getWorld;
             this.notify = notify;
 
-            backdrop = new VisualElement { name = "grail-modal" };
+            backdrop = new VisualElement { name = "grail-modal", focusable = true };
+            backdrop.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.F5) Close();
+                e.StopPropagation();
+            });
             backdrop.style.position = Position.Absolute;
             backdrop.style.left = 0;
             backdrop.style.right = 0;
@@ -177,6 +182,7 @@ namespace LivingNation.Presentation
         public void Open()
         {
             backdrop.style.display = DisplayStyle.Flex;
+            backdrop.Focus();
             Refresh();
         }
 
@@ -191,6 +197,7 @@ namespace LivingNation.Presentation
             else Open();
         }
 
+        private int drawnRoster = -1;
         public void Refresh()
         {
             if (!IsOpen) return;
@@ -233,6 +240,14 @@ namespace LivingNation.Presentation
                 btnFuse.SetEnabled(false);
             }
 
+            int stamp = selectedPrimaryId * 397 ^ selectedSacrificeId;
+            for (int index=0; index<heroes.Count; index++)
+            {
+                var member = heroes[index];
+                stamp = unchecked(stamp * 31 + member.Id * 997 + member.StarGrade * 13 + member.Hp);
+            }
+            if (stamp == drawnRoster) return;
+            drawnRoster = stamp;
             heroList.Clear();
             if (heroes.Count == 0)
             {
@@ -259,8 +274,8 @@ namespace LivingNation.Presentation
                     ? new Color(0.18f, 0.28f, 0.16f, 0.95f)
                     : (h.Id == selectedSacrificeId ? new Color(0.32f, 0.16f, 0.16f, 0.95f) : new Color(0.09f, 0.13f, 0.18f, 0.95f));
 
-                var info = new Label(h.StarBadge + "  " + h.Name + " (" + h.Title + ")  ·  공 " + h.Attack + " · 방 " + h.Defense + " · 체력 " + h.Hp + "/" + h.MaxHp);
-                info.style.fontSize = 13;
+                var info = new Label(h.StarBadge + "  " + h.Name + "    " + h.Discipline + "\n공격 " + h.Attack + "   방어 " + h.Defense + "   체력 " + h.Hp + "/" + h.MaxHp);
+                info.style.fontSize = 15;
                 info.style.color = h.StarGrade >= 5 ? new Color(0.45f, 0.95f, 1f) : (h.StarGrade >= 3 ? new Color(1f, 0.86f, 0.36f) : Color.white);
                 info.style.unityTextAlign = TextAnchor.MiddleLeft;
 
@@ -271,6 +286,9 @@ namespace LivingNation.Presentation
                 bPrimary.style.marginRight = 4;
                 btns.Add(bPrimary);
                 btns.Add(bSac);
+                var portrait = new Image { sprite = CrownArt.Hero(h.ArchetypeId) };
+                portrait.style.width = portrait.style.height = 48;
+                row.Add(portrait);
                 row.Add(info);
                 row.Add(btns);
                 heroList.Add(row);

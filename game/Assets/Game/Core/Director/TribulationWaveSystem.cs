@@ -220,7 +220,8 @@ namespace LivingNation.ZeldaDirector
                         double dx = hero.X - m.X;
                         double dy = hero.Y - m.Y;
                         double d = Math.Sqrt(dx * dx + dy * dy);
-                        if (d < nearDist && d <= 2.2) { nearDist = d; nearHero = hero; }
+                        double priority = hero.ArchetypeId == "earth_titan" ? d - 3 : d;
+                        if (priority < nearDist && d <= 2.2) { nearDist = priority; nearHero = hero; }
                     }
                 }
 

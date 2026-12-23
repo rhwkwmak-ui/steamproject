@@ -61,9 +61,17 @@ namespace LivingNation.Presentation
             if(field==null)throw new InvalidOperationException("HighlandMap.json missing.");
             var map=JsonUtility.FromJson<HighlandMap>(field.text);
             var config=JsonUtility.FromJson<PrototypeConfig>(asset.text);
+            var sites = new List<BuildingDto>(config.buildings);
+            sites.AddRange(LoadDistricts());
+            config.buildings = sites.ToArray();
             var terrains=new List<TerrainDto>(config.terrains);terrains.AddRange(map.terrains);
             config.terrains=terrains.ToArray();config.map.rows=map.rows;
             return ParseConfig(config);
+        }
+
+        internal static BuildingDto[] LoadDistricts()
+        {
+            return JsonUtility.FromJson<PrototypeConfig>(Resources.Load<TextAsset>("Districts").text).buildings;
         }
 
         public static GameSetup Parse(string json)

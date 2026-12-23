@@ -149,6 +149,7 @@ namespace LivingNation.ZeldaDirector
             get { return Specialization == CombatSpecialization.SwiftVanguard ? 0.65 : 1.0; }
         }
 
+        internal bool Trained;
         public int EffectiveAttack
         {
             get
@@ -159,7 +160,7 @@ namespace LivingNation.ZeldaDirector
                 int overTiers = Math.Max(0, Tier - 3);
                 int specBonus = Specialization == CombatSpecialization.DeadeyeWeapons ? (Tier >= 4 ? 11 : 7) : 0;
                 int raw = Def.Attack + stdTiers * 5 + overTiers * 7 + specBonus;
-                return Math.Max(1, (int)Math.Round(raw * moraleFactor * rationFactor));
+                return Math.Max(1, (int)Math.Round(raw * moraleFactor * rationFactor * (Trained ? 1.20 : 1.0)));
             }
         }
 
@@ -256,6 +257,12 @@ namespace LivingNation.ZeldaDirector
         private readonly DirectorRules rules;
         private readonly WorldChemistrySystem chemistry;
         private readonly List<CombatUnit> units = new List<CombatUnit>();
+        private int trainedFaction = -1;
+        internal void SetTrainingBonus(int faction, bool enabled)
+        {
+            trainedFaction = enabled ? faction : -1;
+            foreach (var unit in units) unit.Trained = unit.FactionIndex == trainedFaction;
+        }
         private readonly Dictionary<int, CombatUnit> unitById = new Dictionary<int, CombatUnit>();
         private readonly List<CaptureZoneState> zones = new List<CaptureZoneState>();
         private readonly List<int> deadIds = new List<int>();
@@ -456,6 +463,7 @@ namespace LivingNation.ZeldaDirector
                 throw new ArgumentException("Spawn or homeBase out of bounds.");
             RetreatPolicy policy = factionIndex >= 0 ? DefaultPlayerPolicy : RetreatPolicy.HoldToLast;
             var u = new CombatUnit(nextUnitId++, factionIndex, def, spawn, homeBase, policy);
+            u.Trained = u.FactionIndex == trainedFaction;
             units.Add(u);
             unitById.Add(u.Id, u);
             return u;
@@ -519,6 +527,7 @@ namespace LivingNation.ZeldaDirector
             }
 
             recruited = new CombatUnit(nextUnitId++, factionIndex, def, spawn, homeBase, DefaultPlayerPolicy);
+            recruited.Trained = recruited.FactionIndex == trainedFaction;
             units.Add(recruited);
             unitById.Add(recruited.Id, recruited);
             message = "[" + RoleLabel(def.Role) + "] " + def.DisplayName + " #" + recruited.Id + " 소집 완료 · 특성: " + def.TraitTitle;
@@ -1460,7 +1469,8 @@ namespace LivingNation.ZeldaDirector
                 };
                 u.Hp = Math.Min(s.Hp, u.EffectiveMaxHp);
                 u.FieldRation = Math.Min(s.Ration, u.EffectiveMaxRation);
-                units.Add(u);
+                u.Trained = u.FactionIndex == trainedFaction;
+            units.Add(u);
                 unitById.Add(u.Id, u);
                 if (u.Id > maxId) maxId = u.Id;
             }

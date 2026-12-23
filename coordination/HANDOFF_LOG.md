@@ -167,3 +167,7 @@
 ## 2026-12-22 [GPT] ART-20261222
 - 4종족 본성·지도자·전투/일꾼·전장·지도·HUD에 공용 시트 반영. 도트 원본 수정은 tools/illuminate.mjs 기준. 10 ART22와 19의 검증 표, coordination/reports/ART22 참조.
 - 탑뷰 시작과 기존 주인공 추적 전환 모두 유지. 110+60+8 검사 통과. 후속은 대규모 전투와 방향별 동작, 시설별 생산 연출, 나머지 화면 통일.
+
+## 2026-12-23 [GPT] REALM-20261223
+- 19 및 27의 REALM-20261223 참조. Unity 6000.6.10f1 기준 Core 110, EditMode 67, PlayMode 9 통과. 캡처 재현은 -realmPanel patron -previewPatrons 또는 -realmPanel grail -previewHeroes 또는 -realmPanel build -previewDistricts 사용. 기본 플레이에 자동 구매 없음.
+- 저장 호환용 기존 정의 지문을 유지한다. Districts.json과 Crown 시트는 tools/illuminate.mjs 및 GameDataLoader와 맞출 것. 다음은 전투 통합과 장기 검증.

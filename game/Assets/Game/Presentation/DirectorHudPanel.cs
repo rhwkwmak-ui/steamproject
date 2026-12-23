@@ -52,6 +52,7 @@ namespace LivingNation.Presentation
 
         private readonly Label statusPill;
         private readonly VisualElement dockPanel;
+        internal bool ExpandOrders;
         private readonly Label dockHeader;
         private readonly Image seal;
         private readonly VisualElement heroButtonRow;
@@ -118,8 +119,8 @@ namespace LivingNation.Presentation
             dockPanel = new VisualElement { name = "director-command-dock" };
             dockPanel.style.position = Position.Absolute;
             dockPanel.style.left = 354;
-            dockPanel.style.right = 242;
-            dockPanel.style.bottom = 40;
+            dockPanel.style.right = 12;
+            dockPanel.style.bottom = 106;
             dockPanel.style.paddingLeft = 10;
             dockPanel.style.paddingRight = 10;
             dockPanel.style.paddingTop = 6;
@@ -325,7 +326,7 @@ namespace LivingNation.Presentation
                 return;
             }
 
-            dockPanel.style.display = DisplayStyle.Flex;
+            dockPanel.style.display = ExpandOrders ? DisplayStyle.Flex : DisplayStyle.None;
             dockPanel.style.left = selectedCombatUnitId != 0 || standardSelectionActive ? 354 : 12;
             if (seal.sprite == null) seal.sprite = CrownArt.Icon(8 + CrownArt.Race(world.Player.Race.id));
             bool isHeroView = cameraMode == PlayCameraMode.HeroFollow;
@@ -404,7 +405,7 @@ namespace LivingNation.Presentation
                             nextWave = dir.Spawners.Spawners[i].CooldownRemaining;
                 }
                 string waveHint = (dir.Spawners != null && dir.Spawners.GlobalAutoSpawnEnabled && spawnerCount > 0)
-                    ? (" · 병영 " + spawnerCount + "채 (다음 출격 " + Mathf.Max(0, Mathf.CeilToInt((float)nextWave)) + "초)")
+                    ? (" · 출격 Lv." + dir.SpawnTier + " · 병영 " + spawnerCount + "채 (다음 출격 " + Mathf.Max(0, Mathf.CeilToInt((float)nextWave)) + "초)")
                     : " · 병영 자동출격 정지";
                 SetText(dockHeader, "병력 " + ownedCount + "기 (선택 " + selectedSquadCount + ") · 거점 " + ownedZones + "/" + zones.Count + " · 적 " + hostiles + waveHint + toolHint);
                 if (dir.Spawners != null)

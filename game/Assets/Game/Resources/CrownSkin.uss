@@ -1,3 +1,72 @@
+#realm-commands {
+    position: absolute;
+    left: 50%;
+    margin-left: -299px;
+    bottom: 12px;
+    width: 598px;
+    height: 88px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+#realm-commands.shifted { left: auto; right: 12px; margin-left: 0; }
+.realm-command {
+    width: 76px;
+    height: 66px;
+    background-color: rgb(28, 52, 62);
+    border-color: rgb(75, 104, 102);
+    border-radius: 5px;
+    align-items: center;
+    justify-content: center;
+    margin-left: 2px;
+    margin-right: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.realm-command:hover, .realm-command.chosen {
+    background-color: rgb(46, 87, 91);
+    border-color: rgb(247, 201, 112);
+}
+#command-curtain {
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(5, 12, 20, 0.72);
+}
+#command-card {
+    width: 872px;
+    padding: 24px;
+}
+.command-heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.patron-grid { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.patron-tile {
+    width: 258px;
+    margin: 6px;
+    padding: 10px;
+    align-items: center;
+    background-color: rgb(29, 52, 64);
+    border-width: 1px;
+    border-color: rgb(74, 108, 112);
+    border-radius: 6px;
+}
+.patron-tile.bound { background-color: rgb(28, 79, 73); border-color: rgb(243, 202, 115); }
+.realm-key {
+    color: rgb(37, 30, 33);
+    background-color: rgb(238, 209, 148);
+    font-size: 16px;
+    min-height: 36px;
+    min-width: 112px;
+    padding-left: 15px;
+    padding-right: 15px;
+    margin-top: 8px;
+    border-radius: 4px;
+}
 Button {
     transition-property: background-color, color, border-top-color;
     transition-duration: 0.09s;

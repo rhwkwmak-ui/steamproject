@@ -29,6 +29,8 @@ namespace LivingNation.Presentation
         private readonly Label subtitleLabel;
         private readonly ScrollView scrollBody;
 
+        private readonly VisualElement filters = new VisualElement();
+        private int category;
         private string activeTab = "buildings";
         private string displayedStock;
         private int displayedBuildings, displayedResearch;
@@ -120,6 +122,20 @@ namespace LivingNation.Presentation
             subtitleLabel.style.marginBottom = 8;
             subtitleLabel.style.whiteSpace = WhiteSpace.Normal;
             window.Add(subtitleLabel);
+            filters.style.flexDirection = FlexDirection.Row;
+            filters.style.marginBottom = 6;
+            string[] labels = { "전체", "기반 시설", "식량", "경제 · 복지 · 학술" };
+            for (int i=0;i<labels.Length;i++)
+            {
+                int index=i;
+                filters.Add(MakeTabButton(labels[i],"district-filter-"+i,()=>
+                {
+                    category=index;
+                    RebuildContent();
+                    scrollBody.scrollOffset=Vector2.zero;
+                }));
+            }
+            window.Add(filters);
 
             scrollBody = new ScrollView();
             scrollBody.style.flexGrow = 1;
@@ -176,12 +192,14 @@ namespace LivingNation.Presentation
 
             var director = world.Director;
             int research = director == null ? 0 : director.Civic.CivicResearchTier + director.Civic.MilitaryResearchTier
-                + director.Civic.EconomyResearchTier + (director.HarvestResearched ? 1 : 0) + (director.RaceTechnology >= 2 ? 1 : 0);
+                + (director.DrillLevel * 1000) + ((director.DrillLeft + 999) / 1000) * 20 + director.Civic.EconomyResearchTier + (director.HarvestResearched ? 1 : 0) + (director.RaceTechnology >= 2 ? 1 : 0);
             if (!force && stockSummary == displayedStock && city.Buildings.Count == displayedBuildings && displayedResearch == research)
                 return;
             displayedStock = stockSummary;
             displayedBuildings = city.Buildings.Count;
             displayedResearch = research;
+            filters.style.display = activeTab=="buildings" ? DisplayStyle.Flex : DisplayStyle.None;
+            for(int i=0;i<filters.childCount;i++) StyleTab((Button)filters[i],category==i);
             scrollBody.Clear();
             if (activeTab == "buildings")
             {
@@ -204,7 +222,7 @@ namespace LivingNation.Presentation
 
             // 1) Capital Castle overview card + all race-buildable structures
             BuildingDef castleDef = city.Definitions.FindBuilding(world.Player.Race.castle);
-            if (castleDef != null)
+            if (castleDef != null && category<=1)
                 grid.Add(CreateBuildingCard(city, castleDef, null, false));
 
             if (config != null && config.buildings != null)
@@ -213,6 +231,9 @@ namespace LivingNation.Presentation
                 {
                     BuildingDto dto = config.buildings[i];
                     if (!dto.playerBuildable || !world.CanBuild(dto.id)) continue;
+                    int group = dto.id=="sun_garden" || world.Definition.Recipe(dto.id)!=null ? 2 :
+                        dto.id=="public_bath" || dto.id=="study_hall" || dto.id=="guild_market" ? 3 : 1;
+                    if(category!=0 && category!=group) continue;
                     BuildingDef def = city.Definitions.FindBuilding(dto.id);
                     if (def == null) continue;
                     grid.Add(CreateBuildingCard(city, def, dto, true));
@@ -247,7 +268,7 @@ namespace LivingNation.Presentation
             artFrame.style.justifyContent = Justify.Center;
 
             int hPx = (dto != null && dto.heightPx > 0) ? dto.heightPx : (12 + 6 * def.Size);
-            Sprite artSprite = previewSprites.Structure(def.Id, def.Size, hPx);
+            Sprite artSprite = CrownArt.Building(def.Id,CrownArt.Race(world.Player.Race.id),0) ?? previewSprites.Structure(def.Id, def.Size, hPx);
             var artImg = new VisualElement();
             artImg.style.width = 58;
             artImg.style.height = 58;
@@ -405,6 +426,14 @@ namespace LivingNation.Presentation
                 civLv >= 3,
                 civLv < 3 && stock.Amount("gold") >= civGold && stock.Amount("stone") >= 8));
 
+            if (dir != null)
+            {
+                bool trained = dir.DrillLevel > 0, busy = dir.DrillLeft > 0;
+                grid.Add(CreateTechCard("drill","훈련 교범",trained ? "완료" : busy ? "연구 중" : "18초",
+                    "모든 병영의 다음 출격부터 병력 등급 +1",
+                    busy ? Mathf.CeilToInt(dir.DrillLeft/180f)+"% 남음" : "금화 80",
+                    trained, !trained && !busy && stock.Amount("gold")>=80));
+            }
             // Tech 4: Military Metallurgy & Field Arsenal (Lv 1..3)
             int milLv = dir != null ? dir.Civic.MilitaryResearchTier : 0;
             int milGold = 75 + milLv * 35;
@@ -412,7 +441,7 @@ namespace LivingNation.Presentation
                 "military",
                 "군수 제련 · 병기학",
                 "Lv." + milLv + " / 3",
-                "아군 사기 +15  ·  체력 25 회복",
+                "출격 등급 +1  ·  아군 사기 +15  ·  체력 25 회복",
                 milLv >= 3 ? "최고 단계 달성" : ("금화 " + milGold + " · 철 12"),
                 milLv >= 3,
                 milLv < 3 && stock.Amount("gold") >= milGold && stock.Amount("iron") >= 12));
@@ -467,6 +496,7 @@ namespace LivingNation.Presentation
                 img.style.backgroundImage = new StyleBackground(tex);
                 iconBox.Add(img);
             }
+            if (techId=="drill") iconBox.Add(new Image { sprite = CrownArt.Command(14), style = { width=44,height=44 } });
             top.Add(iconBox);
 
             var info = new VisualElement();
@@ -510,7 +540,7 @@ namespace LivingNation.Presentation
             card.Add(top);
             string tid = techId;
             Button btn = MakeActionButton(
-                maxed ? "연구 완료" : affordable ? "연구 시작" : "자원 부족",
+                maxed ? "연구 완료" : badge == "연구 중" ? "진행 중" : affordable ? "연구 시작" : "자원 부족",
                 "codex-research-" + tid,
                 () =>
                 {

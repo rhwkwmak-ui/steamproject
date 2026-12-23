@@ -59,6 +59,17 @@ namespace LivingNation.Presentation
             // A hidden player has no readable swap-chain buffer. Render this game's camera and
             // UI into dedicated targets instead; it never reads another application/window.
             var args = Environment.GetCommandLineArgs();
+            int panelIndex = Array.IndexOf(args,"-realmPanel");
+            if (panelIndex >= 0 && panelIndex+1 < args.Length)
+            {
+                var uiRoot = game.GetComponent<UIDocument>().rootVisualElement;
+                Submit(uiRoot,"realm-"+args[panelIndex+1]);
+                if (Array.IndexOf(args,"-previewDistricts")>=0) Submit(uiRoot,"district-filter-3");
+                if (Array.IndexOf(args,"-previewHeroes")>=0)
+                    foreach (string tier in new[]{"silver","gold","gold"}) Submit(uiRoot,"grail-summon-"+tier);
+                if (Array.IndexOf(args,"-previewPatrons")>=0)
+                    foreach (int p in new[]{0,1,2}) Submit(uiRoot,"patron-"+p);
+            }
             if (Array.IndexOf(args, "-atlasArt") >= 0) Submit(game.GetComponent<UIDocument>().rootVisualElement,"open-atlas");
             if (Array.IndexOf(args, "-closeArt") >= 0) game.SetPlayView(PlayCameraMode.HeroFollow);
             if (Array.IndexOf(args, "-councilView") >= 0)

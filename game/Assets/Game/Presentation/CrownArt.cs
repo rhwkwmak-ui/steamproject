@@ -31,12 +31,34 @@ namespace LivingNation.Presentation
             }
         }
 
+        private static readonly Sheet Heroes = new Sheet("Heroes",48,48,180);
+        internal static Sprite Hero(string id,int tick=0,bool moving=false,double cooldown=0)
+        {
+            int row;
+            switch (id)
+            {
+                case "moon_archer": row=1; break;
+                case "storm_sage": row=2; break;
+                case "earth_titan": row=3; break;
+                case "shadow_blade": row=4; break;
+                case "holy_judge": row=5; break;
+                case "thunder_dragoon": row=6; break;
+                case "tide_keeper": row=7; break;
+                case "ancient_wyrm": row=8; break;
+                default: row=0; break;
+            }
+            int frame=moving ? 4+(tick&7) : cooldown>0 ? 12+Mathf.Clamp(7-(int)(cooldown*9),0,7) : ((tick>>2)&3);
+            return Heroes.Get(row*20+frame,53,.08f);
+        }
         private static readonly Sheet Figures = new Sheet("Figures",48,48,560);
         private static readonly Sheet Dragon = new Sheet("Ember",128,128,4);
         internal static Sprite Ember(int tick) => Dragon.Get(tick & 3,76,.06f);
         private static readonly Sheet Seats = new Sheet("Seats",192,192,16);
         private static readonly Sheet Homes = new Sheet("Homes",96,96,16);
         private static readonly Sheet Grove = new Sheet("Grove",64,80,4);
+        private static readonly Sheet Commands = new Sheet("Commands",48,48,16);
+        private static readonly Sheet Districts = new Sheet("Districts",96,96,4);
+        internal static Sprite Command(int id) => Commands.Get(id,48,.5f);
         private static readonly Sheet Icons = new Sheet("Icons",32,32,12);
 
         internal static int Race(string id)
@@ -62,6 +84,10 @@ namespace LivingNation.Presentation
             {
                 case "town_center": case "human_castle": case "elf_castle": case "druid_castle": case "zerg_castle":
                     return Seats.Get((id == "town_center" ? race : Race(id))*4 + (tick & 3),68,.06f);
+                case "guild_market": return Districts.Get(0,49,.07f);
+                case "public_bath": return Districts.Get(1,49,.07f);
+                case "sun_garden": return Districts.Get(2,49,.07f);
+                case "study_hall": return Districts.Get(3,49,.07f);
                 case "house": return Homes.Get(race*4,49,.07f);
                 case "storage": return Homes.Get(race*4+1,49,.07f);
                 case "human_field": return Homes.Get(2,49,.07f);
