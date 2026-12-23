@@ -76,7 +76,13 @@ namespace LivingNation.ZeldaDirector
 
         private readonly List<TribulationMonster> monsters = new List<TribulationMonster>();
         private readonly ReadOnlyCollection<TribulationMonster> monstersView;
+        private readonly TerrainNavigator navigator = new TerrainNavigator();
         private int nextMonsterId = 1;
+
+        public void UseCityNavigation(LivingNation.Core.Sim.GridMap map, LivingNation.Core.Sim.Pathfinder paths)
+        {
+            navigator.Attach(map, paths);
+        }
 
         public bool Fallen { get; private set; }
         private double volley;
@@ -142,6 +148,7 @@ namespace LivingNation.ZeldaDirector
                 int side = rng != null ? rng.NextInt(0, 4) : (i % 4);
                 int sx = side == 0 ? 1 : (side == 1 ? mapWidth - 2 : (rng != null ? rng.NextInt(2, Math.Max(3, mapWidth - 2)) : mapWidth / 2));
                 int sy = side == 2 ? 1 : (side == 3 ? mapHeight - 2 : (rng != null ? rng.NextInt(2, Math.Max(3, mapHeight - 2)) : mapHeight / 2));
+                navigator.FindReachableBorderSpawn(sx, sy, villageCenter.X, villageCenter.Y, mapWidth, mapHeight, out sx, out sy);
 
                 bool isBoss = hasBoss && i == count - 1;
                 string mName = isBoss ? ("제" + Stage + "기 고난의 마왕수") : ("고난의 약탈자 Lv." + Stage);
@@ -307,9 +314,25 @@ namespace LivingNation.ZeldaDirector
                 }
                 if (dist > 1.8)
                 {
-                    double step = Math.Min(dist - 1.2, m.MoveSpeed * dt);
-                    m.X += ddx / dist * step;
-                    m.Y += ddy / dist * step;
+                    double mx = m.X, my = m.Y;
+                    navigator.StepToward(ref mx, ref my, tx, ty, m.MoveSpeed, dt);
+                    m.X = mx;
+                    m.Y = my;
+                }
+            }
+
+            // Stage 3 crowd separation: gently spread overlapping monsters so waves read cleanly.
+            for (int i = 0; i < monsters.Count; i++)
+            {
+                TribulationMonster a = monsters[i];
+                if (a.Hp <= 0) continue;
+                for (int j = i + 1; j < monsters.Count; j++)
+                {
+                    TribulationMonster b = monsters[j];
+                    if (b.Hp <= 0) continue;
+                    double ax = a.X, ay = a.Y, bx = b.X, by = b.Y;
+                    navigator.ApplyPairSeparation(ref ax, ref ay, ref bx, ref by, 0.72, dt);
+                    a.X = ax; a.Y = ay; b.X = bx; b.Y = by;
                 }
             }
         }

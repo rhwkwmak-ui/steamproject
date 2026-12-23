@@ -121,3 +121,11 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 시스템 | 소유하는 것·입출력 | 현재 구현 |
 |---|---|---|
 | 왕국 경제 장부 & 보고창 | 최근 60초 자원 유입/지출·분당 순증감·식량 예상 고갈·예정 군사/건물 유지비·민심 4요인 분해·시설 중단/보류 사유·장관 위임 보고 | `Core/Sim/KingdomLedger`·`Stockpile`·`WorldSnapshot` + `Presentation/PrototypeBootstrap.Economy`·`PrototypeHud` (상단 자원 슬롯 클릭 진입) |
+
+
+## 추가 갱신 — 3단계 전장 지형 경로·혼잡 완화·진화 미리보기 (2026-12-23 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 전장 지형 경로 & 혼잡 완화 | 성배 영웅·고난 몬스터의 A* 지형 우회, 막힌 다리 대기/재개통 복귀, 도달 가능한 외곽 스폰 탐색, 몬스터 간 겹침 분리 | `Core/Director/TerrainNavigator`·`GrailHeroSystem`·`TribulationWaveSystem` + `Core/Sim/IntegratedWorld.Director` |
+| 병력 구분 & 진화 미리보기 | 신규 병력 vs 정예·진화 병력 구분 및 다음 `★` 단계 체력·공격·방어 증가량 미리보기 | `Presentation/DirectorHudPanel` |

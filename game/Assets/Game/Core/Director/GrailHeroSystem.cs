@@ -177,7 +177,13 @@ namespace LivingNation.ZeldaDirector
 
         private readonly List<GrailHeroUnit> heroes = new List<GrailHeroUnit>();
         private readonly ReadOnlyCollection<GrailHeroUnit> heroesView;
+        private readonly TerrainNavigator navigator = new TerrainNavigator();
         private int nextHeroId = 1;
+
+        public void UseCityNavigation(LivingNation.Core.Sim.GridMap map, LivingNation.Core.Sim.Pathfinder paths)
+        {
+            navigator.Attach(map, paths);
+        }
 
         public int TotalSummons { get; private set; }
         public int TotalFusions { get; private set; }
@@ -488,9 +494,10 @@ namespace LivingNation.ZeldaDirector
                     }
                     else if (dist > 0.01)
                     {
-                        double step = Math.Min(dist, h.MoveSpeed * dt);
-                        h.X += dx / dist * step;
-                        h.Y += dy / dist * step;
+                        double hx = h.X, hy = h.Y;
+                        navigator.StepToward(ref hx, ref hy, tx, ty, h.MoveSpeed, dt);
+                        h.X = hx;
+                        h.Y = hy;
                     }
                 }
                 else

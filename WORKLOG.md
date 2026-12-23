@@ -567,3 +567,23 @@
 - **다음 할 일**:
   - [ ] 3단계: 영웅·몬스터 지형 경로 우회, 혼잡 완화, 역할별 표식 및 기술 진화 미리보기 구현
   - [ ] 4종족·다중 시드 6시간 수비 실험에서 `KingdomLedger` 지표와 병력 손실·보급 보류 시점 대조 기록
+
+
+## 2026-12-23 [Antigravity] — STAGE3-20261223 완료 (전장 지형 경로 · 혼잡 완화 · 병력 구분 · 진화 미리보기)
+
+- **한 일**:
+  - [40 단계별 계획](docs/40_데모점검과_단계별구현계획.md) 3단계 구현:
+    1. `Core/Director/TerrainNavigator.cs` 신설 및 `GrailHeroSystem`·`TribulationWaveSystem`·`IntegratedWorld.Director` 연결(생성 및 저장 복원 시 도시 `GridMap`/`Pathfinder` 공유).
+    2. `SiegeEndurance`가 잡아낸 외곽 절벽/수역 스폰 정체 버그 수정: `FindReachableBorderSpawn`으로 도달 가능한 외곽 칸에만 몬스터가 스폰되도록 보장.
+    3. 겹치는 몬스터 간 부드러운 혼잡 완화(`ApplyPairSeparation`) 적용.
+    4. `DirectorHudPanel.cs` 유닛 카드에 신규/진화 병력 구분 및 다음 `★` 단계 체력·공격·방어 진화 미리보기 표시.
+    5. `tests/Core/DirectorCoreTests.cs`에 막힌 다리 차단/재개통 우회·겹침 분리·전투 중 스냅샷 복원 테스트(`stage3_terrain_detour_separation_and_midcombat_restore`) 추가.
+  - 순차 검증 전체 통과: Core **111/111** (`0.0038ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261223-220443-9f8c1458-Compile/summary.json), [EditMode 76/76](artifacts/unity/20261223-220507-834f37d1-EditMode/summary.json), [PlayMode 11/11](artifacts/unity/20261223-220549-a9f03ce4-PlayMode/summary.json), [Windows Build](artifacts/unity/20261223-220612-f5d2e5a4-Build/summary.json).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/TerrainNavigator.cs`, `GrailHeroSystem.cs`, `TribulationWaveSystem.cs`
+  - `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/DirectorHudPanel.cs`
+  - `tests/Core/DirectorCoreTests.cs`
+  - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 4단계: 적국 1곳 선전포고 → 전선 생성 → 전사·보급비 → 휴전 시 귀환 연동

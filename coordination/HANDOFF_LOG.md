@@ -185,3 +185,9 @@
 - 중단된 `GPT-Stage`의 미커밋 변경(`KingdomLedger.cs` 등)을 보존 인계하고 `PrototypeBootstrap.Economy.cs` 3탭(`자원 수지` / `시설 가동` / `장관 보고`) UI를 완성했다.
 - 최신 통과 기준선: Core **110/110** (`0.0038ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
 - 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **3단계(전장과 종족 성장: 영웅·몬스터 지형 경로, 혼잡 완화, 역할별 표식과 기술 진화 미리보기)**다.
+
+
+## 2026-12-23 [Antigravity] STAGE3-20261223 완료
+- 공용 `TerrainNavigator.cs`를 신설해 성배 영웅·고난 몬스터의 지형 우회, 도달 가능 외곽 스폰 탐색(`FindReachableBorderSpawn`), 몬스터 간 혼잡 완화(`ApplyPairSeparation`), 병력 구분 및 다음 `★` 진화 미리보기 UI를 구현했다.
+- 최신 통과 기준선: Core **111/111** (`0.0038ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
+- 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **4단계(국가 간 전쟁 연결)**다.

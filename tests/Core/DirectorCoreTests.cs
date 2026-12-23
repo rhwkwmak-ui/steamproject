@@ -26,6 +26,7 @@ internal static class DirectorCoreTests
         Run("manual_civilization_technology_research", TestManualCivilizationResearch);
         Run("blood_spawner_periodic_wave_and_attack_zone", TestBloodSpawnerSystem);
         Run("grail_summon_fusion_tribulation_territory_and_autogather", TestR10GrailTribulationTerritoryAndAutoGather);
+        Run("stage3_terrain_detour_separation_and_midcombat_restore", TestStage3TerrainDetourAndSeparation);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -548,5 +549,57 @@ internal static class DirectorCoreTests
         Expect(restored.GrailHeroes.Heroes.Count == world.Director.GrailHeroes.Heroes.Count, "Restored Grail hero count mismatch");
         Expect(restored.Tribulation.Stage == 2, "Restored Tribulation stage mismatch");
         Expect(restored.Territory.CurrentTier == 2, "Restored Territory tier mismatch");
+    }
+
+    private static void TestStage3TerrainDetourAndSeparation()
+    {
+        var ground = new TerrainDef("grass", "Grass", '.', true);
+        var rock = new TerrainDef("rock", "Rock", '#', false);
+        var tiles = new TerrainDef[9 * 9];
+        for (int y = 0; y < 9; y++)
+            for (int x = 0; x < 9; x++)
+                tiles[y * 9 + x] = (x == 4 && y != 7) ? rock : ground; // Bridge only at (4, 7)
+
+        var map = new GridMap(9, 9, tiles);
+        var paths = new Pathfinder(map);
+        var trib = new TribulationWaveSystem();
+        trib.UseCityNavigation(map, paths);
+        var grail = new GrailHeroSystem();
+        grail.UseCityNavigation(map, paths);
+
+        // Close bridge -> monster must hold instead of walking through solid rock
+        map.SetBuilding(new Cell(4, 7), 99);
+        var center = new GridCoord(7, 2);
+        trib.TriggerWaveNow(center, 9, 9, new DeterministicRng(42), null, 1);
+        var m = trib.Monsters[0];
+        m.X = 1.5; m.Y = 2.5;
+        double startX = m.X;
+        for (int i = 0; i < 15; i++)
+            trib.Update(0.2, center, 9, 9, null, new DeterministicRng(42), grail, null, i + 2);
+        Expect(Math.Abs(m.X - startX) < 1.5 || m.X < 4.0, "Monster must NOT walk straight through closed rock wall");
+
+        // Reopen bridge -> monster detours cleanly toward (4, 7) and stays on passable tiles
+        map.SetBuilding(new Cell(4, 7), 0);
+        for (int i = 0; i < 40; i++)
+            trib.Update(0.2, center, 9, 9, null, new DeterministicRng(42), grail, null, i + 20);
+        Expect(map.IsPassable(new Cell((int)Math.Floor(m.X), (int)Math.Floor(m.Y))), "Monster must stay on passable terrain while detouring");
+
+        // Separation check: 2 stacked monsters separate cleanly
+        if (trib.Monsters.Count >= 2)
+        {
+            trib.Monsters[0].X = 2.5; trib.Monsters[0].Y = 2.5;
+            trib.Monsters[1].X = 2.5; trib.Monsters[1].Y = 2.5;
+            trib.Update(0.2, center, 9, 9, null, new DeterministicRng(42), grail, null, 100);
+            double dx = trib.Monsters[0].X - trib.Monsters[1].X;
+            double dy = trib.Monsters[0].Y - trib.Monsters[1].Y;
+            Expect(Math.Sqrt(dx * dx + dy * dy) > 0.05, "Overlapping monsters must separate");
+        }
+
+        // Mid-combat snapshot restore preserves active monster count and coordinates
+        TribulationSnapshot snap = trib.Capture();
+        var restored = new TribulationWaveSystem();
+        restored.Restore(snap);
+        restored.UseCityNavigation(map, paths);
+        Expect(restored.IsWaveActive && restored.Monsters.Count == trib.Monsters.Count, "Mid-combat Tribulation snapshot mismatch");
     }
 }

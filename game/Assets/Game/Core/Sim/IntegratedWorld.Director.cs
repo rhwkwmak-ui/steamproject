@@ -78,6 +78,8 @@ namespace LivingNation.Core.Sim
                 (uint)(seed == 0 ? 20261207 : Math.Abs(seed)));
 
             director.Tactical.UseCityNavigation(city.Map, city.Paths);
+            director.GrailHeroes.UseCityNavigation(city.Map, city.Paths);
+            director.Tribulation.UseCityNavigation(city.Map, city.Paths);
             SyncDirectorTopology();
             SeedInitialDirectorWorld(city, castle);
             BeginLedger(null);
@@ -96,6 +98,8 @@ namespace LivingNation.Core.Sim
             director = DirectorWorldCoordinator.Restore(directorRules, snapshot);
             ApplyPatrons();
             director.Tactical.UseCityNavigation(Player.City.Map, Player.City.Paths);
+            director.GrailHeroes.UseCityNavigation(Player.City.Map, Player.City.Paths);
+            director.Tribulation.UseCityNavigation(Player.City.Map, Player.City.Paths);
         }
 
         private static GridCoord FindCastleGridCoord(GameSimulation city, string castleId)

@@ -503,11 +503,17 @@ namespace LivingNation.Presentation
                 SetText(unitCardTrait, roleAndTrait);
 
                 string activeExtra = string.IsNullOrEmpty(card.ActiveEffectsSummary) ? "" : (" · " + card.ActiveEffectsSummary);
+                string statusKind = card.Tier >= 2 ? "정예·진화 병력" : "신규 병력";
+                string evoPreview = card.CanUpgrade
+                    ? ("\n다음 진화 ★" + (card.Tier + 1) + " 미리보기: 체력 +" + (card.Tier >= 3 ? 35 : 25)
+                        + " · 공격 +" + (card.Tier >= 3 ? 6 : 4) + " · 방어 +" + (card.Tier >= 3 ? 2 : 1))
+                    : "\n최고 등급 도달 (★5 전설)";
                 SetText(unitCardDetail,
-                    "개조: " + TacticalCommandSystem.SpecializationLabel(card.Specialization) + activeExtra
+                    statusKind + " · 개조: " + TacticalCommandSystem.SpecializationLabel(card.Specialization) + activeExtra
                     + "\n체력 " + card.Hp + "/" + card.MaxHp + " · 공격 " + card.Attack + " · 방어 " + card.Defense + " · 사기 " + card.Morale
                     + "\n군량 " + card.FieldRation.ToString("0.0") + "/" + card.MaxRation.ToString("0.0")
-                    + " (소모 " + card.FoodUpkeepPerMinute.ToString("0.#") + "/분) · 명령: " + TacticalCommandSystem.OrderLabel(card.Order));
+                    + " (소모 " + card.FoodUpkeepPerMinute.ToString("0.#") + "/분) · 명령: " + TacticalCommandSystem.OrderLabel(card.Order)
+                    + evoPreview);
 
                 btnUnitUpgrade.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
                 btnUnitStance.style.display = isFriendly ? DisplayStyle.Flex : DisplayStyle.None;
