@@ -527,3 +527,10 @@
 - 다음 할 일:
   - [ ] 영웅·부대의 합동 전투 및 공성 방어 검증
   - [ ] 3~6시간 무인 운영, 대규모 부대 및 다른 화면 비율 점검
+
+## 2026-12-23 [GPT]
+- 한 일: 실제 외교 창의 어두운 제목과 안내문 색을 수정했다. Windows 재빌드와 PlayMode 재검증을 통과했고 1280×720 화면 5장을 인계했다.
+- 바꾼/만든 파일: game/Assets/Game/Presentation/IntegratedOverlay.cs, coordination/reports/Realm23/{main,heroes,altar,districts,foreign}.png, WORKLOG.md
+- 결정한 것: PC의 rclone 설정 부재로 이번 백업은 연결된 Drive로 직접 진행한다.
+- 다음 할 일:
+  - [ ] 외교 세부 메뉴와 영웅 조합 창의 정보 밀도 개선
