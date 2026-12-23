@@ -18,6 +18,34 @@ namespace LivingNation.Tests
         }
 
         [UnityTest]
+        public IEnumerator FormationAndDefeatScreenRespond()
+        {
+            var host=new GameObject("Joint defence");
+            try
+            {
+                var game=host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                var root=host.GetComponent<UIDocument>().rootVisualElement;
+                var d=game.World.Director;
+                Press(root,"realm-grail");
+                Press(root,"joint-formation");
+                Assert.True(d.GrailHeroes.GuardHome);
+                Press(root,"tribulation-trigger-btn");
+                Assert.True(d.Tribulation.IsWaveActive);
+                Press(root,"grail-close");
+                var snapshot=d.Tribulation.Capture();
+                snapshot.Fallen=true;
+                d.Tribulation.Restore(snapshot);
+                yield return null;
+                yield return null;
+                Assert.NotNull(root.Q<Button>("joint-restart"));
+                Assert.NotNull(root.Q<Button>("joint-load"));
+            }
+            finally {Object.Destroy(host);}
+        }
+
+        [UnityTest]
         public IEnumerator HireConfirmSaleAndReplace()
         {
             var host=new GameObject("Realm commands");

@@ -116,6 +116,7 @@ namespace LivingNation.Core.Sim
         public CompanyState Company(string id){foreach(var c in Companies)if(c.Definition.id==id)return c;return null;}
         public void Tick()
         {
+            if(HasDirector && director.Tribulation.Fallen) return;
             foreach(var n in Nations){n.City.Tick();ProductionSystem.Update(this,n);}
             TickCount++;
             if(AiEnabled && TickCount%Definition.aiIntervalTicks==0)LeaderDecisionSystem.Update(this);

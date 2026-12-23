@@ -317,6 +317,8 @@ namespace LivingNation.Presentation
                 + " · " + WorldChemistrySystem.WeatherShortLabel(dir.Chemistry.CurrentWeather)
                 + " · 민심 " + Mathf.RoundToInt((float)dir.Civic.Happiness)
                 + " · " + CivicVitalityAndMinisterSystem.FamineShortLabel(dir.Civic.CurrentFamineStage);
+            if(dir.Tribulation.IsWaveActive && dir.Keep!=null)
+                pillText="습격 "+dir.Tribulation.Stage+"차 · 적 "+dir.Tribulation.Monsters.Count+" · 본성 "+dir.Keep.Durability+"  [F5]";
             SetText(statusPill, pillText);
 
             if (modalOpen)

@@ -268,7 +268,7 @@ namespace LivingNation.ZeldaDirector
                         autoIds.Add(u.Id);
                 }
                 if (autoIds.Count > 0)
-                    tactical.IssueCaptureZone(factionIndex, autoIds, target, GlobalAttackZoneRadius, null, tick, false);
+                    tactical.IssueCaptureZone(factionIndex, autoIds, target, GlobalAttackZoneRadius, null, tick, true);
             }
 
             if (events != null)
@@ -405,7 +405,7 @@ namespace LivingNation.ZeldaDirector
 
                 GridCoord target = s.UseGlobalAttackZone ? GlobalAttackZoneCell : s.AttackZoneCell;
                 int radius = s.UseGlobalAttackZone ? GlobalAttackZoneRadius : s.AttackZoneRadius;
-                tactical.IssueCaptureZone(s.FactionIndex, spawnScratch, target, radius, null, tick, false);
+                tactical.IssueCaptureZone(s.FactionIndex, spawnScratch, target, radius, null, tick, true);
 
                 s.CooldownRemaining = s.IntervalSeconds;
                 s.LastSpawnFlash = 1.0;

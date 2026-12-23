@@ -534,3 +534,11 @@
 - 결정한 것: PC의 rclone 설정 부재로 이번 백업은 연결된 Drive로 직접 진행한다.
 - 다음 할 일:
   - [ ] 외교 세부 메뉴와 영웅 조합 창의 정보 밀도 개선
+
+## 2026-12-23 [GPT]
+- 한 일: 성배 영웅과 일반 병력의 합동 전투, 동행·사수, 습격 귀환, 치료·회복, 본성 자동 사격·수리·함락을 구현했다. Core 110·EditMode 75·PlayMode 10 통과. Windows 재빌드와 4종족 3시간 모의 수비 실험 완료.
+- 바꾼/만든 파일: game/Assets/Game/{Core/Director,Core/Sim,Presentation,Tests/EditMode,Tests/PlayMode}, docs/{19_현재상태,27_시스템목록_SYSTEMS-000,ASSET_LICENSES}.md, coordination/HANDOFF_LOG.md, coordination/reports/Joint23/{squad,defence}.png, WORKLOG.md
+- 결정한 것: 데모에서 습격 후 대기 180~360초, 영웅 회복 12초. 단일 시드 실험값과 한계는 19에 기록했다.
+- 다음 할 일:
+  - [ ] 엘프·드루이드 수비를 여러 시드와 6시간 조건에서 재검사
+  - [ ] 지형 경로와 대규모 전투 가독성 개선, 국가 간 전쟁 연동

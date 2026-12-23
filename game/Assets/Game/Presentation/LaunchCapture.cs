@@ -67,6 +67,12 @@ namespace LivingNation.Presentation
                 if (Array.IndexOf(args,"-previewDistricts")>=0) Submit(uiRoot,"district-filter-3");
                 if (Array.IndexOf(args,"-previewHeroes")>=0)
                     foreach (string tier in new[]{"silver","gold","gold"}) Submit(uiRoot,"grail-summon-"+tier);
+                if(Array.IndexOf(args,"-previewRaid")>=0)
+                {
+                    Submit(uiRoot,"joint-formation");
+                    Submit(uiRoot,"tribulation-trigger-btn");
+                    Submit(uiRoot,"grail-close");
+                }
                 if (Array.IndexOf(args,"-previewPatrons")>=0)
                     foreach (int p in new[]{0,1,2}) Submit(uiRoot,"patron-"+p);
             }

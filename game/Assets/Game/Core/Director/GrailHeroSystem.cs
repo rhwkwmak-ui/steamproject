@@ -25,6 +25,14 @@ namespace LivingNation.ZeldaDirector
         public double AttackRange { get; internal set; }
         public double MoveSpeed { get; internal set; }
         public double AttackCooldown { get; internal set; }
+        public double Recovery { get; internal set; }
+        public double CastX, CastY, Flash;
+        public bool Healing;
+        internal void Wound(int raw)
+        {
+            Hp = Math.Max(1, Hp - Math.Max(2,raw-Defense));
+            if (Hp == 1) Recovery = 12;
+        }
         public double X { get; internal set; }
         public double Y { get; internal set; }
         public double PreviousX { get; internal set; }
@@ -57,7 +65,7 @@ namespace LivingNation.ZeldaDirector
                     case "shadow_blade": return "어둠 · 암살  |  체력 40% 이하에 2배";
                     case "holy_judge": return "빛 · 원거리  |  방어 관통";
                     case "thunder_dragoon": return "번개 · 근접  |  빠른 연격";
-                    case "tide_keeper": return "물 · 힐러  |  주변 부상 영웅 우선 치유";
+                    case "tide_keeper": return "물 · 힐러  |  영웅·병사 치유";
                     default: return "불 · 광역  |  주변 적에게 화염 피해";
                 }
             }
@@ -113,12 +121,14 @@ namespace LivingNation.ZeldaDirector
         public double X;
         public double Y;
         public int FusionAttempts;
+        public double Recovery, AttackCooldown;
         public int FusionSuccesses;
     }
 
     [Serializable]
     public sealed class GrailHeroSnapshot
     {
+        public bool GuardHome;
         public int NextHeroId;
         public int TotalSummons;
         public int TotalFusions;
@@ -130,6 +140,7 @@ namespace LivingNation.ZeldaDirector
     // Combining 2 heroes rolls an upgrade chance: Success -> +1★, Failure -> -1★.
     public sealed class GrailHeroSystem
     {
+        public bool GuardHome { get; set; }
         public const int MaxHeroes = 24;
 
         public const int SilverGoldCost = 80;
@@ -335,8 +346,26 @@ namespace LivingNation.ZeldaDirector
             return true;
         }
 
-        // Grail heroes autonomously defend the village and engage active Tribulation wave monsters.
-        public void Update(double dt, GridCoord villageCenter, TribulationWaveSystem tribulation, List<DirectorEvent> events, long tick)
+        private static double Distance2(double x,double y,double a,double b)
+        {
+            double dx=x-a,dy=y-b;
+            return dx*dx+dy*dy;
+        }
+
+        private static void Flash(GrailHeroUnit h,double x,double y,bool healing)
+        {
+            h.CastX=x; h.CastY=y; h.Healing=healing; h.Flash=.32;
+        }
+
+        private static void Hit(CombatUnit enemy,int damage,List<DirectorEvent> events,long tick)
+        {
+            enemy.Hp=Math.Max(0,enemy.Hp-damage);
+            if(enemy.Hp==0 && events!=null)
+                events.Add(new DirectorEvent(tick,DirectorEventKind.UnitDefeated,enemy.Id,enemy.Cell,damage,enemy.Def.DisplayName+" 격파"));
+        }
+
+        // Only escort deployed squads. A raid temporarily overrides the standing order.
+        public void Update(double dt, GridCoord villageCenter, TribulationWaveSystem tribulation, List<DirectorEvent> events, long tick, TacticalCommandSystem troops=null, int faction=0)
         {
             if (dt <= 0.0) return;
             for (int i = 0; i < heroes.Count; i++)
@@ -344,6 +373,14 @@ namespace LivingNation.ZeldaDirector
                 GrailHeroUnit h = heroes[i];
                 h.PreviousX = h.X;
                 h.PreviousY = h.Y;
+                h.Flash=Math.Max(0,h.Flash-dt);
+                if(h.Recovery>0)
+                {
+                    h.X=villageCenter.X+.5; h.Y=villageCenter.Y+.5;
+                    h.Recovery=Math.Max(0,h.Recovery-dt);
+                    if(h.Recovery==0) h.Hp=h.MaxHp;
+                    continue;
+                }
                 if (h.AttackCooldown > 0.0) h.AttackCooldown = Math.Max(0.0, h.AttackCooldown - dt);
 
                 if (h.ArchetypeId == "tide_keeper" && h.AttackCooldown <= 0)
@@ -352,34 +389,90 @@ namespace LivingNation.ZeldaDirector
                     foreach (var ally in heroes)
                     {
                         double ax = ally.X - h.X, ay = ally.Y - h.Y;
-                        if (ally.Hp >= ally.MaxHp || ax*ax+ay*ay > 25) continue;
+                        if (ally.Recovery>0 || ally.Hp >= ally.MaxHp || ax*ax+ay*ay > 25) continue;
                         if (patient == null || ally.Hp * patient.MaxHp < patient.Hp * ally.MaxHp) patient = ally;
+                    }
+                    CombatUnit soldier=null;
+                    double fraction=patient==null ? 1 : (double)patient.Hp/patient.MaxHp;
+                    if(troops!=null) for(int j=0;j<troops.Units.Count;j++)
+                    {
+                        var u=troops.Units[j];
+                        if(u.FactionIndex!=faction || u.Hp<=0 || u.Hp>=fraction*u.EffectiveMaxHp || Distance2(u.X,u.Y,h.X,h.Y)>25) continue;
+                        soldier=u; fraction=(double)u.Hp/u.EffectiveMaxHp;
+                    }
+                    if(soldier!=null)
+                    {
+                        soldier.Hp=Math.Min(soldier.EffectiveMaxHp,soldier.Hp+h.Attack);
+                        Flash(h,soldier.X,soldier.Y,true);
+                        h.AttackCooldown=1.25;
+                        continue;
                     }
                     if (patient != null)
                     {
+                        Flash(h,patient.X,patient.Y,true);
                         patient.Hp = Math.Min(patient.MaxHp,patient.Hp + h.Attack);
                         h.AttackCooldown = 1.25;
                         continue;
                     }
                 }
                 TribulationMonster target = tribulation != null ? tribulation.FindNearestMonster(h.X, h.Y) : null;
-                if (target != null)
+                double homeX=villageCenter.X+.5, homeY=villageCenter.Y+.5;
+                CombatUnit enemy=null;
+                bool raid=tribulation!=null && tribulation.IsWaveActive;
+                if(raid)
                 {
-                    double dx = target.X - h.X;
-                    double dy = target.Y - h.Y;
+                    target=tribulation.FindNearestMonster(homeX,homeY);
+                    if(target!=null && Distance2(homeX,homeY,target.X,target.Y)>64) target=null;
+                }
+                if(!raid && target==null && troops!=null)
+                {
+                    double escort=double.MaxValue, closest=49;
+                    for(int j=0;j<troops.Units.Count;j++)
+                    {
+                        var u=troops.Units[j];
+                        if(u.Hp<=0) continue;
+                        double d=Distance2(h.X,h.Y,u.X,u.Y);
+                        if(u.FactionIndex==faction)
+                        {
+                            if(!GuardHome && (u.Order==TacticalOrderKind.CaptureZone || u.Order==TacticalOrderKind.FocusTarget) && d<escort)
+                            {
+                                escort=d; homeX=u.X; homeY=u.Y;
+                            }
+                        }
+                        else if(d<closest && (!GuardHome || Distance2(u.X,u.Y,homeX,homeY)<=36))
+                        { enemy=u; closest=d; }
+                    }
+                }
+                if (target != null || enemy!=null)
+                {
+                    double tx=enemy==null?target.X:enemy.X, ty=enemy==null?target.Y:enemy.Y;
+                    double dx = tx - h.X;
+                    double dy = ty - h.Y;
                     double dist = Math.Sqrt(dx * dx + dy * dy);
                     if (dist <= h.AttackRange)
                     {
                         if (h.AttackCooldown <= 0.0)
                         {
-                            int dmg = Math.Max(3,h.Attack - (h.ArchetypeId == "holy_judge" ? 0 : target.Defense));
-                            if (h.ArchetypeId == "shadow_blade" && target.Hp * 5 <= target.MaxHp * 2) dmg *= 2;
+                            Flash(h,tx,ty,false);
+                            int armor=enemy==null?target.Defense:enemy.EffectiveDefense;
+                            int dmg = Math.Max(3,h.Attack - (h.ArchetypeId == "holy_judge" ? 0 : armor));
+                            if (h.ArchetypeId == "shadow_blade" && (enemy==null ? target.Hp*5L<=target.MaxHp*2L : enemy.Hp*5L<=enemy.EffectiveMaxHp*2L)) dmg *= 2;
                             if (h.ArchetypeId == "sun_paladin") h.Hp = Math.Min(h.MaxHp,h.Hp + dmg/5);
                             if (h.ArchetypeId == "storm_sage" || h.ArchetypeId == "ancient_wyrm")
                             {
                                 bool chain = h.ArchetypeId == "storm_sage";
                                 int hits = 0;
-                                for (int j = 0; j < tribulation.Monsters.Count; j++)
+                                if(enemy!=null)
+                                {
+                                    for(int j=0;j<troops.Units.Count;j++)
+                                    {
+                                        var other=troops.Units[j];
+                                        if(other==enemy || other.Hp<=0 || other.FactionIndex==faction || Distance2(other.X,other.Y,tx,ty)>(chain?9:4)) continue;
+                                        Hit(other,Math.Max(1,dmg*3/5),events,tick);
+                                        if(chain && ++hits>=2) break;
+                                    }
+                                }
+                                else for (int j = 0; j < tribulation.Monsters.Count; j++)
                                 {
                                     var other = tribulation.Monsters[j];
                                     double ox = other.X - target.X, oy = other.Y - target.Y;
@@ -388,7 +481,8 @@ namespace LivingNation.ZeldaDirector
                                     if (chain && ++hits >= 2) break;
                                 }
                             }
-                            target.Hp -= dmg;
+                            if(enemy!=null) Hit(enemy,dmg,events,tick);
+                            else target.Hp -= dmg;
                             h.AttackCooldown = h.ArchetypeId == "thunder_dragoon" ? .4 : Math.Max(0.45, 0.95 - h.StarGrade * 0.08);
                         }
                     }
@@ -402,12 +496,12 @@ namespace LivingNation.ZeldaDirector
                 else
                 {
                     // Gentle patrol return toward homeland village center when calm
-                    double dx = (villageCenter.X + 0.5) - h.X;
-                    double dy = (villageCenter.Y + 0.5) - h.Y;
+                    double dx = homeX - h.X;
+                    double dy = homeY - h.Y;
                     double dist = Math.Sqrt(dx * dx + dy * dy);
                     if (dist > 3.5)
                     {
-                        double step = Math.Min(dist - 2.0, h.MoveSpeed * 0.65 * dt);
+                        double step = Math.Min(dist - 2.0, h.MoveSpeed * dt);
                         h.X += dx / dist * step;
                         h.Y += dy / dist * step;
                     }
@@ -431,13 +525,14 @@ namespace LivingNation.ZeldaDirector
                     Hp = h.Hp,
                     X = h.X,
                     Y = h.Y,
+                    Recovery=h.Recovery, AttackCooldown=h.AttackCooldown,
                     FusionAttempts = h.FusionAttempts,
                     FusionSuccesses = h.FusionSuccesses
                 };
             }
             return new GrailHeroSnapshot
             {
-                NextHeroId = nextHeroId,
+                GuardHome=GuardHome, NextHeroId = nextHeroId,
                 TotalSummons = TotalSummons,
                 TotalFusions = TotalFusions,
                 Heroes = entries
@@ -447,6 +542,7 @@ namespace LivingNation.ZeldaDirector
         public void Restore(GrailHeroSnapshot save)
         {
             if (save == null) return;
+            GuardHome=save.GuardHome;
             heroes.Clear();
             nextHeroId = Math.Max(1, save.NextHeroId);
             TotalSummons = Math.Max(0, save.TotalSummons);
@@ -458,6 +554,8 @@ namespace LivingNation.ZeldaDirector
                 if (e == null) continue;
                 var h = new GrailHeroUnit(e.Id, e.Name, e.Title, e.ArchetypeId, e.StarGrade, e.X, e.Y);
                 h.Hp = Math.Max(1, Math.Min(h.MaxHp, e.Hp));
+                h.Recovery = Math.Max(0,e.Recovery);
+                h.AttackCooldown = Math.Max(0,e.AttackCooldown);
                 h.FusionAttempts = Math.Max(0, e.FusionAttempts);
                 h.FusionSuccesses = Math.Max(0, e.FusionSuccesses);
                 heroes.Add(h);

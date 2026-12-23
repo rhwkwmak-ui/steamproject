@@ -740,6 +740,8 @@ namespace LivingNation.Presentation
                     v.BarBack.sortingOrder = BarOrder;
                     v.HpFill = Child(v.Root, "HpFill", sprites.Pixel, new Color(0.35f, 0.94f, 0.55f), new Vector3(-0.30f, 1.05f, 0f), new Vector3(20f, 2.4f, 1f), true);
                     v.HpFill.sortingOrder = BarOrder + 1;
+                    v.Projectile=Child(v.Root,"Element",sprites.Pixel,Color.white,Vector3.zero,Vector3.one,true);
+                    v.Projectile.sortingOrder=BarOrder-1;
                     grailHeroViews.Add(h.Id, v);
                 }
 
@@ -751,6 +753,22 @@ namespace LivingNation.Presentation
                 v.Root.SetActive(!HideCharactersInMapView);
                 if (HideCharactersInMapView) continue;
 
+                v.Body.color=h.Recovery>0?new Color(.55f,.6f,.75f,.55f):Color.white;
+                v.Projectile.enabled=h.Flash>0 && h.Recovery<=0;
+                if(v.Projectile.enabled)
+                {
+                    float phase=1-Mathf.Clamp01((float)h.Flash/.32f);
+                    Vector3 point=IsoProjection.MapToGround((float)h.CastX,(float)h.CastY);
+                    var fx=v.Projectile.transform;
+                    fx.position=root.TransformPoint(Vector3.Lerp(v.Root.transform.localPosition,point,Mathf.Min(1,phase*1.5f)));
+                    fx.localPosition+=Vector3.up*(.44f+Mathf.Sin(phase*Mathf.PI)*.25f);
+                    fx.localRotation=Quaternion.Euler(0,0,45+phase*180);
+                    fx.localScale=Vector3.one*(3+4*Mathf.Sin(phase*Mathf.PI));
+                    v.Projectile.color=h.Healing?new Color(.22f,1,.64f):
+                        h.ArchetypeId=="shadow_blade"?new Color(.85f,.28f,1):
+                        h.ArchetypeId=="storm_sage" || h.ArchetypeId=="moon_archer"?new Color(.35f,.86f,1):
+                        h.ArchetypeId=="sun_paladin" || h.ArchetypeId=="ancient_wyrm"?new Color(1,.34f,.08f):new Color(1,.86f,.38f);
+                }
                 v.Body.sprite = CrownArt.Hero(h.ArchetypeId, animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY, h.AttackCooldown);
                 float scale = 0.95f + h.StarGrade * 0.12f;
                 v.Body.transform.localScale = Vector3.one * scale;

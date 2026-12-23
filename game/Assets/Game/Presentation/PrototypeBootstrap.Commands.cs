@@ -49,6 +49,28 @@ namespace LivingNation.Presentation
             return b;
         }
 
+        private VisualElement defeat;
+        private void ShowFallen()
+        {
+            if(defeat!=null) return;
+            defeat=new VisualElement {name="fallen-keep"};
+            defeat.style.position=Position.Absolute;
+            defeat.style.top=defeat.style.bottom=defeat.style.left=defeat.style.right=0;
+            defeat.style.backgroundColor=new Color(.04f,.065f,.09f,.94f);
+            defeat.style.alignItems=Align.Center;
+            defeat.style.justifyContent=Justify.Center;
+            defeat.Add(Caption("본성이 함락되었습니다",32,true));
+            var summary=Caption("제"+world.Director.Tribulation.Stage+"차 습격   ·   처치한 몬스터 "+world.Director.Tribulation.TotalMonstersDefeated+"마리",18);
+            summary.style.marginTop=summary.style.marginBottom=22;
+            defeat.Add(summary);
+            defeat.Add(ActionKey("같은 지도자로 다시 시작","joint-restart",()=>NewSession(world.PlayerIndex)));
+            var restore=ActionKey("저장한 게임 불러오기","joint-load",()=>{
+                try{ LoadSession(); } catch(Exception){summary.text="불러올 수 있는 저장 파일이 없습니다.";}
+            });
+            defeat.Add(restore);
+            hud.Root.Add(defeat);
+        }
+
         private void InitializeCommands()
         {
             var root = hud.Root;

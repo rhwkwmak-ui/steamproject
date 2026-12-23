@@ -45,6 +45,7 @@ namespace LivingNation.ZeldaDirector
         public int Attack;
         public int Defense;
         public double MoveSpeed;
+        public double Cooldown;
         public double X;
         public double Y;
     }
@@ -57,6 +58,8 @@ namespace LivingNation.ZeldaDirector
         public bool IsWaveActive;
         public double CountdownSeconds;
         public int NextMonsterId;
+        public bool Fallen;
+        public double Volley;
         public int TotalMonstersDefeated;
         public TribulationMonsterSnapshot[] Monsters;
     }
@@ -66,12 +69,14 @@ namespace LivingNation.ZeldaDirector
     public sealed class TribulationWaveSystem
     {
         public const double FirstCountdownSeconds = 45.0;
-        public const double RepeatCountdownSeconds = 40.0;
+        public const double RepeatCountdownSeconds = 180.0;
 
         private readonly List<TribulationMonster> monsters = new List<TribulationMonster>();
         private readonly ReadOnlyCollection<TribulationMonster> monstersView;
         private int nextMonsterId = 1;
 
+        public bool Fallen { get; private set; }
+        private double volley;
         public int Stage { get; private set; }
         public int HighestClearedStage { get; private set; }
         public bool IsWaveActive { get; private set; }
@@ -111,7 +116,7 @@ namespace LivingNation.ZeldaDirector
             CountdownSeconds = 0.0;
 
             int count = Math.Min(18, 3 + Stage * 2);
-            double scale = Math.Pow(1.28, Stage - 1);
+            double scale = 1.0 + .14 * Math.Sqrt(Stage-1) + .02 * (Stage-1);
             bool hasBoss = (Stage % 3) == 0;
 
             for (int i = 0; i < count; i++)
@@ -151,9 +156,9 @@ namespace LivingNation.ZeldaDirector
             DeterministicRng rng,
             GrailHeroSystem grailHeroes,
             List<DirectorEvent> events,
-            long tick)
+            long tick, TacticalCommandSystem troops=null, int faction=0, CivicVitalityAndMinisterSystem civic=null)
         {
-            if (dt <= 0.0) return;
+            if (dt <= 0.0 || Fallen) return;
 
             if (!IsWaveActive)
             {
@@ -197,14 +202,31 @@ namespace LivingNation.ZeldaDirector
 
                 Stage++;
                 IsWaveActive = false;
-                CountdownSeconds = RepeatCountdownSeconds;
+                CountdownSeconds = Math.Min(360,RepeatCountdownSeconds+(Stage-2)*30);
                 return;
             }
 
-            // Move surviving monsters inward toward village center and skirmish with Grail Heroes
+            ManagedStructure keep=null;
+            if(civic!=null) foreach(var s in civic.Structures)
+                if(s.IsCapitalCastle){keep=s; break;}
+            volley=Math.Max(0,volley-dt);
+            if(keep!=null && volley<=0)
+            {
+                var front=FindNearestMonster(villageCenter.X+.5,villageCenter.Y+.5);
+                if(front!=null)
+                {
+                    double vx=front.X-villageCenter.X-.5,vy=front.Y-villageCenter.Y-.5;
+                    if(vx*vx+vy*vy<=25)
+                    {
+                        front.Hp-=18+4*civic.MilitaryResearchTier;
+                        volley=1;
+                    }
+                }
+            }
             for (int i = 0; i < monsters.Count; i++)
             {
                 TribulationMonster m = monsters[i];
+                if(m.Hp<=0) continue;
                 m.PreviousX = m.X;
                 m.PreviousY = m.Y;
                 if (m.AttackCooldown > 0.0) m.AttackCooldown = Math.Max(0.0, m.AttackCooldown - dt);
@@ -217,6 +239,7 @@ namespace LivingNation.ZeldaDirector
                     for (int h = 0; h < grailHeroes.Heroes.Count; h++)
                     {
                         GrailHeroUnit hero = grailHeroes.Heroes[h];
+                        if(hero.Recovery>0) continue;
                         double dx = hero.X - m.X;
                         double dy = hero.Y - m.Y;
                         double d = Math.Sqrt(dx * dx + dy * dy);
@@ -225,10 +248,25 @@ namespace LivingNation.ZeldaDirector
                     }
                 }
 
-                if (nearHero != null && m.AttackCooldown <= 0.0)
+                CombatUnit defender=null;
+                if(troops!=null) for(int j=0;j<troops.Units.Count;j++)
                 {
-                    int dmg = Math.Max(2, m.Attack - nearHero.Defense);
-                    nearHero.Hp = Math.Max(1, nearHero.Hp - dmg);
+                    var u=troops.Units[j];
+                    if(u.FactionIndex!=faction || u.Hp<=0) continue;
+                    double dx=u.X-m.X,dy=u.Y-m.Y;
+                    double distance=Math.Sqrt(dx*dx+dy*dy);
+                    if(distance<=1.6 && distance<nearDist){defender=u; nearDist=distance;}
+                }
+                if (nearHero != null || defender!=null)
+                {
+                    if(m.AttackCooldown>0) continue;
+                    if(defender!=null)
+                    {
+                        defender.Hp=Math.Max(0,defender.Hp-Math.Max(2,m.Attack-defender.EffectiveDefense));
+                        if(defender.Hp==0 && events!=null)
+                            events.Add(new DirectorEvent(tick,DirectorEventKind.UnitDefeated,defender.Id,defender.Cell,0,defender.Def.DisplayName+" 전사"));
+                    }
+                    else nearHero.Wound(m.Attack);
                     m.AttackCooldown = 1.25;
                     continue;
                 }
@@ -238,6 +276,14 @@ namespace LivingNation.ZeldaDirector
                 double ddx = tx - m.X;
                 double ddy = ty - m.Y;
                 double dist = Math.Sqrt(ddx * ddx + ddy * ddy);
+                if (keep!=null && dist<=1.8 && m.AttackCooldown<=0)
+                {
+                    int damage=Math.Max(1,m.Attack/(civic.Fortified?4:2));
+                    Fallen=damage>=keep.Durability;
+                    keep.Durability=Math.Max(1,keep.Durability-damage);
+                    m.AttackCooldown=2;
+                    if(Fallen) return;
+                }
                 if (dist > 1.8)
                 {
                     double step = Math.Min(dist - 1.2, m.MoveSpeed * dt);
@@ -262,7 +308,7 @@ namespace LivingNation.ZeldaDirector
                     MaxHp = m.MaxHp,
                     Attack = m.Attack,
                     Defense = m.Defense,
-                    MoveSpeed = m.MoveSpeed,
+                    Cooldown=m.AttackCooldown, MoveSpeed = m.MoveSpeed,
                     X = m.X,
                     Y = m.Y
                 };
@@ -273,7 +319,7 @@ namespace LivingNation.ZeldaDirector
                 HighestClearedStage = HighestClearedStage,
                 IsWaveActive = IsWaveActive,
                 CountdownSeconds = CountdownSeconds,
-                NextMonsterId = nextMonsterId,
+                Fallen=Fallen, Volley=volley, NextMonsterId = nextMonsterId,
                 TotalMonstersDefeated = TotalMonstersDefeated,
                 Monsters = entries
             };
@@ -283,6 +329,7 @@ namespace LivingNation.ZeldaDirector
         {
             if (save == null) return;
             monsters.Clear();
+            Fallen=save.Fallen; volley=save.Volley;
             Stage = Math.Max(1, save.Stage);
             HighestClearedStage = Math.Max(0, save.HighestClearedStage);
             IsWaveActive = save.IsWaveActive;
@@ -294,7 +341,9 @@ namespace LivingNation.ZeldaDirector
             {
                 TribulationMonsterSnapshot e = save.Monsters[i];
                 if (e == null) continue;
+                if(e.Hp<=0) { TotalMonstersDefeated++; continue; }
                 var m = new TribulationMonster(e.Id, e.Name, e.IsBoss, e.MaxHp, e.Attack, e.Defense, e.MoveSpeed, e.X, e.Y);
+                m.AttackCooldown=Math.Max(0,e.Cooldown);
                 m.Hp = Math.Max(1, Math.Min(m.MaxHp, e.Hp));
                 monsters.Add(m);
                 if (e.Id >= nextMonsterId) nextMonsterId = e.Id + 1;

@@ -115,6 +115,114 @@ namespace LivingNation.Tests
             Assert.Fail("No legal placement");
         }
 
+        [TestCase(false,0)]
+        [TestCase(true,0)]
+        [TestCase(true,2)]
+        [TestCase(true,4)]
+        [TestCase(true,6)]
+        public void SiegeEndurance(bool defended,int seat)
+        {
+            var w=Create(seat);
+            var d=w.Director;
+            d.Spawners.GlobalAutoSpawnEnabled=true;
+            if(defended)
+            {
+                w.SetRealmDirection(RealmDirection.Expansion);
+                string message;
+                Assert.True(w.ChangePatron(Patron.Mason,false,out message));
+                Assert.True(w.ChangePatron(Patron.Marshal,false,out message));
+                var heroes=new GrailHeroEntrySnapshot[3];
+                string[] types={"earth_titan","storm_sage","tide_keeper"};
+                for(int i=0;i<3;i++) heroes[i]=new GrailHeroEntrySnapshot{Id=i+1,ArchetypeId=types[i],
+                    Name=types[i],StarGrade=3,Hp=500,X=d.Hero.CastleCell.X+.5+i,Y=d.Hero.CastleCell.Y+.5};
+                d.GrailHeroes.Restore(new GrailHeroSnapshot{Heroes=heroes,GuardHome=true});
+            }
+            var log=new System.Collections.Generic.List<DirectorEvent>();
+            var cityLog=new System.Collections.Generic.List<GameEvent>();
+            for(int i=0;i<108000 && !d.Tribulation.Fallen;i++)
+            {
+                w.Tick();
+                if(i%100==0)
+                {
+                    log.Clear(); d.DrainEvents(log);
+                    foreach(var nation in w.Nations){cityLog.Clear(); nation.City.DrainEvents(cityLog);}
+                }
+            }
+            UnityEngine.Debug.Log("SiegeEndurance defended="+defended+" race="+w.Player.Race.id+" seconds="+(w.TickCount/10)+" stage="+d.Tribulation.Stage+
+                " fallen="+d.Tribulation.Fallen+" army="+d.Tactical.Units.Count+" keep="+d.Keep.Durability);
+            Assert.Greater(d.Tribulation.HighestClearedStage,0);
+            if(defended) Assert.GreaterOrEqual(w.TickCount,18000);
+            Assert.GreaterOrEqual(d.Keep.Durability,1);
+        }
+
+        private static TribulationSnapshot RaidAt(double x,double y,int damage=20)
+        {
+            return new TribulationSnapshot{Stage=1,IsWaveActive=true,Monsters=new[]{
+                new TribulationMonsterSnapshot{Id=1,Hp=300,MaxHp=300,Attack=damage,X=x,Y=y}
+            }};
+        }
+
+        [Test] public void SoldiersInterceptAndPriestHealsThem()
+        {
+            var w=Create();
+            var d=w.Director;
+            var u=d.Tactical.Units[0];
+            d.Tribulation.Restore(RaidAt(u.X,u.Y,32));
+            int hp=u.Hp;
+            w.Tick();
+            Assert.Less(u.Hp,hp);
+            Assert.Less(d.Tribulation.Monsters[0].Hp,282);
+            int injured=u.Hp;
+            d.GrailHeroes.Restore(new GrailHeroSnapshot{GuardHome=true, Heroes=new[]{
+                new GrailHeroEntrySnapshot{Id=1,ArchetypeId="tide_keeper",StarGrade=1,Hp=155,X=u.X,Y=u.Y}
+            }});
+            w.Tick();
+            Assert.Greater(u.Hp,injured);
+            var loaded=RoundTrip(w).Director;
+            Assert.IsTrue(loaded.GrailHeroes.GuardHome);
+            Assert.Greater(loaded.GrailHeroes.Heroes[0].AttackCooldown,0);
+            Assert.Greater(loaded.Tribulation.Monsters[0].AttackCooldown,0);
+        }
+
+        [Test] public void FieldHeroStrikesEnemyWithoutHittingAllies()
+        {
+            var w=Create();
+            var d=w.Director;
+            var enemy=System.Linq.Enumerable.First(d.Tactical.Units,u=>u.FactionIndex!=w.PlayerIndex);
+            var friendly=d.Tactical.Units[0];
+            int hp=enemy.Hp,own=friendly.Hp;
+            d.GrailHeroes.Restore(new GrailHeroSnapshot{Heroes=new[]{
+                new GrailHeroEntrySnapshot{Id=1,ArchetypeId="holy_judge",StarGrade=1,Hp=155,X=enemy.X,Y=enemy.Y}
+            }});
+            d.GrailHeroes.Update(.1,d.Hero.CastleCell,d.Tribulation,null,0,d.Tactical,w.PlayerIndex);
+            Assert.Less(enemy.Hp,hp);
+            Assert.AreEqual(own,friendly.Hp);
+        }
+
+        [Test] public void KeepIsFortifiedRepairableAndFallStopsWorld()
+        {
+            var w=Create();
+            w.Tick();
+            var d=w.Director;
+            var c=d.Hero.CastleCell;
+            string msg;
+            Assert.True(w.ChangePatron(Patron.Mason,false,out msg));
+            var raid=RaidAt(c.X+.5,c.Y+.5,80);
+            d.Tribulation.Restore(raid);
+            int full=d.Keep.Durability;
+            d.Tribulation.Update(.1,c,30,30,w.PlayerDirectorLedger,d.Rng,null,null,0,null,0,d.Civic);
+            Assert.AreEqual(full-20,d.Keep.Durability);
+            Assert.True(d.Civic.RepairStructure(d.Keep.BuildingId,w.PlayerDirectorLedger,null,0,out msg),msg);
+            Assert.AreEqual(full,d.Keep.Durability);
+            d.Tribulation.Restore(RaidAt(c.X+.5,c.Y+.5,3000));
+            d.Tribulation.Update(.1,c,30,30,w.PlayerDirectorLedger,d.Rng,null,null,0,null,0,d.Civic);
+            Assert.True(d.Tribulation.Fallen);
+            w=RoundTrip(w);
+            long t=w.TickCount;
+            w.Tick();
+            Assert.AreEqual(t,w.TickCount);
+        }
+
         [Test] public void WaterHealingAndChainLightningUseDistinctTargets()
         {
             var w=Create();

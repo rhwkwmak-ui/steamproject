@@ -174,6 +174,12 @@ namespace LivingNation.Presentation
             float now = Time.unscaledTime;
             int ticks = clock.Advance(Time.unscaledDeltaTime);
             for (int i = 0; i < ticks; i++) world.Tick();
+            if(world.HasDirector && world.Director.Tribulation.Fallen)
+            {
+                clock.SetPaused(true);
+                ShowFallen();
+                return;
+            }
 
             events.Clear();
             sim.DrainEvents(events);

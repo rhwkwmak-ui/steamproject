@@ -22,7 +22,7 @@ namespace LivingNation.Presentation
         private readonly VisualElement heroList;
         private readonly Button btnExpand;
         private readonly Button btnTriggerWave;
-        private readonly Button btnFuse;
+        private readonly Button btnFuse,formation,repair;
         private readonly Label fuseStatusLabel;
 
         private readonly Func<IntegratedWorld> getWorld;
@@ -79,12 +79,28 @@ namespace LivingNation.Presentation
             var header = Row();
             header.style.justifyContent = Justify.SpaceBetween;
             header.style.marginBottom = 8;
-            var title = new Label("성배 영웅 소환 · 조합 · 영토 확장 · 고난의 시기");
+            var title = new Label("영웅과 본성");
             title.style.fontSize = 18;
             title.style.color = new Color(0.99f, 0.89f, 0.56f);
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             var closeBtn = MakeBtn("닫기 [ESC]", "grail-close", Close);
             header.Add(title);
+            formation=MakeBtn("","joint-formation",()=>{
+                var team=getWorld().Director.GrailHeroes;
+                team.GuardHome=!team.GuardHome;
+                statusLabel.text=team.GuardHome?"본성 근처에서 수비합니다.":"출격 부대를 따라갑니다. 습격 시 자동으로 귀환합니다.";
+                Refresh();
+            });
+            repair=MakeBtn("","joint-repair",()=>{
+                var w=getWorld(); var d=w.Director;
+                if(d.Keep==null) return;
+                string message;
+                d.Civic.RepairStructure(d.Keep.BuildingId,w.PlayerDirectorLedger,null,d.TickCount,out message);
+                statusLabel.text=message;
+                Refresh();
+            });
+            header.Add(formation);
+            header.Add(repair);
             header.Add(closeBtn);
             card.Add(header);
 
@@ -219,6 +235,10 @@ namespace LivingNation.Presentation
                 ? ("고난 제" + trib.Stage + "기 진행 중! 남은 몬스터 " + trib.Monsters.Count + "기\n최고 격퇴: " + trib.HighestClearedStage + "기 · 총 처치 " + trib.TotalMonstersDefeated + "기")
                 : ("다음 고난 제" + trib.Stage + "기 습격까지 " + Mathf.CeilToInt((float)trib.CountdownSeconds) + "초\n최고 격퇴: " + trib.HighestClearedStage + "기 · 승리 시 대량 자원 보상!");
             btnTriggerWave.SetEnabled(!trib.IsWaveActive);
+            formation.text=dir.GrailHeroes.GuardHome?"본성 사수  ›  동행 전환":"부대 동행  ›  사수 전환";
+            var keep=dir.Keep;
+            repair.text=keep==null?"본성":("본성 "+keep.Durability+"/"+keep.MaxDurability+" · 보수 "+dir.Rules.RepairWoodCost+" 목재");
+            repair.SetEnabled(keep!=null && keep.Durability<keep.MaxDurability);
 
             // Heroes & fusion
             IList<GrailHeroUnit> heroes = dir.GrailHeroes.Heroes;
@@ -244,7 +264,7 @@ namespace LivingNation.Presentation
             for (int index=0; index<heroes.Count; index++)
             {
                 var member = heroes[index];
-                stamp = unchecked(stamp * 31 + member.Id * 997 + member.StarGrade * 13 + member.Hp);
+                stamp = unchecked(stamp * 31 + member.Id * 997 + member.StarGrade * 13 + member.Hp + (member.Recovery>0?10000:0));
             }
             if (stamp == drawnRoster) return;
             drawnRoster = stamp;
@@ -274,7 +294,7 @@ namespace LivingNation.Presentation
                     ? new Color(0.18f, 0.28f, 0.16f, 0.95f)
                     : (h.Id == selectedSacrificeId ? new Color(0.32f, 0.16f, 0.16f, 0.95f) : new Color(0.09f, 0.13f, 0.18f, 0.95f));
 
-                var info = new Label(h.StarBadge + "  " + h.Name + "    " + h.Discipline + "\n공격 " + h.Attack + "   방어 " + h.Defense + "   체력 " + h.Hp + "/" + h.MaxHp);
+                var info = new Label(h.StarBadge + "  " + h.Name + "    " + (h.Recovery>0?"본성에서 회복 중":h.Discipline) + "\n공격 " + h.Attack + "   방어 " + h.Defense + "   체력 " + h.Hp + "/" + h.MaxHp);
                 info.style.fontSize = 15;
                 info.style.color = h.StarGrade >= 5 ? new Color(0.45f, 0.95f, 1f) : (h.StarGrade >= 3 ? new Color(1f, 0.86f, 0.36f) : Color.white);
                 info.style.unityTextAlign = TextAnchor.MiddleLeft;

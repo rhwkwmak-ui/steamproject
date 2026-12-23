@@ -198,3 +198,6 @@ Codex가 직접 작성한 tools/illuminate.mjs와 Node 내장 기능으로 원�
 
 - AI-VIS-REALM23 — GPT 작성 tools/illuminate.mjs로 제작한 자체 픽셀 시트 CrownCommands.png(메뉴·전술 유닛·연구), CrownDistricts.png(건물·도감), CrownHeroes.png(영웅 목록·전장 동작 9종). 외부 원본이나 타 게임 이미지 사용 없음.
 - AI-TEXT-REALM23 — GPT 작성 한국어 행동 안내, 교역소·축복 제단 문구, 전술 유닛 이름, 영웅 역할 설명, 시설과 기술 효과 및 상태 메시지. 게임 내 사전 제작 콘텐츠로 출시 공개 목록에 포함. 이번 변경에 외부 코드·음악·이미지 추가 없음.
+
+## 2026-12-23 [GPT] JOINT-20261223
+- AI-TEXT-JOINT23 — 게임 내 영웅 편성 안내, 본성 수리, 습격 정보, 함락 및 재시작 문구. 기존 자체 제작 스프라이트와 색상·이동 효과를 사용했다. 외부 파일·음악·코드 추가 없음.

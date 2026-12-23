@@ -46,6 +46,10 @@ namespace LivingNation.ZeldaDirector
         public readonly TerritoryExpansionSystem Territory;
         public readonly CameraDirectorController CameraDirector;
 
+        public ManagedStructure Keep
+        {
+            get { for(int i=0;i<Civic.Structures.Count;i++) if(Civic.Structures[i].IsCapitalCastle) return Civic.Structures[i]; return null; }
+        }
         public int PlayerFactionIndex { get; private set; }
         public long TickCount { get; private set; }
         public FrontierEnding Ending { get; internal set; }
@@ -101,15 +105,19 @@ namespace LivingNation.ZeldaDirector
             IResourceLedger playerLedger,
             string raceId = "human")
         {
-            if (!DirectorValidation.IsFinitePositive(dt)) return;
+            if (Tribulation.Fallen || !DirectorValidation.IsFinitePositive(dt)) return;
 
             Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
             bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
             Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
             Spawners.TrainedTier = SpawnTier;
             Spawners.Update(dt, PlayerFactionIndex, raceId ?? "human", RaceTechnology >= 2, Tactical, events, TickCount);
-            Tribulation.Update(dt, Hero.CastleCell, Chemistry.Width, Chemistry.Height, playerLedger, Rng, GrailHeroes, events, TickCount);
-            GrailHeroes.Update(dt, Hero.CastleCell, Tribulation, events, TickCount);
+            Tribulation.Update(dt, Hero.CastleCell, Chemistry.Width, Chemistry.Height, playerLedger, Rng, GrailHeroes, events, TickCount,Tactical,PlayerFactionIndex,Civic);
+            if(Tribulation.Fallen) return;
+            GrailHeroes.Update(dt, Hero.CastleCell, Tribulation, events, TickCount,Tactical,PlayerFactionIndex);
+            Tactical.Allies=GrailHeroes;
+            Tactical.Raid=Tribulation;
+            Tactical.KeepCell=Hero.CastleCell;
             Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount, Civic.GetPolicy(MinisterDepartment.Defense));
             Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
             TickCount++;

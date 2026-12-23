@@ -30,7 +30,7 @@ namespace LivingNation.Core.Sim
                 case Patron.Scholar: return "병력 진화 연구 속도 +50%";
                 case Patron.Gardener: return "식량 시설 수확량 +25%";
                 case Patron.Steward: return "인구 수용 한도 +5";
-                case Patron.Mason: return "유지비 미납 내구 피해 절반";
+                case Patron.Mason: return "공성·미납 피해 절반";
                 case Patron.Marshal: return "일반 병력 공격력 +20%";
                 default: throw new ArgumentOutOfRangeException("p");
             }

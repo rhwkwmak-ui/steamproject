@@ -1010,6 +1010,63 @@ namespace LivingNation.ZeldaDirector
             }
 
             CombatUnit target = SelectTargetForOrder(u);
+            if(u.FactionIndex==playerFactionIndex && Raid!=null && Raid.IsWaveActive && u.Order!=TacticalOrderKind.FocusTarget)
+            {
+                var m=Raid.FindNearestMonster(u.X,u.Y);
+                if(m!=null)
+                {
+                    double dx=m.X-u.X,dy=m.Y-u.Y;
+                    double reach=u.EffectiveAttackRangeCells+.6;
+                    if(dx*dx+dy*dy<=reach*reach)
+                    {
+                        if(u.AttackCooldown<=0)
+                        {
+                            m.Hp-=Math.Max(1,u.EffectiveAttack-m.Defense);
+                            u.AttackCooldown=1;
+                            u.LastShotCooldownMark=1;
+                            u.LastTargetId=0;
+                        }
+                        return;
+                    }
+                    // Keep direct orders intact. Resume the original march once the raid ends.
+                    if(!u.DirectOrder)
+                    {
+                        var goal=new GridCoord((int)m.X,(int)m.Y);
+                        if(goal.DistanceSquared(KeepCell)<=49 && CanReach(u.Cell,goal))
+                            MoveTowards(u,goal,dt);
+                        else if(u.Cell.DistanceSquared(KeepCell)>12)
+                        {
+                            var rally=new GridCoord(KeepCell.X+(u.Id%3)-1,KeepCell.Y+2);
+                            if(chemistry.InBounds(rally) && CanReach(u.Cell,rally)) MoveTowards(u,rally,dt);
+                            else MoveTowards(u,u.HomeBaseCell,dt);
+                        }
+                        return;
+                    }
+                }
+            }
+            if(u.FactionIndex!=playerFactionIndex && Allies!=null && u.Order!=TacticalOrderKind.FocusTarget)
+            {
+                GrailHeroUnit best=null;
+                double radius=u.EffectiveAttackRangeCells+.6;
+                double score=target==null?double.MaxValue:u.Cell.DistanceSquared(target.Cell);
+                for(int j=0;j<Allies.Heroes.Count;j++)
+                {
+                    var h=Allies.Heroes[j];
+                    double dx=h.X-u.X,dy=h.Y-u.Y,dist=dx*dx+dy*dy;
+                    if(h.Recovery>0 || dist>radius*radius) continue;
+                    if(h.ArchetypeId=="earth_titan") dist-=9;
+                    if(dist<score){best=h;score=dist;}
+                }
+                if(best!=null)
+                {
+                    if(u.AttackCooldown<=0)
+                    {
+                        best.Wound(u.EffectiveAttack);
+                        u.AttackCooldown=1; u.LastShotCooldownMark=1; u.LastTargetId=0;
+                    }
+                    return;
+                }
+            }
             if (target != null)
             {
                 int effRange = u.EffectiveAttackRangeCells;
@@ -1097,6 +1154,10 @@ namespace LivingNation.ZeldaDirector
             }
             return best;
         }
+
+        internal GrailHeroSystem Allies;
+        internal TribulationWaveSystem Raid;
+        internal GridCoord KeepCell;
 
         private void PerformAttack(CombatUnit attacker, CombatUnit defender)
         {

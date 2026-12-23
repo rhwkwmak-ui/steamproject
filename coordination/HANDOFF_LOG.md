@@ -171,3 +171,7 @@
 ## 2026-12-23 [GPT] REALM-20261223
 - 19 및 27의 REALM-20261223 참조. Unity 6000.6.10f1 기준 Core 110, EditMode 67, PlayMode 9 통과. 캡처 재현은 -realmPanel patron -previewPatrons 또는 -realmPanel grail -previewHeroes 또는 -realmPanel build -previewDistricts 사용. 기본 플레이에 자동 구매 없음.
 - 저장 호환용 기존 정의 지문을 유지한다. Districts.json과 Crown 시트는 tools/illuminate.mjs 및 GameDataLoader와 맞출 것. 다음은 전투 통합과 장기 검증.
+
+## 2026-12-23 [GPT] JOINT-20261223
+- 19·27의 JOINT 항목과 coordination/reports/Joint23 참조. 회귀 기준 110+75+10. 새 게임의 자동 병력은 위임 명령을 사용한다. 기존 저장의 직접 명령 표시는 보존한다. 편성 화면은 -realmPanel grail -previewHeroes, 습격 예시는 여기에 -previewRaid를 추가해 10초 캡처.
+- 이전 자동 습격의 40초 고정 간격과 지수 성장은 폐기했다. 엘프·드루이드 장기 수비 임계값과 지형 이동을 다음 작업에서 확인한다.
