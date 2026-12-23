@@ -136,3 +136,11 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 시스템 | 소유하는 것·입출력 | 현재 구현 |
 |---|---|---|
 | 국가 전쟁 전선 & 휴전 귀환 | 외교 전쟁 적국 1곳 전선 개설, 중립/동맹 오인 공격 차단(`CanNationAttack`), 중복 스폰·이중 손실 방지, 전선 보급비, 휴전 시 적 정리 및 아군 본성 귀환 | `Core/Director/NationWarFrontSystem`·`TacticalCommandSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/PrototypeBootstrap.Economy` (`WarFrontSnapshot` 선택 필드) |
+
+
+## 추가 갱신 — 5단계 3종 승리 진행도 & 지도자 기억 요약 (2026-12-23 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 캠페인 승리 진행도(프로토타입) | 정복/문화/경제 3종 승리 진행도(%)·세부 조건·달성 이벤트 및 본성 함락 전용 패배 불변식 | `Core/Director/VictoryProgressSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/PrototypeBootstrap.Economy` (`VictorySnapshot` 선택 필드) |
+| 지도자 기억 요약 | 배신·파기 경계·전쟁·동맹·불가침·교역 협정·불신 기억의 한국어 요약 표시 | `Core/Sim/IntegratedWorld.LeaderMemorySummary` + `Presentation/PrototypeBootstrap.Economy` |

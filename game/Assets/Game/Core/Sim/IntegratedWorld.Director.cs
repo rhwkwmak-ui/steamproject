@@ -353,6 +353,10 @@ namespace LivingNation.Core.Sim
                 for (int i = 0; i < Nations.Count; i++) races[i] = Nations[i].Race.id;
                 director.WarFront.Update(city.TickSeconds, PlayerIndex, director.Hero.CastleCell, Diplomacy, races, director.Tactical, playerDirectorLedger, null, director.TickCount);
             }
+            if (director.Victory != null && TickCount % 25 == 0)
+            {
+                director.Victory.Evaluate(PlayerIndex, director, playerDirectorLedger, Diplomacy, true, null, director.TickCount);
+            }
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
             {
@@ -368,6 +372,27 @@ namespace LivingNation.Core.Sim
             foreach (var building in Player.City.Buildings)
                 if (building.Completed && (building.Def.Id == "sun_garden" || Definition.Recipe(building.Def.Id) != null)) return true;
             return false;
+        }
+
+        // Stage 5: Readable Korean summary of why a foreign leader trusts, fears, or resents the player.
+        public string LeaderMemorySummary(int nationIndex)
+        {
+            if (nationIndex < 0 || nationIndex >= Nations.Count || nationIndex == PlayerIndex || Diplomacy == null)
+                return "특이 기억 없음";
+            if (Diplomacy.WarBetween(PlayerIndex, nationIndex) != null)
+                return "현재 전쟁 중 (강경 대응)";
+            if (Caution(nationIndex) > 0.05)
+                return "배신·파기 기억으로 경계 중 (신뢰 조건 상향)";
+            if (Diplomacy.Allied(PlayerIndex, nationIndex))
+                return "오랜 동맹의 신뢰 유지";
+            if (Diplomacy.Pact(PlayerIndex, nationIndex))
+                return "불가침 조약으로 국경 존중 중";
+            var pair = Diplomacy.Pair(PlayerIndex, nationIndex);
+            if (pair != null && pair.Has(TreatyFlags.Trade))
+                return "교역 협정 유지 중";
+            if (Diplomacy.Opinion(nationIndex, PlayerIndex) <= 25)
+                return "불신 누적 (불리한 거래 조건)";
+            return "중립적 관망";
         }
 
         internal double DirectorBuildingYieldMultiplier(NationState nation, Building building)

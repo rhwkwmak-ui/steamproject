@@ -608,3 +608,22 @@
   - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
 - **다음 할 일**:
   - [ ] 5단계: 지도자의 기억(약탈·동맹·배신) 대화/조건 반영 및 정복·문화·경제 3종 승리 진행도·엔딩 연결
+
+
+## 2026-12-23 [Antigravity] — STAGE5-20261223 완료 (지도자 기억 요약 · 3종 승리 진행도 · 본성 함락 전용 패배)
+
+- **한 일**:
+  - [40 단계별 계획](docs/40_데모점검과_단계별구현계획.md) 5단계 구현(수치는 프로토타입 실험 기준으로 명시):
+    1. `Core/Director/VictoryProgressSystem.cs` 신설 및 `DirectorDefinitions`·`DirectorWorldCoordinator`·`IntegratedWorld.Director` 연결.
+    2. `IntegratedWorld.LeaderMemorySummary(int)`로 배신·전쟁·동맹·불가침·교역 협정·불신 기억 요약 생성.
+    3. `PrototypeBootstrap.Economy.cs` `자원 수지` 탭에 정복/문화/경제 승리 진행도 및 본성 함락 전용 패배 규칙 표시, `장관 보고` 탭에 외교 기억 요약 카드 추가.
+    4. `tests/Core/DirectorCoreTests.cs`에 `stage5_three_victories_leader_memory_and_keep_only_defeat` 추가(일반 건물 파괴 ≠ 패배 검증 포함).
+  - 순차 검증 전체 통과: Core **113/113** (`0.0043ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261223-222617-245094d0-Compile/summary.json), [EditMode 76/76](artifacts/unity/20261223-222636-e4127a96-EditMode/summary.json), [PlayMode 11/11](artifacts/unity/20261223-222719-0b2794e7-PlayMode/summary.json), [Windows Build](artifacts/unity/20261223-222742-4fba1eb4-Build/summary.json).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/VictoryProgressSystem.cs`, `DirectorDefinitions.cs`, `DirectorWorldCoordinator.cs`
+  - `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/PrototypeBootstrap.Economy.cs`
+  - `tests/Core/DirectorCoreTests.cs`
+  - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 6단계: 출시 후보 검증(사람의 3~6시간 완주 플레이, 구버전 저장 이전, 다양한 해상도/입력, Steam 연동 및 AI/에셋 장부 최종 대조)

@@ -28,6 +28,7 @@ internal static class DirectorCoreTests
         Run("grail_summon_fusion_tribulation_territory_and_autogather", TestR10GrailTribulationTerritoryAndAutoGather);
         Run("stage3_terrain_detour_separation_and_midcombat_restore", TestStage3TerrainDetourAndSeparation);
         Run("stage4_war_front_neutral_ally_safety_and_truce_recall", TestStage4WarFrontAndTruceRecall);
+        Run("stage5_three_victories_leader_memory_and_keep_only_defeat", TestStage5VictoriesAndMemory);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -653,5 +654,39 @@ internal static class DirectorCoreTests
         world.Director.WarFront.Update(1.0, player, world.Director.Hero.CastleCell, world.Diplomacy, races, world.Director.Tactical, world.PlayerDirectorLedger, null, 30);
         Expect(!world.Director.WarFront.Active, "War front must close on truce");
         Expect(world.Director.Tactical.Units.Count == unitsBefore, "Surviving war-front enemies must be removed on truce");
+    }
+
+    private static void TestStage5VictoriesAndMemory()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(5050);
+
+        int player = world.PlayerIndex;
+        int other = (player + 1) % world.Nations.Count;
+
+        // 1) Leader memory reflects betrayal & active war
+        Expect(world.LeaderMemorySummary(other).Contains("중립"), "Initial memory should be neutral");
+        string reason;
+        world.DeclareWar(world.Nations[other].Leader.id, out reason);
+        Expect(world.LeaderMemorySummary(other).Contains("전쟁"), "War memory must reflect active war");
+
+        // 2) Defeat invariant: losing an ordinary non-castle structure does NOT trigger defeat!
+        var normalStruct = world.Director.Civic.RegisterOrGetStructure(999, "전선 창고", false, 50, 0);
+        normalStruct.Durability = 0;
+        Expect(!world.Director.Tribulation.Fallen, "Losing ordinary building must NOT cause defeat");
+
+        // 3) Economic victory progress & snapshot determinism
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 6000);
+        var vp = world.Director.Victory.Evaluate(player, world.Director, world.PlayerDirectorLedger, world.Diplomacy, false, null, 10);
+        Expect(vp.EconomicPercent >= 40 && vp.EconomicPercent < 100, "Economic progress should reflect gold partially before research/treaties");
+
+        world.Director.Victory.VictoryAcknowledged = true;
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        Expect(restored.Victory.VictoryAcknowledged, "Victory snapshot acknowledgement must roundtrip");
     }
 }

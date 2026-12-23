@@ -205,6 +205,33 @@ namespace LivingNation.Presentation
             moodBox.Add(moodTitle);
             moodBox.Add(moodDetail);
             economyBody.Add(moodBox);
+
+            // Stage 5: Campaign Victory Progress (experimental prototype goals; defeat ONLY on keep fall)
+            if (world.Director.Victory != null)
+            {
+                VictoryProgressReport vp = world.Director.Victory.Evaluate(
+                    world.PlayerIndex, world.Director, world.PlayerDirectorLedger, world.Diplomacy, false, null, world.Director.TickCount);
+                var vBox = EconomyRowBox(new Color(0.08f, 0.13f, 0.19f, 0.96f));
+                vBox.style.marginTop = 5;
+                string vHead = vp.Achieved != CampaignVictoryKind.None
+                    ? ("승리 달성: " + VictoryProgressSystem.VictoryLabel(vp.Achieved))
+                    : "캠페인 승리 진행도 (프로토타입 실험 기준 · 본성 함락 시에만 패배)";
+                var vTitle = new Label(vHead) { name = "economy-victory-header" };
+                vTitle.style.fontSize = 13;
+                vTitle.style.color = vp.Achieved != CampaignVictoryKind.None ? new Color(0.55f, 0.98f, 0.65f) : new Color(0.99f, 0.88f, 0.56f);
+                vTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+                var vDetail = new Label(
+                    "정복 " + vp.ConquestPercent + "% (" + vp.ConquestDetail + ")"
+                    + "\n문화 " + vp.CulturePercent + "% (" + vp.CultureDetail + ")"
+                    + "\n경제 " + vp.EconomicPercent + "% (" + vp.EconomicDetail + ")");
+                vDetail.style.fontSize = 12;
+                vDetail.style.color = new Color(0.86f, 0.92f, 0.96f);
+                vDetail.style.marginTop = 3;
+                vDetail.style.whiteSpace = WhiteSpace.Normal;
+                vBox.Add(vTitle);
+                vBox.Add(vDetail);
+                economyBody.Add(vBox);
+            }
         }
 
         private void BuildFacilitiesTab()
@@ -285,6 +312,30 @@ namespace LivingNation.Presentation
                 wfLbl.style.whiteSpace = WhiteSpace.Normal;
                 wfBox.Add(wfLbl);
                 economyBody.Add(wfBox);
+            }
+
+            // Stage 5: Key foreign leader memories affecting dialogue & trade terms
+            if (world.Diplomacy != null)
+            {
+                var memBox = EconomyRowBox(new Color(0.07f, 0.11f, 0.16f, 0.94f));
+                var mTitle = new Label("외교 기억 요약 (약탈·동맹·배신 → 협상 조건 반영)");
+                mTitle.style.fontSize = 13;
+                mTitle.style.color = new Color(0.99f, 0.88f, 0.56f);
+                mTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+                memBox.Add(mTitle);
+                var lines = new List<string>();
+                for (int n = 0; n < world.Nations.Count && lines.Count < 4; n++)
+                {
+                    if (n == world.PlayerIndex) continue;
+                    lines.Add("• " + world.Nations[n].Leader.name + ": " + world.LeaderMemorySummary(n));
+                }
+                var mBody = new Label(string.Join("\n", lines.ToArray())) { name = "economy-leader-memories" };
+                mBody.style.fontSize = 12;
+                mBody.style.color = new Color(0.86f, 0.91f, 0.96f);
+                mBody.style.marginTop = 3;
+                mBody.style.whiteSpace = WhiteSpace.Normal;
+                memBox.Add(mBody);
+                economyBody.Add(memBox);
             }
 
             for (int i = 0; i < 4; i++)
