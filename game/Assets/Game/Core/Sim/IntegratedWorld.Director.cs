@@ -347,6 +347,12 @@ namespace LivingNation.Core.Sim
             double hour = city.MinuteOfDay / 60.0;
             int weariness = Diplomacy != null ? Diplomacy.Weariness(PlayerIndex) : 0;
             director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger, Player.Race.id);
+            if (Diplomacy != null && director.WarFront != null)
+            {
+                var races = new string[Nations.Count];
+                for (int i = 0; i < Nations.Count; i++) races[i] = Nations[i].Race.id;
+                director.WarFront.Update(city.TickSeconds, PlayerIndex, director.Hero.CastleCell, Diplomacy, races, director.Tactical, playerDirectorLedger, null, director.TickCount);
+            }
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
             {

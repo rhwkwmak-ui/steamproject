@@ -191,3 +191,9 @@
 - 공용 `TerrainNavigator.cs`를 신설해 성배 영웅·고난 몬스터의 지형 우회, 도달 가능 외곽 스폰 탐색(`FindReachableBorderSpawn`), 몬스터 간 혼잡 완화(`ApplyPairSeparation`), 병력 구분 및 다음 `★` 진화 미리보기 UI를 구현했다.
 - 최신 통과 기준선: Core **111/111** (`0.0038ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
 - 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **4단계(국가 간 전쟁 연결)**다.
+
+
+## 2026-12-23 [Antigravity] STAGE4-20261223 완료
+- `NationWarFrontSystem.cs`를 신설해 외교 전쟁과 전장 전선 개설, 중립·동맹 오인 공격 차단, 중복 스폰·이중 전사 집계 방지, 주기적 보급비, 휴전 시 적병 정리·아군 본성 귀환을 연결했다.
+- 최신 통과 기준선: Core **112/112** (`0.0039ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
+- 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **5단계(지도자의 기억과 정복·문화·경제 승리 진행도/엔딩)**다.

@@ -28,6 +28,7 @@ namespace LivingNation.ZeldaDirector
         public GrailHeroSnapshot GrailHeroes;
         public TribulationSnapshot Tribulation;
         public TerritorySnapshot Territory;
+        public WarFrontSnapshot WarFront;
     }
 
     public sealed class DirectorWorldCoordinator
@@ -44,6 +45,7 @@ namespace LivingNation.ZeldaDirector
         public readonly GrailHeroSystem GrailHeroes;
         public readonly TribulationWaveSystem Tribulation;
         public readonly TerritoryExpansionSystem Territory;
+        public readonly NationWarFrontSystem WarFront;
         public readonly CameraDirectorController CameraDirector;
 
         public ManagedStructure Keep
@@ -88,6 +90,7 @@ namespace LivingNation.ZeldaDirector
             GrailHeroes = new GrailHeroSystem();
             Tribulation = new TribulationWaveSystem();
             Territory = new TerritoryExpansionSystem();
+            WarFront = new NationWarFrontSystem();
             CameraDirector = new CameraDirectorController(castleCell.X + 0.5, castleCell.Y + 0.5);
         }
 
@@ -151,7 +154,8 @@ namespace LivingNation.ZeldaDirector
                 Spawners = Spawners.Capture(),
                 GrailHeroes = GrailHeroes.Capture(),
                 Tribulation = Tribulation.Capture(),
-                Territory = Territory.Capture()
+                Territory = Territory.Capture(),
+                WarFront = WarFront.Capture()
             };
         }
 
@@ -187,6 +191,7 @@ namespace LivingNation.ZeldaDirector
             if (save.GrailHeroes != null) coordinator.GrailHeroes.Restore(save.GrailHeroes);
             if (save.Tribulation != null) coordinator.Tribulation.Restore(save.Tribulation);
             if (save.Territory != null) coordinator.Territory.Restore(save.Territory);
+            if (save.WarFront != null) coordinator.WarFront.Restore(save.WarFront);
             coordinator.Rng.Restore(save.RngState);
             coordinator.Patrons = save.Patrons;
             coordinator.DrillLevel = save.DrillLevel;

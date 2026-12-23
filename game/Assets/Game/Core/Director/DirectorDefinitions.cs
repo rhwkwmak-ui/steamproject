@@ -294,7 +294,9 @@ namespace LivingNation.ZeldaDirector
         HeroFused = 27,
         TribulationStarted = 28,
         TribulationCleared = 29,
-        TerritoryExpanded = 30
+        TerritoryExpanded = 30,
+        WarFrontOpened = 31,
+        WarFrontClosed = 32
     }
 
     public enum CombatUnitRole

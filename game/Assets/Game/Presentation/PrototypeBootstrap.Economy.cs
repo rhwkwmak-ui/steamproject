@@ -262,6 +262,31 @@ namespace LivingNation.Presentation
             dirBox.Add(dirLbl);
             economyBody.Add(dirBox);
 
+            // Stage 4: Active Nation War Front status summary
+            NationWarFrontSystem wf = world.Director.WarFront;
+            if (wf != null)
+            {
+                var wfBox = EconomyRowBox(wf.Active ? new Color(0.24f, 0.10f, 0.10f, 0.94f) : new Color(0.07f, 0.12f, 0.15f, 0.92f));
+                string wfText;
+                if (wf.Active && wf.EnemyNationIndex >= 0 && wf.EnemyNationIndex < world.Nations.Count)
+                {
+                    wfText = "활성 전선: " + world.Nations[wf.EnemyNationIndex].Leader.name
+                        + " (" + wf.FrontCell.X + "," + wf.FrontCell.Y + ")   ·   적 전사 " + wf.EnemyCasualties
+                        + " / 아군 전사 " + wf.PlayerCasualties
+                        + "   ·   누적 전선 보급비 금화 -" + wf.TotalSupplyGoldPaid;
+                }
+                else
+                {
+                    wfText = "전선 현황: 평화 상태 (중립·동맹국 오인 공격 차단됨 · 휴전 시 병력 본성 귀환)";
+                }
+                var wfLbl = new Label(wfText) { name = "economy-warfront-status" };
+                wfLbl.style.fontSize = 13;
+                wfLbl.style.color = wf.Active ? new Color(1f, 0.68f, 0.56f) : new Color(0.76f, 0.90f, 0.96f);
+                wfLbl.style.whiteSpace = WhiteSpace.Normal;
+                wfBox.Add(wfLbl);
+                economyBody.Add(wfBox);
+            }
+
             for (int i = 0; i < 4; i++)
             {
                 MinisterDepartment dept = (MinisterDepartment)i;

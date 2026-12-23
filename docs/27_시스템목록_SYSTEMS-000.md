@@ -129,3 +129,10 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 |---|---|---|
 | 전장 지형 경로 & 혼잡 완화 | 성배 영웅·고난 몬스터의 A* 지형 우회, 막힌 다리 대기/재개통 복귀, 도달 가능한 외곽 스폰 탐색, 몬스터 간 겹침 분리 | `Core/Director/TerrainNavigator`·`GrailHeroSystem`·`TribulationWaveSystem` + `Core/Sim/IntegratedWorld.Director` |
 | 병력 구분 & 진화 미리보기 | 신규 병력 vs 정예·진화 병력 구분 및 다음 `★` 단계 체력·공격·방어 증가량 미리보기 | `Presentation/DirectorHudPanel` |
+
+
+## 추가 갱신 — 4단계 국가 간 전쟁 단일 전선 연결 (2026-12-23 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 국가 전쟁 전선 & 휴전 귀환 | 외교 전쟁 적국 1곳 전선 개설, 중립/동맹 오인 공격 차단(`CanNationAttack`), 중복 스폰·이중 손실 방지, 전선 보급비, 휴전 시 적 정리 및 아군 본성 귀환 | `Core/Director/NationWarFrontSystem`·`TacticalCommandSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/PrototypeBootstrap.Economy` (`WarFrontSnapshot` 선택 필드) |

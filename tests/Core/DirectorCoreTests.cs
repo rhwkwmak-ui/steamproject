@@ -27,6 +27,7 @@ internal static class DirectorCoreTests
         Run("blood_spawner_periodic_wave_and_attack_zone", TestBloodSpawnerSystem);
         Run("grail_summon_fusion_tribulation_territory_and_autogather", TestR10GrailTribulationTerritoryAndAutoGather);
         Run("stage3_terrain_detour_separation_and_midcombat_restore", TestStage3TerrainDetourAndSeparation);
+        Run("stage4_war_front_neutral_ally_safety_and_truce_recall", TestStage4WarFrontAndTruceRecall);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -601,5 +602,56 @@ internal static class DirectorCoreTests
         restored.Restore(snap);
         restored.UseCityNavigation(map, paths);
         Expect(restored.IsWaveActive && restored.Monsters.Count == trib.Monsters.Count, "Mid-combat Tribulation snapshot mismatch");
+    }
+
+    private static void TestStage4WarFrontAndTruceRecall()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(4040);
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 200);
+
+        int player = world.PlayerIndex;
+        int enemy = (player + 1) % world.Nations.Count;
+        int neutral = (player + 2) % world.Nations.Count;
+        var races = new string[world.Nations.Count];
+        for (int i = 0; i < world.Nations.Count; i++) races[i] = world.Nations[i].Race.id;
+
+        // 1) Peace / Neutral / Ally safety: no front opens and CanNationAttack is false!
+        Expect(!NationWarFrontSystem.CanNationAttack(world.Diplomacy, player, neutral), "Must NOT attack neutral nation");
+        Expect(!world.Director.WarFront.Active, "War front must stay inactive during peace");
+
+        // 2) Declare war on ONE nation -> front opens, enemy squad spawns, supply drains periodically
+        string reason;
+        world.DeclareWar(world.Nations[enemy].Leader.id, out reason);
+        Expect(NationWarFrontSystem.CanNationAttack(world.Diplomacy, player, enemy), "Should allow attacking war target");
+        Expect(!NationWarFrontSystem.CanNationAttack(world.Diplomacy, player, neutral), "Neutral must remain safe even during war");
+
+        int goldBefore = stock.Amount("gold");
+        int unitsBefore = world.Director.Tactical.Units.Count;
+        world.Director.WarFront.Update(1.0, player, world.Director.Hero.CastleCell, world.Diplomacy, races, world.Director.Tactical, world.PlayerDirectorLedger, null, 10);
+        Expect(world.Director.WarFront.Active && world.Director.WarFront.EnemyNationIndex == enemy, "War front must open for declared enemy");
+        Expect(world.Director.Tactical.Units.Count == unitsBefore + NationWarFrontSystem.InitialFrontEnemyCount, "Enemy expedition must spawn once");
+
+        // Repeated update must NOT double-spawn enemy units
+        world.Director.WarFront.Update(15.5, player, world.Director.Hero.CastleCell, world.Diplomacy, races, world.Director.Tactical, world.PlayerDirectorLedger, null, 20);
+        Expect(world.Director.Tactical.Units.Count == unitsBefore + NationWarFrontSystem.InitialFrontEnemyCount, "Must NOT double-spawn war-front units");
+        Expect(world.Director.WarFront.TotalSupplyGoldPaid == NationWarFrontSystem.SupplyGoldCostPerInterval && stock.Amount("gold") < goldBefore, "War front supply gold should drain");
+
+        // 3) Snapshot determinism while war front active
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        Expect(restored.WarFront.Active && restored.WarFront.EnemyNationIndex == enemy, "Restored war front state mismatch");
+
+        // 4) Peace / Truce closes front & cleans up surviving war-front enemies cleanly!
+        var activeWar = world.Diplomacy.WarBetween(player, enemy);
+        Expect(activeWar != null, "War must exist before peace");
+        DiplomacyEngine.EndWar(world, activeWar, "Test truce");
+        world.Director.WarFront.Update(1.0, player, world.Director.Hero.CastleCell, world.Diplomacy, races, world.Director.Tactical, world.PlayerDirectorLedger, null, 30);
+        Expect(!world.Director.WarFront.Active, "War front must close on truce");
+        Expect(world.Director.Tactical.Units.Count == unitsBefore, "Surviving war-front enemies must be removed on truce");
     }
 }

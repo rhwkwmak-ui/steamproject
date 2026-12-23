@@ -256,6 +256,8 @@ namespace LivingNation.ZeldaDirector
     {
         private readonly DirectorRules rules;
         private readonly WorldChemistrySystem chemistry;
+        internal int MapWidth { get { return chemistry.Width; } }
+        internal int MapHeight { get { return chemistry.Height; } }
         private readonly List<CombatUnit> units = new List<CombatUnit>();
         private int trainedFaction = -1;
         internal void SetTrainingBonus(int faction, bool enabled)
@@ -467,6 +469,15 @@ namespace LivingNation.ZeldaDirector
             units.Add(u);
             unitById.Add(u.Id, u);
             return u;
+        }
+
+        internal bool RemoveUnit(int id)
+        {
+            CombatUnit u;
+            if (!unitById.TryGetValue(id, out u)) return false;
+            unitById.Remove(id);
+            units.Remove(u);
+            return true;
         }
 
         public bool RecruitPlayerCombatUnit(

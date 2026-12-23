@@ -587,3 +587,24 @@
   - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
 - **다음 할 일**:
   - [ ] 4단계: 적국 1곳 선전포고 → 전선 생성 → 전사·보급비 → 휴전 시 귀환 연동
+
+
+## 2026-12-23 [Antigravity] — STAGE4-20261223 완료 (국가 간 전쟁 단일 전선 · 보급비 · 전사 · 휴전 귀환)
+
+- **한 일**:
+  - [40 단계별 계획](docs/40_데모점검과_단계별구현계획.md) 4단계 구현:
+    1. `Core/Director/NationWarFrontSystem.cs` 신설 및 `DirectorDefinitions`·`DirectorWorldCoordinator`·`TacticalCommandSystem`(`RemoveUnit`)·`IntegratedWorld.Director` 연결.
+    2. `CanNationAttack` 가드로 중립국·동맹국 오인 공격 및 이중 전선 개설 차단.
+    3. 중복 스폰 및 이중 전사 집계 방지(`trackedEnemyIds`/`countedDeadIds`), 활성 전선 보급비(`15초당 금화 4`) 차감.
+    4. 휴전/평화 발효 시 잔존 전선 적병 정리 및 인근 아군 부대 본성 귀환.
+    5. `PrototypeBootstrap.Economy.cs` 장관 보고 탭에 실시간 전선/전사/보급비 현황 카드 추가.
+    6. `tests/Core/DirectorCoreTests.cs`에 `stage4_war_front_neutral_ally_safety_and_truce_recall` 테스트 추가.
+  - 순차 검증 전체 통과: Core **112/112** (`0.0039ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261223-221424-a25ad275-Compile/summary.json), [EditMode 76/76](artifacts/unity/20261223-221443-8938d057-EditMode/summary.json), [PlayMode 11/11](artifacts/unity/20261223-221525-4244e169-PlayMode/summary.json), [Windows Build](artifacts/unity/20261223-221549-542208e0-Build/summary.json).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/NationWarFrontSystem.cs`, `DirectorDefinitions.cs`, `DirectorWorldCoordinator.cs`, `TacticalCommandSystem.cs`
+  - `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/PrototypeBootstrap.Economy.cs`
+  - `tests/Core/DirectorCoreTests.cs`
+  - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 5단계: 지도자의 기억(약탈·동맹·배신) 대화/조건 반영 및 정복·문화·경제 3종 승리 진행도·엔딩 연결
