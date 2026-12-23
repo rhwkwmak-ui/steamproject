@@ -303,7 +303,7 @@ namespace LivingNation.ZeldaDirector
                 double ddx = tx - m.X;
                 double ddy = ty - m.Y;
                 double dist = Math.Sqrt(ddx * ddx + ddy * ddy);
-                if (keep!=null && dist<=1.8 && m.AttackCooldown<=0)
+                if (keep!=null && dist<=2.95 && m.AttackCooldown<=0)
                 {
                     int damage=Math.Max(1,m.Attack/(civic.Fortified?4:2));
                     KeepDamage+=Math.Min(keep.Durability,damage);

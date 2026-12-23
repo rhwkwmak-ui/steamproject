@@ -203,3 +203,10 @@
 - `VictoryProgressSystem.cs`를 신설해 정복·문화·경제 3종 승리 진행도(프로토타입 실험 기준)·본성 함락 전용 패배 규칙 검증·외교 기억 요약(`LeaderMemorySummary`)을 경제/장관 보고창에 연결했다.
 - 최신 통과 기준선: Core **113/113** (`0.0043ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
 - 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **6단계(출시 후보 검증: 장기 완주·구버전 이전·해상도/입력·무안내 플레이·Steam 연동 점검)**다.
+
+
+## 2026-12-23 [Antigravity] STAGE6-REVIEW-20261223 완료 — 2~5단계 종합 리뷰 및 결함 보완
+- `TerrainNavigator`의 `Pathfinder` 첫 경유 칸(`routeScratch[0]`) 인덱싱 오류·본성 연결 구역(`RegionOf`) 외곽 스폰·`3×3` 본성 공성 사거리(`dist <= 2.95`)를 수정해 4종족 `SiegeEndurance` 장기 방어(21~24차 진행)를 복구했다.
+- `WarFront`/`Victory` 이벤트 버퍼 직결 및 틱당 배열/리스트 GC 제거, 전선 통행 가능 칸 스폰 보정, 전쟁 중 아군 전사자 집계·직렬화(`CountedDeadUnitIds`), 영웅 평시 귀환 지형 우회·겹침 분리, 캠페인 승리 엔딩 헌장 모달(`ShowVictoryEnding`), 장관 위임 즉시 토글 버튼, 외교/교역소 지도자 기억 표시를 완성했다.
+- 최신 통과 기준선: Core **114/114** (`0.0038ms/tick`, 30분 Gen0 `4회`), Unity [Compile](../artifacts/unity/20261223-225930-51ac2d8f-Compile/summary.json), [EditMode 76/76](../artifacts/unity/20261223-225949-e4f19b2d-EditMode/summary.json), [PlayMode 12/12](../artifacts/unity/20261223-230014-fc6d6ef0-PlayMode/summary.json), [Windows Build](../artifacts/unity/20261223-230037-c1791da1-Build/summary.json), 실행 캡처 [main.png](../artifacts/visual/review-polish-final/main.png) 및 누락된 신규 스크립트 `.meta` 10종 Git 추적 반영 완료.
+- 다음 작업은 사람의 실제 3~6시간 완주 플레이 밸런스 점검, 외부 구버전 저장본 이전 대조, Steam 출시 연동 검증이다.

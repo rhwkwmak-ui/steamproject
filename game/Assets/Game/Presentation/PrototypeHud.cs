@@ -752,7 +752,7 @@ namespace LivingNation.Presentation
             if (resourceSlots.TryGetValue(id, out slot)) return slot;
             var box = Row();
             box.name="stock-"+id;
-            box.RegisterCallback<ClickEvent>(e=>{if(e.button==0){ OpenEconomy?.Invoke(); e.StopPropagation(); }});
+            box.RegisterCallback<ClickEvent>(e=>{if(e.button<=0){ OpenEconomy?.Invoke(); e.StopPropagation(); }});
             box.style.marginRight = 12;
             box.tooltip = tooltip;
             box.Add(StockIcon(Array.IndexOf(DefaultResourceOrder,id), id));

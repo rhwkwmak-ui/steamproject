@@ -36,7 +36,7 @@ namespace LivingNation.Presentation
         {
             get
             {
-                return CommandOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
+                return VictoryOpen || CommandOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
                     || (atlas != null && atlas.IsOpen)
                     || (settingsModal != null && settingsModal.IsOpen)
                     || (codexPanel != null && codexPanel.IsOpen);
@@ -179,6 +179,13 @@ namespace LivingNation.Presentation
                 clock.SetPaused(true);
                 ShowFallen();
                 return;
+            }
+            if (world.HasDirector && world.Director.Victory != null
+                && world.Director.Victory.Achieved != LivingNation.ZeldaDirector.CampaignVictoryKind.None
+                && !world.Director.Victory.VictoryAcknowledged && !VictoryOpen)
+            {
+                clock.SetPaused(true);
+                ShowVictoryEnding();
             }
 
             events.Clear();

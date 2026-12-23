@@ -291,6 +291,54 @@ namespace LivingNation.ZeldaDirector
                 navigationMap.RegionOf(from) == navigationMap.RegionOf(to));
         }
 
+        internal GridCoord FindNearestPassableCell(GridCoord preferred, GridCoord reference)
+        {
+            int px = Math.Max(0, Math.Min(chemistry.Width - 1, preferred.X));
+            int py = Math.Max(0, Math.Min(chemistry.Height - 1, preferred.Y));
+            GridCoord clamped = new GridCoord(px, py);
+            if (navigationMap == null) return clamped;
+
+            int targetRegion = 0;
+            for (int r = 0; r <= 5 && targetRegion == 0; r++)
+            {
+                for (int dy = -r; dy <= r && targetRegion == 0; dy++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        Cell rc = new Cell(reference.X + dx, reference.Y + dy);
+                        if (navigationMap.IsPassable(rc))
+                        {
+                            targetRegion = navigationMap.RegionOf(rc);
+                            if (targetRegion != 0) break;
+                        }
+                    }
+                }
+            }
+
+            int maxRadius = Math.Max(chemistry.Width, chemistry.Height);
+            GridCoord firstPassable = clamped;
+            bool hasPassable = false;
+            for (int r = 0; r < maxRadius; r++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Abs(dx) != r && Math.Abs(dy) != r) continue;
+                        int cx = px + dx;
+                        int cy = py + dy;
+                        if (cx < 0 || cy < 0 || cx >= chemistry.Width || cy >= chemistry.Height) continue;
+                        Cell c = new Cell(cx, cy);
+                        if (!navigationMap.IsPassable(c)) continue;
+                        if (!hasPassable) { firstPassable = new GridCoord(cx, cy); hasPassable = true; }
+                        if (targetRegion == 0 || navigationMap.RegionOf(c) == targetRegion)
+                            return new GridCoord(cx, cy);
+                    }
+                }
+            }
+            return firstPassable;
+        }
+
         public RetreatPolicy DefaultPlayerPolicy { get; private set; }
         public readonly ReadOnlyCollection<CombatUnit> Units;
         public readonly ReadOnlyCollection<CaptureZoneState> Zones;
@@ -939,7 +987,7 @@ namespace LivingNation.ZeldaDirector
                 ExecuteAutonomousOrder(u, dt, playerFactionIndex, playerLedger, events, tick, defensePolicy);
             }
 
-            CleanupDefeated();
+            CleanupDefeated(playerFactionIndex);
             UpdateCaptureZones(dt, playerFactionIndex, playerLedger, payUpkeep, events, tick);
         }
 
@@ -1168,6 +1216,7 @@ namespace LivingNation.ZeldaDirector
 
         internal GrailHeroSystem Allies;
         internal TribulationWaveSystem Raid;
+        internal NationWarFrontSystem ActiveWarFront;
         internal GridCoord KeepCell;
 
         internal int UpkeepGold(CombatUnit u)
@@ -1332,13 +1381,15 @@ namespace LivingNation.ZeldaDirector
             return value;
         }
 
-        private void CleanupDefeated()
+        private void CleanupDefeated(int playerFactionIndex = 0)
         {
             deadIds.Clear();
             for (int i = units.Count - 1; i >= 0; i--)
             {
                 if (units[i].Hp <= 0)
                 {
+                    if (ActiveWarFront != null && units[i].FactionIndex == playerFactionIndex)
+                        ActiveWarFront.RecordPlayerCasualtyOnce(units[i].Id);
                     deadIds.Add(units[i].Id);
                     units.RemoveAt(i);
                 }

@@ -16,6 +16,7 @@ namespace LivingNation.ZeldaDirector
         public int TotalSupplyGoldPaid;
         public double SupplyTimer;
         public int[] TrackedEnemyUnitIds;
+        public int[] CountedDeadUnitIds;
     }
 
     // Stage 4: Connects DiplomacyState wars to the tactical battlefield for ONE active front at a time.
@@ -28,6 +29,7 @@ namespace LivingNation.ZeldaDirector
         public const double SupplyIntervalSeconds = 15.0;
         public const int SupplyGoldCostPerInterval = 4;
         public const int InitialFrontEnemyCount = 2;
+        private static readonly LedgerCost[] SupplyCost = { new LedgerCost("gold", SupplyGoldCostPerInterval) };
 
         public bool Active { get; private set; }
         public int WarId { get; private set; }
@@ -123,7 +125,7 @@ namespace LivingNation.ZeldaDirector
                 if (playerLedger != null)
                 {
                     string missing;
-                    if (playerLedger.TrySpend(new[] { new LedgerCost("gold", SupplyGoldCostPerInterval) }, out missing))
+                    if (playerLedger.TrySpend(SupplyCost, out missing))
                         TotalSupplyGoldPaid += SupplyGoldCostPerInterval;
                 }
             }
@@ -144,10 +146,10 @@ namespace LivingNation.ZeldaDirector
             SupplyTimer = 0.0;
             trackedEnemyIds.Clear();
 
-            // Place the front on a reasonable border spot offset from the player castle
+            // Place the front on a passable, connected border spot offset from the player castle
             int fx = Math.Max(1, Math.Min(Math.Max(1, tactical.MapWidth - 2), castleCell.X + ((enemyNation % 2 == 0) ? 7 : -7)));
             int fy = Math.Max(1, Math.Min(Math.Max(1, tactical.MapHeight - 2), castleCell.Y + ((enemyNation % 3 == 0) ? 5 : -5)));
-            FrontCell = new GridCoord(fx, fy);
+            FrontCell = tactical.FindNearestPassableCell(new GridCoord(fx, fy), castleCell);
 
             string enemyRace = (nationRaceIds != null && enemyNation >= 0 && enemyNation < nationRaceIds.Count)
                 ? nationRaceIds[enemyNation]
@@ -159,9 +161,10 @@ namespace LivingNation.ZeldaDirector
 
             for (int i = 0; i < InitialFrontEnemyCount; i++)
             {
-                GridCoord spawn = new GridCoord(
-                    Math.Max(1, Math.Min(Math.Max(1, tactical.MapWidth - 2), fx + i)),
-                    Math.Max(1, Math.Min(Math.Max(1, tactical.MapHeight - 2), fy)));
+                GridCoord preferred = new GridCoord(
+                    Math.Max(1, Math.Min(Math.Max(1, tactical.MapWidth - 2), FrontCell.X + i)),
+                    Math.Max(1, Math.Min(Math.Max(1, tactical.MapHeight - 2), FrontCell.Y)));
+                GridCoord spawn = tactical.FindNearestPassableCell(preferred, FrontCell);
                 CombatUnit enemy = tactical.SpawnCombatUnit(enemyNation, defId, spawn, spawn);
                 enemy.Policy = RetreatPolicy.HoldToLast;
                 tactical.IssueDefendPost(enemyNation, new[] { enemy.Id }, FrontCell, 3, null, tick);
@@ -243,8 +246,17 @@ namespace LivingNation.ZeldaDirector
                 PlayerCasualties = PlayerCasualties,
                 TotalSupplyGoldPaid = TotalSupplyGoldPaid,
                 SupplyTimer = SupplyTimer,
-                TrackedEnemyUnitIds = trackedEnemyIds.ToArray()
+                TrackedEnemyUnitIds = trackedEnemyIds.ToArray(),
+                CountedDeadUnitIds = CopySet(countedDeadIds)
             };
+        }
+
+        private static int[] CopySet(HashSet<int> set)
+        {
+            var arr = new int[set.Count];
+            int idx = 0;
+            foreach (int v in set) arr[idx++] = v;
+            return arr;
         }
 
         public void Restore(WarFrontSnapshot save)
@@ -261,6 +273,10 @@ namespace LivingNation.ZeldaDirector
             trackedEnemyIds.Clear();
             if (save.TrackedEnemyUnitIds != null)
                 trackedEnemyIds.AddRange(save.TrackedEnemyUnitIds);
+            countedDeadIds.Clear();
+            if (save.CountedDeadUnitIds != null)
+                for (int i = 0; i < save.CountedDeadUnitIds.Length; i++)
+                    countedDeadIds.Add(save.CountedDeadUnitIds[i]);
         }
     }
 }

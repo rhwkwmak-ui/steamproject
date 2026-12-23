@@ -143,4 +143,12 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 | 시스템 | 소유하는 것·입출력 | 현재 구현 |
 |---|---|---|
 | 캠페인 승리 진행도(프로토타입) | 정복/문화/경제 3종 승리 진행도(%)·세부 조건·달성 이벤트 및 본성 함락 전용 패배 불변식 | `Core/Director/VictoryProgressSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/PrototypeBootstrap.Economy` (`VictorySnapshot` 선택 필드) |
-| 지도자 기억 요약 | 배신·파기 경계·전쟁·동맹·불가침·교역 협정·불신 기억의 한국어 요약 표시 | `Core/Sim/IntegratedWorld.LeaderMemorySummary` + `Presentation/PrototypeBootstrap.Economy` |
+| 지도자 기억 요약 | 배신·파기 경계·전쟁·동맹·불가침·교역 협정·불신·재건·제재 기억의 한국어 요약 표시 | `Core/Sim/IntegratedWorld.LeaderMemorySummary` + `Presentation/PrototypeBootstrap.Economy`·`DiplomacyPanel`·`PrototypeBootstrap.Commands` |
+
+
+## 추가 갱신 — 종합 코드 리뷰 보완·승리 헌장 엔딩·장관 즉시 위임 조작 (2026-12-23 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 캠페인 승리 엔딩 헌장 & 장관 즉시 위임 | 승리 달성 시 연대기 에필로그·통계·계속 통치/새 왕국 시작 모달(`campaign-victory-modal`), 장관별 위임 ON/OFF 및 방침 즉시 전환 | `Presentation/PrototypeBootstrap.Economy`·`PrototypeBootstrap` |
+| 지형 경로 코너 우회 & 전선 안전 보강 | `Pathfinder` 첫 경유 칸(`routeScratch[0]`) 정렬, 본성 연결 구역(`RegionOf`) 외곽 스폰, `3×3` 본성 외곽 공성 판정, 전선 통행 가능 칸 보정 및 아군 전사 ID 직렬화 | `Core/Director/TerrainNavigator`·`TribulationWaveSystem`·`NationWarFrontSystem`·`TacticalCommandSystem`·`GrailHeroSystem` |

@@ -502,16 +502,32 @@ namespace LivingNation.ZeldaDirector
                 }
                 else
                 {
-                    // Gentle patrol return toward homeland village center when calm
+                    // Gentle patrol return toward homeland village center when calm (terrain-aware!)
                     double dx = homeX - h.X;
                     double dy = homeY - h.Y;
                     double dist = Math.Sqrt(dx * dx + dy * dy);
                     if (dist > 3.5)
                     {
-                        double step = Math.Min(dist - 2.0, h.MoveSpeed * dt);
-                        h.X += dx / dist * step;
-                        h.Y += dy / dist * step;
+                        double hx = h.X, hy = h.Y;
+                        navigator.StepToward(ref hx, ref hy, homeX, homeY, h.MoveSpeed * 0.75, dt);
+                        h.X = hx;
+                        h.Y = hy;
                     }
+                }
+            }
+
+            // Soft crowd separation across active Grail heroes so multiple heroes don't stack on 1 pixel
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                GrailHeroUnit a = heroes[i];
+                if (a.Recovery > 0) continue;
+                for (int j = i + 1; j < heroes.Count; j++)
+                {
+                    GrailHeroUnit b = heroes[j];
+                    if (b.Recovery > 0) continue;
+                    double ax = a.X, ay = a.Y, bx = b.X, by = b.Y;
+                    navigator.ApplyPairSeparation(ref ax, ref ay, ref bx, ref by, 0.76, dt);
+                    a.X = ax; a.Y = ay; b.X = bx; b.Y = by;
                 }
             }
         }

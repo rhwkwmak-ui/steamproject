@@ -627,3 +627,25 @@
   - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
 - **다음 할 일**:
   - [ ] 6단계: 출시 후보 검증(사람의 3~6시간 완주 플레이, 구버전 저장 이전, 다양한 해상도/입력, Steam 연동 및 AI/에셋 장부 최종 대조)
+
+
+## 2026-12-23 [Antigravity] — STAGE6-REVIEW-20261223 완료 (2~5단계 종합 리뷰 · 지형 경로 코너/본성 공성 버그 수정 · 승리 엔딩 헌장 · 장관 토글 · 외교/교역 기억 연동)
+
+- **한 일**:
+  - 2~5단계 작업물 전수 코드 리뷰 및 시뮬레이션·경로·UI 결함 보완:
+    1. `TerrainNavigator.cs` & `TribulationWaveSystem.cs`: `Pathfinder.FindPath`가 출발 칸을 제외한 경로(`routeScratch[0]`)를 반환함에도 `routeScratch[1]`을 참조해 모서리에서 유닛이 멈추던 버그 수정, 본성 연결 구역(`RegionOf`) 전체 반경 외곽 스폰 보장, `3×3` 본성 외곽 타격 거리(`dist <= 2.95`) 보정(4종족 `SiegeEndurance` 21~24차 장기 진행 확인).
+    2. `DirectorWorldCoordinator.cs` & `IntegratedWorld.Director.cs`: `WarFront.Update`/`Victory.Evaluate`에 `director.EventsBuffer`를 연결해 전선 개폐·승리 이벤트가 실시간 발행되게 하고, 매 틱 `string[]` 할당을 캐시(`cachedNationRaces`)로 제거. `LeaderMemorySummary`에 재건(`Rebuilding`)·국제 제재(`StrongestSanction`) 기억 추가.
+    3. `NationWarFrontSystem.cs` & `TacticalCommandSystem.cs`: 전선 적군이 바위·물·건물 위에 스폰되지 않도록 `FindNearestPassableCell` 보정, 아군 병사 전사 시 `RecordPlayerCasualtyOnce` 호출 및 `CountedDeadUnitIds` 스냅샷 직렬화 연결.
+    4. `GrailHeroSystem.cs`: 평시 본성 귀환 이동의 지형 우회(`StepToward`) 및 영웅 간 소프트 분리(`ApplyPairSeparation`) 추가.
+    5. `PrototypeBootstrap.Economy.cs`, `PrototypeBootstrap.cs`, `PrototypeBootstrap.Commands.cs`, `PrototypeHud.cs`, `DiplomacyPanel.cs`: 캠페인 승리 달성 시 엔딩 헌장 모달(`campaign-victory-modal`: 계속 통치/새 왕국 시작 및 재열람 버튼) 구현, 장관 보고 탭에 4부 장관 위임 ON/OFF·방침 전환 버튼 추가, 외교 패널·교역소에 상대 지도자 기억 요약 노출, 교역소/축복 제단 열람 중 상단 자원 슬롯 클릭 시 경제 창 전환 보완.
+    6. `tests/Core/DirectorCoreTests.cs`(`review_events_passable_warfront_casualties_and_hero_return_detour`) 및 `game/Assets/Game/Tests/PlayMode/RealmCommandPlayTests.cs`(`EconomyTabsMinisterToggleTradeMemoryAndVictoryModalRespond`) 회귀 테스트 추가.
+  - 순차 자동 검증 및 실행 캡처 완료: Core **114/114** (`0.0038ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261223-225930-51ac2d8f-Compile/summary.json), [EditMode 76/76](artifacts/unity/20261223-225949-e4f19b2d-EditMode/summary.json), [PlayMode 12/12](artifacts/unity/20261223-230014-fc6d6ef0-PlayMode/summary.json), [Windows Build](artifacts/unity/20261223-230037-c1791da1-Build/summary.json), 라이브 캡처 [main.png](artifacts/visual/review-polish-final/main.png).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/TerrainNavigator.cs`, `TribulationWaveSystem.cs`, `NationWarFrontSystem.cs`, `TacticalCommandSystem.cs`, `GrailHeroSystem.cs`, `DirectorWorldCoordinator.cs`
+  - `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/PrototypeBootstrap.Economy.cs`, `PrototypeBootstrap.cs`, `PrototypeBootstrap.Commands.cs`, `PrototypeHud.cs`, `DiplomacyPanel.cs`
+  - `tests/Core/DirectorCoreTests.cs`, `game/Assets/Game/Tests/PlayMode/RealmCommandPlayTests.cs`
+  - 신규 스크립트 `.meta` 파일 10종 및 `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 사람의 실제 3~6시간 완주 플레이 밸런스 점검 및 외부 구버전 저장본 이전 대조
+  - [ ] 다양한 화면 비율·해상도 수동 조작 점검 및 Steam 연동/에셋 장부 최종 출시 검수

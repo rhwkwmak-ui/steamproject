@@ -73,7 +73,15 @@ namespace LivingNation.Presentation
 
         private void InitializeCommands()
         {
-            hud.OpenEconomy=()=>{if(!IsAnyModalOpen) OpenEconomy();};
+            hud.OpenEconomy = () =>
+            {
+                if (CommandOpen && ledgerTab >= 0) { CloseCommand(); return; }
+                if (VictoryOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
+                    || (atlas != null && atlas.IsOpen) || (settingsModal != null && settingsModal.IsOpen)
+                    || (codexPanel != null && codexPanel.IsOpen))
+                    return;
+                OpenEconomy(0);
+            };
             var root = hud.Root;
             var bar = root.Q("realm-actions-bar");
             // Keep existing keyboard and controller bindings. The single entry strip owns the pointer shortcuts.
@@ -112,6 +120,7 @@ namespace LivingNation.Presentation
         private void CloseCommand()
         {
             ledgerTab=-1;
+            economyBody=null;
             commandCurtain.style.display = DisplayStyle.None;
             hud.Root.Q("world-input")?.Focus();
             pendingSale = -1;
@@ -119,6 +128,8 @@ namespace LivingNation.Presentation
 
         private void OpenCommand(bool blessing)
         {
+            ledgerTab=-1;
+            economyBody=null;
             input.OnFocusLost();
             commandCard.Clear();
             commandCurtain.style.display = DisplayStyle.Flex;
@@ -211,6 +222,12 @@ namespace LivingNation.Presentation
             row.Add(title);
             row.Add(ActionKey("다음   ›","next-partner",()=>NextPartner(1)));
             tradeBody.Add(row);
+            var memLine = Caption("기억 · 태도: " + world.LeaderMemorySummary(tradeNation), 14, false);
+            memLine.name = "trade-leader-memory";
+            memLine.style.marginTop = 2;
+            memLine.style.marginBottom = 8;
+            memLine.style.color = new Color(0.86f, 0.93f, 0.96f);
+            tradeBody.Add(memLine);
             Order("식량 20 주고   →   금화 10 받기","food",20,"gold",10);
             Order("식량 20 주고   →   철 5 받기","food",20,"iron",5);
             Order("금화 20 주고   →   식량 20 받기","gold",20,"food",20);

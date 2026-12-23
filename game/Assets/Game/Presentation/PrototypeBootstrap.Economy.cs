@@ -12,7 +12,81 @@ namespace LivingNation.Presentation
         private int ledgerTab = -1;
         private int lastEconomySecond = -1;
         private VisualElement economyBody;
+        private VisualElement victoryCurtain;
         private readonly Button[] economyTabButtons = new Button[3];
+        private bool VictoryOpen { get { return victoryCurtain != null && victoryCurtain.style.display.value == DisplayStyle.Flex; } }
+
+        internal void ShowVictoryEnding()
+        {
+            if (world == null || !world.HasDirector || world.Director.Victory == null) return;
+            CampaignVictoryKind kind = world.Director.Victory.Achieved;
+            if (kind == CampaignVictoryKind.None) return;
+
+            if (CommandOpen) CloseCommand();
+            if (victoryCurtain != null && victoryCurtain.parent != null)
+                victoryCurtain.parent.Remove(victoryCurtain);
+
+            victoryCurtain = new VisualElement { name = "campaign-victory-modal" };
+            victoryCurtain.style.position = Position.Absolute;
+            victoryCurtain.style.top = victoryCurtain.style.bottom = victoryCurtain.style.left = victoryCurtain.style.right = 0;
+            victoryCurtain.style.backgroundColor = new Color(0.03f, 0.06f, 0.09f, 0.92f);
+            victoryCurtain.style.alignItems = Align.Center;
+            victoryCurtain.style.justifyContent = Justify.Center;
+
+            var card = new VisualElement();
+            card.style.width = 640;
+            card.style.paddingLeft = 28;
+            card.style.paddingRight = 28;
+            card.style.paddingTop = 24;
+            card.style.paddingBottom = 24;
+            card.style.alignItems = Align.Center;
+            PrototypeHud.ApplyNineSlice(card, Resources.Load<Texture2D>("CrownFrame"), 21);
+
+            card.Add(Caption("왕국 연대기 · " + VictoryProgressSystem.VictoryLabel(kind), 28, true));
+
+            string epilogue = kind == CampaignVictoryKind.Conquest
+                ? "변경 요충지와 대륙 영토를 제패하고 밀려오는 고난의 군세를 꺾어 패권을 세웠습니다."
+                : kind == CampaignVictoryKind.Culture
+                    ? "고대 유적의 지혜와 풍요로운 내정으로 만민이 칭송하는 문화 왕국을 이룩했습니다."
+                    : "부강한 국고와 국제 무역망, 생산 혁신으로 대륙 경제를 주도하는 통상 제국이 되었습니다.";
+            var desc = Caption(epilogue, 16, false);
+            desc.style.whiteSpace = WhiteSpace.Normal;
+            desc.style.marginTop = 12;
+            desc.style.color = new Color(0.88f, 0.94f, 0.90f);
+            card.Add(desc);
+
+            string stats = FormatCivilizationYear(sim)
+                + "   ·   최고 격퇴 " + world.Director.Tribulation.HighestClearedStage + "차"
+                + "   ·   처치 몬스터 " + world.Director.Tribulation.TotalMonstersDefeated + "기"
+                + "   ·   보유 금화 " + sim.Stock.Amount("gold")
+                + "   ·   민심 " + Mathf.RoundToInt((float)world.Director.Civic.Happiness);
+            var statLbl = Caption(stats, 14, true);
+            statLbl.style.marginTop = 14;
+            statLbl.style.marginBottom = 18;
+            card.Add(statLbl);
+
+            var btnRow = new VisualElement();
+            btnRow.style.flexDirection = FlexDirection.Row;
+            var contBtn = ActionKey("계속 통치하기", "victory-continue", () =>
+            {
+                world.Director.Victory.VictoryAcknowledged = true;
+                victoryCurtain.style.display = DisplayStyle.None;
+                clock.SetPaused(false);
+                hud.Root.Q("world-input")?.Focus();
+            });
+            contBtn.style.marginRight = 10;
+            var restartBtn = ActionKey("새 왕국 시작하기", "victory-restart", () =>
+            {
+                victoryCurtain.style.display = DisplayStyle.None;
+                NewSession(world.PlayerIndex);
+            });
+            btnRow.Add(contBtn);
+            btnRow.Add(restartBtn);
+            card.Add(btnRow);
+
+            victoryCurtain.Add(card);
+            hud.Root.Add(victoryCurtain);
+        }
 
         private void OpenEconomy(int tab = 0)
         {
@@ -230,6 +304,13 @@ namespace LivingNation.Presentation
                 vDetail.style.whiteSpace = WhiteSpace.Normal;
                 vBox.Add(vTitle);
                 vBox.Add(vDetail);
+                if (vp.Achieved != CampaignVictoryKind.None)
+                {
+                    var openVic = ActionKey("승리 헌장 다시 보기", "economy-open-victory", ShowVictoryEnding);
+                    openVic.style.marginTop = 6;
+                    openVic.style.alignSelf = Align.FlexStart;
+                    vBox.Add(openVic);
+                }
                 economyBody.Add(vBox);
             }
         }
@@ -358,8 +439,35 @@ namespace LivingNation.Presentation
                 floor.style.fontSize = 12;
                 floor.style.color = new Color(0.84f, 0.88f, 0.92f);
 
+                var controls = new VisualElement();
+                controls.style.flexDirection = FlexDirection.Row;
+                controls.style.alignItems = Align.Center;
+                controls.Add(floor);
+
+                MinisterDepartment capturedDept = dept;
+                if (dept == MinisterDepartment.Science)
+                {
+                    string mandateLabel = civic.Mandate == ResearchMandate.Harvest ? "방침: 수확"
+                        : (civic.Mandate == ResearchMandate.Welfare ? "방침: 복지" : "방침: 균형");
+                    var mandateBtn = ActionKey(mandateLabel, "economy-minister-mandate", () =>
+                    {
+                        civic.CycleResearchMandate();
+                        RefreshEconomy(true);
+                    });
+                    mandateBtn.style.marginLeft = 8;
+                    controls.Add(mandateBtn);
+                }
+
+                var toggleBtn = ActionKey(p.Enabled ? "위임 중지" : "위임 가동", "economy-minister-toggle-" + i, () =>
+                {
+                    civic.ToggleMinister(capturedDept);
+                    RefreshEconomy(true);
+                });
+                toggleBtn.style.marginLeft = 8;
+                controls.Add(toggleBtn);
+
                 top.Add(title);
-                top.Add(floor);
+                top.Add(controls);
                 row.Add(top);
 
                 var msg = new Label("최근 보고: " + (string.IsNullOrEmpty(rep.Summary) ? "대기 중" : rep.Summary));

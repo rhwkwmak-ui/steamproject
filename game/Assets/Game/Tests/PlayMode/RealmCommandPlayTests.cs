@@ -105,5 +105,70 @@ namespace LivingNation.Tests
             }
             finally { Object.Destroy(host); }
         }
+
+        [UnityTest]
+        public IEnumerator EconomyTabsMinisterToggleTradeMemoryAndVictoryModalRespond()
+        {
+            var host = new GameObject("Review UI verification");
+            try
+            {
+                var game = host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                var root = host.GetComponent<UIDocument>().rootVisualElement;
+
+                // 1) Trade post shows foreign leader memory summary
+                Press(root, "realm-trade");
+                var mem = root.Q<Label>("trade-leader-memory");
+                Assert.NotNull(mem);
+                Assert.IsTrue(mem.text.Contains("기억 · 태도:"));
+
+                // 2) Clicking top-bar stock-food smoothly switches from Trade to 3-tab Economy Ledger
+                var foodSlot = root.Q("stock-food");
+                Assert.NotNull(foodSlot);
+                using (var click = ClickEvent.GetPooled())
+                {
+                    click.target = foodSlot;
+                    foodSlot.SendEvent(click);
+                }
+                yield return null;
+                Assert.NotNull(root.Q("economy-body"));
+                Assert.NotNull(root.Q<Label>("economy-food-forecast"));
+                Assert.NotNull(root.Q<Label>("economy-victory-header"));
+
+                // 3) Switch to Facilities & Ministers tabs and toggle Economy minister + Science mandate
+                Press(root, "economy-tab-facilities");
+                yield return null;
+                Press(root, "economy-tab-ministers");
+                yield return null;
+                Assert.NotNull(root.Q<Label>("economy-warfront-status"));
+                Assert.NotNull(root.Q<Label>("economy-leader-memories"));
+
+                var civic = game.World.Director.Civic;
+                bool beforeEcon = civic.GetPolicy(LivingNation.ZeldaDirector.MinisterDepartment.Economy).Enabled;
+                Press(root, "economy-minister-toggle-0");
+                Assert.AreNotEqual(beforeEcon, civic.GetPolicy(LivingNation.ZeldaDirector.MinisterDepartment.Economy).Enabled);
+
+                var beforeMandate = civic.Mandate;
+                Press(root, "economy-minister-mandate");
+                Assert.AreNotEqual(beforeMandate, civic.Mandate);
+                Press(root, "economy-close");
+
+                // 4) Achieving a campaign victory displays the celebratory ending modal & allows continuing rule
+                game.World.Director.Victory.Restore(new LivingNation.ZeldaDirector.VictorySnapshot
+                {
+                    AchievedVictory = (int)LivingNation.ZeldaDirector.CampaignVictoryKind.Economic,
+                    VictoryAcknowledged = false
+                });
+                yield return null;
+                yield return null;
+                Assert.NotNull(root.Q("campaign-victory-modal"));
+                Press(root, "victory-continue");
+                yield return null;
+                Assert.IsTrue(game.World.Director.Victory.VictoryAcknowledged);
+                Assert.IsFalse(game.Clock.Paused);
+            }
+            finally { Object.Destroy(host); }
+        }
     }
 }

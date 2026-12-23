@@ -56,6 +56,7 @@ namespace LivingNation.Core.Sim
         private DirectorWorldCoordinator director;
         private DirectorRules directorRules;
         private StockpileLedgerAdapter playerDirectorLedger;
+        private string[] cachedNationRaces;
 
         public bool HasDirector { get { return director != null; } }
         public DirectorWorldCoordinator Director { get { return director; } }
@@ -349,13 +350,16 @@ namespace LivingNation.Core.Sim
             director.Tick(city.TickSeconds, hour, city.PopulationUsed, city.PopulationCap, weariness, playerDirectorLedger, Player.Race.id);
             if (Diplomacy != null && director.WarFront != null)
             {
-                var races = new string[Nations.Count];
-                for (int i = 0; i < Nations.Count; i++) races[i] = Nations[i].Race.id;
-                director.WarFront.Update(city.TickSeconds, PlayerIndex, director.Hero.CastleCell, Diplomacy, races, director.Tactical, playerDirectorLedger, null, director.TickCount);
+                if (cachedNationRaces == null || cachedNationRaces.Length != Nations.Count)
+                {
+                    cachedNationRaces = new string[Nations.Count];
+                    for (int i = 0; i < Nations.Count; i++) cachedNationRaces[i] = Nations[i].Race.id;
+                }
+                director.WarFront.Update(city.TickSeconds, PlayerIndex, director.Hero.CastleCell, Diplomacy, cachedNationRaces, director.Tactical, playerDirectorLedger, director.EventsBuffer, director.TickCount);
             }
             if (director.Victory != null && TickCount % 25 == 0)
             {
-                director.Victory.Evaluate(PlayerIndex, director, playerDirectorLedger, Diplomacy, true, null, director.TickCount);
+                director.Victory.Evaluate(PlayerIndex, director, playerDirectorLedger, Diplomacy, true, director.EventsBuffer, director.TickCount);
             }
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
@@ -380,16 +384,23 @@ namespace LivingNation.Core.Sim
             if (nationIndex < 0 || nationIndex >= Nations.Count || nationIndex == PlayerIndex || Diplomacy == null)
                 return "특이 기억 없음";
             if (Diplomacy.WarBetween(PlayerIndex, nationIndex) != null)
-                return "현재 전쟁 중 (강경 대응)";
+                return "현재 전쟁 중 (교역 차단 · 강경 대응)";
             if (Caution(nationIndex) > 0.05)
-                return "배신·파기 기억으로 경계 중 (신뢰 조건 상향)";
+                return "배신·파기 기억으로 경계 중 (신뢰 요구 상향)";
+            if (Rebuilding(nationIndex))
+                return "패전·약탈 피해 복구 중 (방어적 거래)";
+            SanctionTier sanction = Diplomacy.StrongestSanction(PlayerIndex, nationIndex);
+            if (sanction >= SanctionTier.Embargo)
+                return "금수 조치 발효 중 (교역·협정 전면 중단)";
+            if (sanction >= SanctionTier.Warning)
+                return "제재 발효 중 (교역 시 추가 할증 요구)";
             if (Diplomacy.Allied(PlayerIndex, nationIndex))
-                return "오랜 동맹의 신뢰 유지";
+                return "오랜 동맹의 신뢰 유지 (공동 방어)";
             if (Diplomacy.Pact(PlayerIndex, nationIndex))
                 return "불가침 조약으로 국경 존중 중";
             var pair = Diplomacy.Pair(PlayerIndex, nationIndex);
             if (pair != null && pair.Has(TreatyFlags.Trade))
-                return "교역 협정 유지 중";
+                return "교역 협정 유지 중 (거래 우대)";
             if (Diplomacy.Opinion(nationIndex, PlayerIndex) <= 25)
                 return "불신 누적 (불리한 거래 조건)";
             return "중립적 관망";

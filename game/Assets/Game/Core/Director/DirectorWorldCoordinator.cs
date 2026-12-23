@@ -69,6 +69,7 @@ namespace LivingNation.ZeldaDirector
         public ReservedDuty ReservedDuties { get; internal set; }
 
         private readonly List<DirectorEvent> events = new List<DirectorEvent>();
+        internal List<DirectorEvent> EventsBuffer { get { return events; } }
 
         public DirectorWorldCoordinator(
             DirectorRules rules,
@@ -123,6 +124,7 @@ namespace LivingNation.ZeldaDirector
             GrailHeroes.Update(dt, Hero.CastleCell, Tribulation, events, TickCount,Tactical,PlayerFactionIndex);
             Tactical.Allies=GrailHeroes;
             Tactical.Raid=Tribulation;
+            Tactical.ActiveWarFront=WarFront;
             Tactical.KeepCell=Hero.CastleCell;
             Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount, Civic.GetPolicy(MinisterDepartment.Defense));
             Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);

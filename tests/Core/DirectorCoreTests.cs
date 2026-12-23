@@ -29,6 +29,7 @@ internal static class DirectorCoreTests
         Run("stage3_terrain_detour_separation_and_midcombat_restore", TestStage3TerrainDetourAndSeparation);
         Run("stage4_war_front_neutral_ally_safety_and_truce_recall", TestStage4WarFrontAndTruceRecall);
         Run("stage5_three_victories_leader_memory_and_keep_only_defeat", TestStage5VictoriesAndMemory);
+        Run("review_events_passable_warfront_casualties_and_hero_return_detour", TestReviewAuditImprovements);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -688,5 +689,97 @@ internal static class DirectorCoreTests
         DirectorWorldSnapshot snap = world.Director.Capture();
         DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
         Expect(restored.Victory.VictoryAcknowledged, "Victory snapshot acknowledgement must roundtrip");
+    }
+
+    private static void TestReviewAuditImprovements()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(6060);
+
+        int player = world.PlayerIndex;
+        int enemy = (player + 1) % world.Nations.Count;
+
+        // 1) Declare war and tick IntegratedWorld -> WarFrontOpened event MUST be delivered via DrainEvents!
+        string reason;
+        world.DeclareWar(world.Nations[enemy].Leader.id, out reason);
+        world.Tick();
+        var drained = new List<DirectorEvent>();
+        world.Director.DrainEvents(drained);
+        bool sawFrontOpened = false;
+        for (int i = 0; i < drained.Count; i++)
+            if (drained[i].Kind == DirectorEventKind.WarFrontOpened) sawFrontOpened = true;
+        Expect(sawFrontOpened, "WarFrontOpened event must be emitted into Director events buffer");
+
+        // 2) Spawned war-front enemies must stand on passable city terrain
+        Expect(world.Player.City.Map.IsPassable(new Cell(world.Director.WarFront.FrontCell.X, world.Director.WarFront.FrontCell.Y)),
+            "War front cell must be passable");
+
+        // 3) Player casualty during active war increments PlayerCasualties once and survives save/restore
+        CombatUnit playerSoldier = null;
+        for (int i = 0; i < world.Director.Tactical.Units.Count; i++)
+        {
+            if (world.Director.Tactical.Units[i].FactionIndex == player)
+            {
+                playerSoldier = world.Director.Tactical.Units[i];
+                break;
+            }
+        }
+        Expect(playerSoldier != null, "Player should have an initial guard unit");
+        int deadId = playerSoldier.Id;
+        playerSoldier.Hp = 0;
+        world.Tick();
+        Expect(world.Director.WarFront.PlayerCasualties == 1, "Fallen player soldier during war must increment PlayerCasualties");
+
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        restored.WarFront.RecordPlayerCasualtyOnce(deadId);
+        Expect(restored.WarFront.PlayerCasualties == 1, "Restored war front must not double-count dead unit ID");
+
+        // 4) GrailHero calm return patrol detours around impassable rock wall instead of walking through it
+        var ground = new TerrainDef("grass", "Grass", '.', true);
+        var rock = new TerrainDef("rock", "Rock", '#', false);
+        var tiles = new TerrainDef[9 * 9];
+        for (int y = 0; y < 9; y++)
+            for (int x = 0; x < 9; x++)
+                tiles[y * 9 + x] = (x == 4 && y != 7) ? rock : ground;
+        var navMap = new GridMap(9, 9, tiles);
+        var navPaths = new Pathfinder(navMap);
+        var grail = new GrailHeroSystem();
+        grail.UseCityNavigation(navMap, navPaths);
+        var ledger = Ledger(500, 500, 1000, 500);
+        GrailHeroUnit hero;
+        string msg;
+        Expect(grail.TrySummon(GrailTier.Diamond, new GridCoord(1, 2), ledger, new DeterministicRng(99), null, 1, out hero, out msg), msg);
+        hero.X = 1.5;
+        hero.Y = 2.5;
+        for (int step = 0; step < 50; step++)
+        {
+            grail.Update(0.2, new GridCoord(7, 2), null, null, step + 2);
+            Cell hc = new Cell((int)Math.Floor(hero.X), (int)Math.Floor(hero.Y));
+            Expect(navMap.IsPassable(hc), "Returning Grail hero must never walk onto impassable rock cell " + hc);
+        }
+        Expect(hero.X > 4.5, "Returning Grail hero must detour through (4,7) bridge without snagging on wall corner");
+
+        // 5) 3x3 castle footprint siege check: monster detours through (4,7) around rock wall and damages 3x3 keep
+        for (int ky = 1; ky <= 3; ky++)
+            for (int kx = 6; kx <= 8; kx++)
+                navMap.SetBuilding(new Cell(kx, ky), 77);
+        var siegeRules = DirectorRules.CreateDefaultExperimental();
+        var siegeCivic = new CivicVitalityAndMinisterSystem(siegeRules, world.Director.Tactical);
+        siegeCivic.RegisterOrGetStructure(77, "본성", true, 500, 0);
+        var siegeTrib = new TribulationWaveSystem();
+        siegeTrib.UseCityNavigation(navMap, navPaths);
+        siegeTrib.Restore(new TribulationSnapshot
+        {
+            Stage = 1,
+            IsWaveActive = true,
+            Monsters = new[] { new TribulationMonsterSnapshot { Id = 1, Name = "공성수", Hp = 200, MaxHp = 200, Attack = 24, MoveSpeed = 2.0, X = 1.5, Y = 2.5 } }
+        });
+        for (int step = 0; step < 60; step++)
+            siegeTrib.Update(0.2, new GridCoord(7, 2), 9, 9, null, new DeterministicRng(7), null, null, step + 1, null, 0, siegeCivic);
+        Expect(siegeTrib.KeepDamage > 0, "Monster navigating around corner must reach and damage 3x3 keep perimeter");
     }
 }

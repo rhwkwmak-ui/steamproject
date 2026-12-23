@@ -130,7 +130,7 @@ namespace LivingNation.Presentation
             if(world.PortExpiry(p,selected)>world.TickCount)mood.text+=" · 귀국 통상항 우대 중";
             opinion.Set(d.Opinion(selected, p), null); trust.Set(d.Trust(selected, p), null); tension.Set(pair.Tension, null);
             credibility.Set(d.Credibility(selected), " · " + DiplomacyState.BandName(d.Credibility(selected), r)); credibility.Tint(CredColor(d.Credibility(selected), r));
-            status.text = "관계: " + Relationship(selected);
+            status.text = "관계: " + Relationship(selected) + "   ·   기억·태도: " + world.LeaderMemorySummary(selected);
             stocks.text = "식량 " + other.City.Stock.Amount("food") + " · 철 " + other.City.Stock.Amount("iron") + " · 금화 " + other.City.Stock.Amount("gold") + " · 국력 " + d.Power(selected) + " · 전쟁 피로 " + d.Weariness(selected);
             worldView.style.display = category == "world" ? DisplayStyle.Flex : DisplayStyle.None;
             if (category == "world") worldView.text = WorldSummary();
