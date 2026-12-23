@@ -72,6 +72,12 @@ namespace LivingNation.Presentation
                     Submit(uiRoot,"joint-formation");
                     Submit(uiRoot,"tribulation-trigger-btn");
                     Submit(uiRoot,"grail-close");
+                    if(Array.IndexOf(args,"-previewReport")>=0)
+                    {
+                        for(int i=0;i<900 && game.World.Director.Tribulation.IsWaveActive;i++)
+                            game.World.Tick();
+                        Submit(uiRoot,"keep-watch");
+                    }
                 }
                 if (Array.IndexOf(args,"-previewPatrons")>=0)
                     foreach (int p in new[]{0,1,2}) Submit(uiRoot,"patron-"+p);

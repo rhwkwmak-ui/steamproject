@@ -60,6 +60,9 @@ namespace LivingNation.ZeldaDirector
         public int NextMonsterId;
         public bool Fallen;
         public double Volley;
+        public int KeepDamage;
+        public int LastKeepDamage;
+        public bool HasReport;
         public int TotalMonstersDefeated;
         public TribulationMonsterSnapshot[] Monsters;
     }
@@ -77,6 +80,20 @@ namespace LivingNation.ZeldaDirector
 
         public bool Fallen { get; private set; }
         private double volley;
+        public int KeepDamage { get; private set; }
+        public int LastKeepDamage { get; private set; }
+        public bool HasReport { get; private set; }
+        public int WaveSize { get { return Math.Min(18, 3 + Stage * 2); } }
+        public bool BossWave { get { return Stage % 3 == 0; } }
+        public int LivingCount
+        {
+            get
+            {
+                int n=0;
+                for(int i=0;i<monsters.Count;i++) if(monsters[i].Hp>0) n++;
+                return n;
+            }
+        }
         public int Stage { get; private set; }
         public int HighestClearedStage { get; private set; }
         public bool IsWaveActive { get; private set; }
@@ -115,9 +132,10 @@ namespace LivingNation.ZeldaDirector
             IsWaveActive = true;
             CountdownSeconds = 0.0;
 
-            int count = Math.Min(18, 3 + Stage * 2);
+            KeepDamage=0;
+            int count = WaveSize;
             double scale = 1.0 + .14 * Math.Sqrt(Stage-1) + .02 * (Stage-1);
-            bool hasBoss = (Stage % 3) == 0;
+            bool hasBoss = BossWave;
 
             for (int i = 0; i < count; i++)
             {
@@ -195,6 +213,8 @@ namespace LivingNation.ZeldaDirector
                     playerLedger.Deposit("food", foodReward);
                 }
 
+                LastKeepDamage=KeepDamage;
+                HasReport=true;
                 HighestClearedStage = Math.Max(HighestClearedStage, Stage);
                 string msg = "[고난 제" + Stage + "기 격퇴!] 보상: 금 +" + goldReward + " · 목재 +" + woodReward + " · 석재 +" + stoneReward + " · 철 +" + ironReward + " · 식량 +" + foodReward;
                 if (events != null)
@@ -279,6 +299,7 @@ namespace LivingNation.ZeldaDirector
                 if (keep!=null && dist<=1.8 && m.AttackCooldown<=0)
                 {
                     int damage=Math.Max(1,m.Attack/(civic.Fortified?4:2));
+                    KeepDamage+=Math.Min(keep.Durability,damage);
                     Fallen=damage>=keep.Durability;
                     keep.Durability=Math.Max(1,keep.Durability-damage);
                     m.AttackCooldown=2;
@@ -319,6 +340,7 @@ namespace LivingNation.ZeldaDirector
                 HighestClearedStage = HighestClearedStage,
                 IsWaveActive = IsWaveActive,
                 CountdownSeconds = CountdownSeconds,
+                KeepDamage=KeepDamage, LastKeepDamage=LastKeepDamage, HasReport=HasReport,
                 Fallen=Fallen, Volley=volley, NextMonsterId = nextMonsterId,
                 TotalMonstersDefeated = TotalMonstersDefeated,
                 Monsters = entries
@@ -330,6 +352,9 @@ namespace LivingNation.ZeldaDirector
             if (save == null) return;
             monsters.Clear();
             Fallen=save.Fallen; volley=save.Volley;
+            KeepDamage=Math.Max(0,save.KeepDamage);
+            LastKeepDamage=Math.Max(0,save.LastKeepDamage);
+            HasReport=save.HasReport;
             Stage = Math.Max(1, save.Stage);
             HighestClearedStage = Math.Max(0, save.HighestClearedStage);
             IsWaveActive = save.IsWaveActive;

@@ -9,12 +9,12 @@ namespace LivingNation.Tests
 {
     public sealed class RealmCommandTests
     {
-        private static IntegratedWorld Create(int seat = 0)
+        private static IntegratedWorld Create(int seat = 0,int seed = 708)
         {
             var setup = GameDataLoader.LoadFromResources();
             var w = new IntegratedWorld(IntegratedPersistence.LoadDefinition(),setup.Definitions,setup.Map,seat);
             w.Player.City.EnsureLeaderHero();
-            w.StartDirector(708);
+            w.StartDirector(seed);
             return w;
         }
 
@@ -115,6 +115,37 @@ namespace LivingNation.Tests
             Assert.Fail("No legal placement");
         }
 
+        [Test] public void RaidReportSurvivesRepairClearAndReload()
+        {
+            var w=Create();
+            w.Tick();
+            var d=w.Director;
+            var c=d.Hero.CastleCell;
+            var raid=RaidAt(c.X+.5,c.Y+.5,40);
+            raid.Stage=3;
+            raid.Monsters[0].Hp=22;
+            d.Tribulation.Restore(raid);
+            Assert.True(d.Tribulation.BossWave);
+            Assert.AreEqual(9,d.Tribulation.WaveSize);
+            d.Tribulation.Update(.1,c,30,30,w.PlayerDirectorLedger,d.Rng,null,null,0,null,0,d.Civic);
+            Assert.AreEqual(20,d.Tribulation.KeepDamage);
+            string msg;
+            Assert.True(d.Civic.RepairStructure(d.Keep.BuildingId,w.PlayerDirectorLedger,null,0,out msg));
+            w=RoundTrip(w);
+            d=w.Director;
+            Assert.False(d.Tribulation.HasReport);
+            Assert.AreEqual(20,d.Tribulation.KeepDamage);
+            for(int i=0;i<20 && d.Tribulation.IsWaveActive;i++)w.Tick();
+            d=RoundTrip(w).Director;
+            Assert.True(d.Tribulation.HasReport);
+            Assert.AreEqual(20,d.Tribulation.LastKeepDamage);
+            Assert.AreEqual(4,d.Tribulation.Stage);
+            Assert.False(d.Spawners.GlobalAutoSpawnEnabled);
+            d.Tribulation.TriggerWaveNow(c,30,30,d.Rng,null,0);
+            Assert.AreEqual(0,d.Tribulation.KeepDamage);
+            Assert.AreEqual(d.Tribulation.WaveSize,d.Tribulation.LivingCount);
+        }
+
         [TestCase(false,0)]
         [TestCase(true,0)]
         [TestCase(true,2)]
@@ -122,7 +153,14 @@ namespace LivingNation.Tests
         [TestCase(true,6)]
         public void SiegeEndurance(bool defended,int seat)
         {
-            var w=Create(seat);
+            bool extended=defended && Environment.GetEnvironmentVariable("LN_LONG_RAIDS")=="1";
+            foreach(int seed in extended?new[]{708,1307,2411}:new[]{708})
+                RunRaidScenario(defended,seat,seed,extended?216000:108000);
+        }
+
+        private static void RunRaidScenario(bool defended,int seat,int seed,int limit)
+        {
+            var w=Create(seat,seed);
             var d=w.Director;
             d.Spawners.GlobalAutoSpawnEnabled=true;
             if(defended)
@@ -139,7 +177,7 @@ namespace LivingNation.Tests
             }
             var log=new System.Collections.Generic.List<DirectorEvent>();
             var cityLog=new System.Collections.Generic.List<GameEvent>();
-            for(int i=0;i<108000 && !d.Tribulation.Fallen;i++)
+            for(int i=0;i<limit && !d.Tribulation.Fallen;i++)
             {
                 w.Tick();
                 if(i%100==0)
@@ -148,7 +186,7 @@ namespace LivingNation.Tests
                     foreach(var nation in w.Nations){cityLog.Clear(); nation.City.DrainEvents(cityLog);}
                 }
             }
-            UnityEngine.Debug.Log("SiegeEndurance defended="+defended+" race="+w.Player.Race.id+" seconds="+(w.TickCount/10)+" stage="+d.Tribulation.Stage+
+            UnityEngine.Debug.Log("SiegeEndurance defended="+defended+" seed="+seed+" race="+w.Player.Race.id+" seconds="+(w.TickCount/10)+" stage="+d.Tribulation.Stage+
                 " fallen="+d.Tribulation.Fallen+" army="+d.Tactical.Units.Count+" keep="+d.Keep.Durability);
             Assert.Greater(d.Tribulation.HighestClearedStage,0);
             if(defended) Assert.GreaterOrEqual(w.TickCount,18000);

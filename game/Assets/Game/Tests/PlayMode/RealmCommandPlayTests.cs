@@ -28,7 +28,9 @@ namespace LivingNation.Tests
                 yield return null;
                 var root=host.GetComponent<UIDocument>().rootVisualElement;
                 var d=game.World.Director;
-                Press(root,"realm-grail");
+                Assert.True(d.Spawners.GlobalAutoSpawnEnabled);
+                Assert.IsTrue(root.Q<Button>("keep-watch").text.Contains("습격"));
+                Press(root,"keep-watch");
                 Press(root,"joint-formation");
                 Assert.True(d.GrailHeroes.GuardHome);
                 Press(root,"tribulation-trigger-btn");
@@ -43,6 +45,36 @@ namespace LivingNation.Tests
                 Assert.NotNull(root.Q<Button>("joint-load"));
             }
             finally {Object.Destroy(host);}
+        }
+
+        [UnityTest]
+        public IEnumerator RestoredGameKeepsPausedRecruitment()
+        {
+            var host=new GameObject("Restored recruitment");
+            try
+            {
+                var first=host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                first.ToggleGlobalAutoSpawnFromUi();
+                Assert.False(first.World.Director.Spawners.GlobalAutoSpawnEnabled);
+                var restored=new GameObject("Saved session");
+                try
+                {
+                    restored.SetActive(false);
+                    var next=restored.AddComponent<PrototypeBootstrap>();
+                    typeof(PrototypeBootstrap).GetField("world",System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                        .SetValue(next,first.World);
+                    host.SetActive(false);
+                    restored.SetActive(true);
+                    yield return null;
+                    yield return null;
+                    Assert.True(next.Ready);
+                    Assert.False(next.World.Director.Spawners.GlobalAutoSpawnEnabled);
+                }
+                finally { Object.Destroy(restored); }
+            }
+            finally { Object.Destroy(host); }
         }
 
         [UnityTest]

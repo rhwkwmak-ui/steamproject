@@ -28,7 +28,7 @@ namespace LivingNation.Presentation
         public Action<PendingTacticalTool> BeginTacticalTool;
         public Action OrderRestAndSupply;
         public Action ToggleDefaultStance;
-        public Action ToggleGlobalAutoSpawn;
+        public Action ToggleGlobalAutoSpawn, OpenDefence;
         public Action<CombatUnitRole> SetSelectedSpawnerRole;
         public Action UpgradeSelectedSpawner;
         public Action ToggleSelectedSpawnerAuto;
@@ -51,6 +51,9 @@ namespace LivingNation.Presentation
         private readonly Texture2D texPillWarn;
 
         private readonly Label statusPill;
+        private readonly Button defence;
+        private int shownStage=-1,shownTime=-1,shownHp=-1;
+        private bool shownActive;
         private readonly VisualElement dockPanel;
         internal bool ExpandOrders;
         private readonly Label dockHeader;
@@ -114,6 +117,18 @@ namespace LivingNation.Presentation
             VisualElement realmBar = root.Q("realm-actions-bar");
             if (realmBar != null) realmBar.Add(statusPill);
             else root.Add(statusPill);
+            defence = new Button(()=>actions.OpenDefence?.Invoke())
+            {
+                name="keep-watch",tooltip="영웅 배치와 본성 수리 [F5]"
+            };
+            defence.style.marginLeft=8;
+            defence.style.marginTop=defence.style.marginBottom=0;
+            defence.style.height=38;
+            defence.style.fontSize=14;
+            defence.style.unityFontStyleAndWeight=FontStyle.Bold;
+            defence.style.paddingLeft=defence.style.paddingRight=12;
+            defence.style.flexShrink=0;
+            (realmBar ?? root).Add(defence);
 
             // 2. Contextual Bottom-Center Dock (fits cleanly between selection-panel [344px] and build-panel [236px])
             dockPanel = new VisualElement { name = "director-command-dock" };
@@ -306,6 +321,7 @@ namespace LivingNation.Presentation
                 dockPanel.style.display = DisplayStyle.None;
                 unitCardPanel.style.display = DisplayStyle.None;
                 statusPill.style.display = DisplayStyle.None;
+                defence.style.display=DisplayStyle.None;
                 return;
             }
 
@@ -317,8 +333,19 @@ namespace LivingNation.Presentation
                 + " · " + WorldChemistrySystem.WeatherShortLabel(dir.Chemistry.CurrentWeather)
                 + " · 민심 " + Mathf.RoundToInt((float)dir.Civic.Happiness)
                 + " · " + CivicVitalityAndMinisterSystem.FamineShortLabel(dir.Civic.CurrentFamineStage);
-            if(dir.Tribulation.IsWaveActive && dir.Keep!=null)
-                pillText="습격 "+dir.Tribulation.Stage+"차 · 적 "+dir.Tribulation.Monsters.Count+" · 본성 "+dir.Keep.Durability+"  [F5]";
+            var wave=dir.Tribulation;
+            var keep=dir.Keep;
+            defence.style.display=keep==null?DisplayStyle.None:DisplayStyle.Flex;
+            int phase=wave.IsWaveActive ? wave.LivingCount : Mathf.CeilToInt((float)wave.CountdownSeconds);
+            if(keep!=null && (shownStage!=wave.Stage || shownTime!=phase || shownHp!=keep.Durability || shownActive!=wave.IsWaveActive))
+            {
+                shownStage=wave.Stage; shownTime=phase; shownHp=keep.Durability; shownActive=wave.IsWaveActive;
+                bool urgent=shownActive || phase<=15 || shownHp*3<=keep.MaxDurability;
+                ApplyNineSlice(defence,urgent?texPillWarn:texPanel,5);
+                defence.style.color=urgent?new Color(.40f,.075f,.055f):InkText;
+                string hint=shownActive?"적 "+phase+"기":(phase<60?phase+"초":(phase/60)+"분 "+(phase%60).ToString("00")+"초");
+                defence.text=shownStage+"차 "+(wave.BossWave?"보스":"습격")+"  "+hint+"  ·  본성 "+shownHp+"  [F5]";
+            }
             SetText(statusPill, pillText);
 
             if (modalOpen)

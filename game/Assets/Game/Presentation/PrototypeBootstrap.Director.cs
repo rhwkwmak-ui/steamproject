@@ -28,6 +28,7 @@ namespace LivingNation.Presentation
                 OrderRestAndSupply = OrderRestAndSupplyFromUi,
                 ToggleDefaultStance = ToggleDefaultStanceFromUi,
                 ToggleGlobalAutoSpawn = ToggleGlobalAutoSpawnFromUi,
+                OpenDefence = () => { if(!IsAnyModalOpen && grailModal!=null) grailModal.Open(); },
                 SetSelectedSpawnerRole = SetSelectedSpawnerRoleFromUi,
                 UpgradeSelectedSpawner = UpgradeSelectedSpawnerFromUi,
                 ToggleSelectedSpawnerAuto = ToggleSelectedSpawnerAutoFromUi,
@@ -55,10 +56,8 @@ namespace LivingNation.Presentation
             input.OnKeyPressExtra = HandleDirectorKeyDown;
             input.OnCancelExtra = CancelDirectorTools;
 
-            // Live gameplay defaults (R09 + R10): workers auto-gather & Blood combat spawners auto-spawn!
+            // Spawn orders are set on founding only. Restored games keep their saved orders.
             if (sim != null) sim.AutoGatherIdleWorkers = true;
-            if (world != null && world.HasDirector && world.Director.Spawners != null)
-                world.Director.Spawners.GlobalAutoSpawnEnabled = true;
         }
 
         private void UpdateDirectorPresentation(float now)

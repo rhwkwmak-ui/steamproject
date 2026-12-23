@@ -155,7 +155,7 @@ namespace LivingNation.Presentation
             tribulationLabel.style.color = new Color(1f, 0.84f, 0.78f);
             tribulationLabel.style.whiteSpace = WhiteSpace.Normal;
             tribulationLabel.style.marginBottom = 6;
-            btnTriggerWave = MakeBtn("고난 즉시 시작", "tribulation-trigger-btn", TriggerWave);
+            btnTriggerWave = MakeBtn("지금 습격 시작", "tribulation-trigger-btn", TriggerWave);
             tribBox.Add(tribulationLabel);
             tribBox.Add(btnTriggerWave);
 
@@ -214,6 +214,7 @@ namespace LivingNation.Presentation
         }
 
         private int drawnRoster = -1;
+        private int reportedStage;
         public void Refresh()
         {
             if (!IsOpen) return;
@@ -231,9 +232,21 @@ namespace LivingNation.Presentation
 
             // Tribulation status
             TribulationWaveSystem trib = dir.Tribulation;
-            tribulationLabel.text = trib.IsWaveActive
-                ? ("고난 제" + trib.Stage + "기 진행 중! 남은 몬스터 " + trib.Monsters.Count + "기\n최고 격퇴: " + trib.HighestClearedStage + "기 · 총 처치 " + trib.TotalMonstersDefeated + "기")
-                : ("다음 고난 제" + trib.Stage + "기 습격까지 " + Mathf.CeilToInt((float)trib.CountdownSeconds) + "초\n최고 격퇴: " + trib.HighestClearedStage + "기 · 승리 시 대량 자원 보상!");
+            if(trib.HasReport && reportedStage!=trib.HighestClearedStage)
+            {
+                reportedStage=trib.HighestClearedStage;
+                statusLabel.text=reportedStage+"차 습격 격퇴  ·  "+
+                    (trib.LastKeepDamage==0?"본성 무피해":"본성 피해 "+trib.LastKeepDamage)+
+                    (dir.Keep!=null && dir.Keep.Durability<dir.Keep.MaxDurability
+                        ?"  ·  보수 한 번에 내구도 최대 40 회복":"  ·  다음 습격을 준비하세요.");
+            }
+            string wave=trib.Stage+"차 "+(trib.BossWave?"보스 습격":"습격");
+            string report=trib.HasReport
+                ? trib.HighestClearedStage+"차 격퇴  ·  "+(trib.LastKeepDamage==0?"본성 무피해":"본성 피해 "+trib.LastKeepDamage)
+                : "영웅과 자동 출격 병력이 본성을 방어합니다.";
+            tribulationLabel.text=trib.IsWaveActive
+                ? wave+"  ·  남은 적 "+trib.LivingCount+"기\n이번 본성 피해 "+trib.KeepDamage+"  ·  누적 처치 "+trib.TotalMonstersDefeated
+                : wave+"  ·  "+Mathf.CeilToInt((float)trib.CountdownSeconds)+"초 후  ·  적 "+trib.WaveSize+"기\n"+report;
             btnTriggerWave.SetEnabled(!trib.IsWaveActive);
             formation.text=dir.GrailHeroes.GuardHome?"본성 사수  ›  동행 전환":"부대 동행  ›  사수 전환";
             var keep=dir.Keep;
@@ -287,8 +300,8 @@ namespace LivingNation.Presentation
                 row.style.justifyContent = Justify.SpaceBetween;
                 row.style.paddingLeft = 8;
                 row.style.paddingRight = 8;
-                row.style.paddingTop = 5;
-                row.style.paddingBottom = 5;
+                row.style.paddingTop = 4;
+                row.style.paddingBottom = 4;
                 row.style.marginBottom = 4;
                 row.style.backgroundColor = h.Id == selectedPrimaryId
                     ? new Color(0.18f, 0.28f, 0.16f, 0.95f)
@@ -307,7 +320,7 @@ namespace LivingNation.Presentation
                 btns.Add(bPrimary);
                 btns.Add(bSac);
                 var portrait = new Image { sprite = CrownArt.Hero(h.ArchetypeId) };
-                portrait.style.width = portrait.style.height = 48;
+                portrait.style.width = portrait.style.height = 40;
                 row.Add(portrait);
                 row.Add(info);
                 row.Add(btns);

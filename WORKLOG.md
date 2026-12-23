@@ -542,3 +542,10 @@
 - 다음 할 일:
   - [ ] 엘프·드루이드 수비를 여러 시드와 6시간 조건에서 재검사
   - [ ] 지형 경로와 대규모 전투 가독성 개선, 국가 간 전쟁 연동
+
+## 2026-12-23 [GPT]
+- 한 일: 6단계 구현 계획을 작성하고 1단계 습격 예고·피해 집계·자동 출격 명령 보존을 구현했다. 4종족 3시드 수비 실험과 인간 비교군 1회를 실행했다. Core 110·EditMode 76·PlayMode 11, Windows 빌드 및 평시·교전·격퇴 화면 확인.
+- 바꾼/만든 파일: game/Assets/Game/Core/Director/TribulationWaveSystem.cs, game/Assets/Game/Presentation/{DirectorHudPanel,GrailTribulationModal,IntegratedSession,LaunchCapture,PrototypeBootstrap.Director}.cs, game/Assets/Game/Tests/{EditMode/RealmCommandTests,PlayMode/RealmCommandPlayTests}.cs, docs/{19_현재상태,27_시스템목록_SYSTEMS-000,40_데모점검과_단계별구현계획,ASSET_LICENSES}.md, coordination/{HANDOFF_LOG.md,reports/Stage1}, WORKLOG.md
+- 결정한 것: 본성 수리와 피격량을 분리하고 기존 저장의 미기록 피해는 추정하지 않는다. 12판 모두 6시간 이내에 함락되었으나 종족별 순위가 시드에 따라 달라 수치를 조정하지 않았다.
+- 다음 할 일:
+  - [ ] 2단계에서 식량 순증감과 보급·수리 보류 사유를 사용자에게 표시하고 모의전 손실과 대조한다.

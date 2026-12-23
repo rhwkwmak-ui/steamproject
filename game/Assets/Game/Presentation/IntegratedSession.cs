@@ -10,6 +10,7 @@ namespace LivingNation.Presentation
             var fresh=new IntegratedWorld(IntegratedPersistence.LoadDefinition(),setup.Definitions,setup.Map,index);
             fresh.StartCouncil(System.Guid.NewGuid().GetHashCode());
             fresh.StartDirector(fresh.Definition.seed + index * 97);
+            fresh.Director.Spawners.GlobalAutoSpawnEnabled=true;
             return fresh;
         }
         private void NewSession(int index)

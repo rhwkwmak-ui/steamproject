@@ -175,3 +175,7 @@
 ## 2026-12-23 [GPT] JOINT-20261223
 - 19·27의 JOINT 항목과 coordination/reports/Joint23 참조. 회귀 기준 110+75+10. 새 게임의 자동 병력은 위임 명령을 사용한다. 기존 저장의 직접 명령 표시는 보존한다. 편성 화면은 -realmPanel grail -previewHeroes, 습격 예시는 여기에 -previewRaid를 추가해 10초 캡처.
 - 이전 자동 습격의 40초 고정 간격과 지수 성장은 폐기했다. 엘프·드루이드 장기 수비 임계값과 지형 이동을 다음 작업에서 확인한다.
+
+## 2026-12-23 [GPT] STAGE1-20261223
+- [단계별 구현 계획](../docs/40_데모점검과_단계별구현계획.md)과 19·27의 STAGE1을 확인한다. 1단계 자동 출격 저장 상태, 습격 예고와 피해 집계 회귀를 유지한다. 후속은 2단계 경제·위임이다.
+- 장기 실험과 캡처는 coordination/reports/Stage1이다. 습격 격퇴 화면 재현은 -realmPanel grail -previewHeroes -previewRaid -previewReport로 첫 방어를 모의 진행한다. 플레이 시작 시 자동 지급하는 기능은 없다.
