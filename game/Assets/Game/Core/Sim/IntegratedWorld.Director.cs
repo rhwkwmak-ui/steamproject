@@ -80,6 +80,7 @@ namespace LivingNation.Core.Sim
             director.Tactical.UseCityNavigation(city.Map, city.Paths);
             SyncDirectorTopology();
             SeedInitialDirectorWorld(city, castle);
+            BeginLedger(null);
         }
 
         internal DirectorWorldSnapshot CaptureDirector()

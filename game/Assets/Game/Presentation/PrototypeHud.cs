@@ -745,11 +745,14 @@ namespace LivingNation.Presentation
             return tex;
         }
 
+        internal Action OpenEconomy;
         private ResourceSlot EnsureResourceSlot(string id, string tooltip)
         {
             ResourceSlot slot;
             if (resourceSlots.TryGetValue(id, out slot)) return slot;
             var box = Row();
+            box.name="stock-"+id;
+            box.RegisterCallback<ClickEvent>(e=>{if(e.button==0){ OpenEconomy?.Invoke(); e.StopPropagation(); }});
             box.style.marginRight = 12;
             box.tooltip = tooltip;
             box.Add(StockIcon(Array.IndexOf(DefaultResourceOrder,id), id));
@@ -776,7 +779,7 @@ namespace LivingNation.Presentation
             resourceRow.style.display = DisplayStyle.Flex;
             resourcesLabel.style.display = DisplayStyle.None;
             ResourceSlot slot = EnsureResourceSlot(id, displayName);
-            if (!string.IsNullOrEmpty(displayName)) slot.Container.tooltip = displayName;
+            if (!string.IsNullOrEmpty(displayName)) slot.Container.tooltip = displayName+" · 클릭하여 자원 수지와 장관 보고 보기";
             if (slot.LastAmount != amount)
             {
                 slot.LastAmount = amount;

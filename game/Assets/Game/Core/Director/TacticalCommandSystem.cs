@@ -895,7 +895,7 @@ namespace LivingNation.ZeldaDirector
 
                 if (payUpkeep && u.FactionIndex == playerFactionIndex && playerLedger != null && u.Def.GoldUpkeepPerMinute > 0)
                 {
-                    int goldDue = Math.Max(1, (int)Math.Round(u.Def.GoldUpkeepPerMinute * (rules.UpkeepIntervalSeconds / 60.0)));
+                    int goldDue = UpkeepGold(u);
                     string missing;
                     if (!playerLedger.TrySpend(new LedgerCost[] { new LedgerCost("gold", goldDue) }, out missing))
                     {
@@ -1158,6 +1158,12 @@ namespace LivingNation.ZeldaDirector
         internal GrailHeroSystem Allies;
         internal TribulationWaveSystem Raid;
         internal GridCoord KeepCell;
+
+        internal int UpkeepGold(CombatUnit u)
+        {
+            return u.Def.GoldUpkeepPerMinute<=0 ? 0 :
+                Math.Max(1,(int)Math.Round(u.Def.GoldUpkeepPerMinute*(rules.UpkeepIntervalSeconds/60.0)));
+        }
 
         private void PerformAttack(CombatUnit attacker, CombatUnit defender)
         {

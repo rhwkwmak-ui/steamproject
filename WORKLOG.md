@@ -549,3 +549,21 @@
 - 결정한 것: 본성 수리와 피격량을 분리하고 기존 저장의 미기록 피해는 추정하지 않는다. 12판 모두 6시간 이내에 함락되었으나 종족별 순위가 시드에 따라 달라 수치를 조정하지 않았다.
 - 다음 할 일:
   - [ ] 2단계에서 식량 순증감과 보급·수리 보류 사유를 사용자에게 표시하고 모의전 손실과 대조한다.
+
+
+## 2026-12-23 [Antigravity] — STAGE2-20261223 인계 완료 (왕국 경제 장부 · 시설 가동 · 장관 보고 UI)
+
+- **한 일**:
+  - 사용자 지시에 따라 중단된 `GPT-Stage`(`STAGE2-20261223`)의 미커밋 변경(`KingdomLedger.cs`, `Stockpile.cs`, `WorldSnapshot.cs`, `CivicVitalityAndMinisterSystem.cs`, `TacticalCommandSystem.cs`, `IntegratedWorld*.cs`, `PrototypeHud.cs`, `PrototypeBootstrap.Commands.cs`)을 보존 인계하고, 상단 자원 슬롯 클릭으로 여는 3탭 경제 보고창([PrototypeBootstrap.Economy.cs](game/Assets/Game/Presentation/PrototypeBootstrap.Economy.cs))을 구현했다.
+  - **자원 수지 탭**: 5종 자원 60초 유입/지출·분당 순증감, 식량 예상 고갈 시간(`FoodSecondsLeft`), 예정 군사/건물 유지비, 민심 4요인 분해(`식량`·`주거`·`전쟁 피로`·`성역 축복`).
+  - **시설 가동 탭**: 건물별 `FacilityReport`(건설 진행도, 일꾼 부족/창고 포화/판매 보류 사유, 다음 수확 예측).
+  - **장관 보고 탭**: 국정 방침 및 수동 지시 보호 안내, 4부 장관 위임 상태·예산 보존선·최근 집행/보류 보고.
+  - 순차 검증 전체 통과: Core **110/110** (`0.0038ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261223-215733-9035c74f-Compile/summary.json), [EditMode 76/76](artifacts/unity/20261223-215758-cff8d691-EditMode/summary.json), [PlayMode 11/11](artifacts/unity/20261223-215823-93713a7a-PlayMode/summary.json), [Windows Build](artifacts/unity/20261223-215847-91442851-Build/summary.json).
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Sim/KingdomLedger.cs`, `Stockpile.cs`, `WorldSnapshot.cs`, `IntegratedWorld.cs`, `IntegratedWorld.Director.cs`, `IntegratedWorld.RealmDirection.cs`
+  - `game/Assets/Game/Core/Director/CivicVitalityAndMinisterSystem.cs`, `TacticalCommandSystem.cs`
+  - `game/Assets/Game/Presentation/PrototypeBootstrap.Economy.cs`, `PrototypeBootstrap.Commands.cs`, `PrototypeHud.cs`
+  - `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 3단계: 영웅·몬스터 지형 경로 우회, 혼잡 완화, 역할별 표식 및 기술 진화 미리보기 구현
+  - [ ] 4종족·다중 시드 6시간 수비 실험에서 `KingdomLedger` 지표와 병력 손실·보급 보류 시점 대조 기록

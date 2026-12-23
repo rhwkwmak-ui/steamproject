@@ -10,13 +10,13 @@ namespace LivingNation.Core.Sim
     {public string id;public int price,available,holding,liquidity,production,netOrders;public double fundamental,risk;public long basis,realized,sales,costs,trade;public int[] history;}
     // version 1: player↔AI relations only. version 2: full DiplomacyState (relations left empty; v1 is migrated on load).
     [Serializable] public sealed class WorldSnapshot
-    {public int version=3,player;public bool hasCouncil;public CouncilSnapshot council;public bool hasDirector;public DirectorWorldSnapshot director;public long tick,nextEvent,exchangeGold,fees;public uint random;public bool ai;public NationSnapshot[] nations;public RelationSnapshot[] relations;public DiplomacySnapshot diplomacy;public CompanySnapshot[] companies;public WorldEvent[] news;public InvestmentTrade[] trades;}
+    {public LedgerHistory history;public int version=3,player;public bool hasCouncil;public CouncilSnapshot council;public bool hasDirector;public DirectorWorldSnapshot director;public long tick,nextEvent,exchangeGold,fees;public uint random;public bool ai;public NationSnapshot[] nations;public RelationSnapshot[] relations;public DiplomacySnapshot diplomacy;public CompanySnapshot[] companies;public WorldEvent[] news;public InvestmentTrade[] trades;}
     public sealed partial class IntegratedWorld
     {
         public const int SaveVersion=3;
         public WorldSnapshot Capture()
         {
-            var save=new WorldSnapshot{version=SaveVersion,hasCouncil=HasCouncil,council=CaptureCouncil(),hasDirector=HasDirector,director=CaptureDirector(),player=PlayerIndex,tick=TickCount,nextEvent=nextEvent,exchangeGold=ExchangeGold,fees=FeesCollected,random=random,ai=AiEnabled,nations=new NationSnapshot[Nations.Count],relations=new RelationSnapshot[0],diplomacy=DiplomacySave.Capture(this),companies=new CompanySnapshot[Companies.Count],news=news.ToArray(),trades=trades.ToArray()};
+            var save=new WorldSnapshot{history=Ledger==null?null:Ledger.Capture(),version=SaveVersion,hasCouncil=HasCouncil,council=CaptureCouncil(),hasDirector=HasDirector,director=CaptureDirector(),player=PlayerIndex,tick=TickCount,nextEvent=nextEvent,exchangeGold=ExchangeGold,fees=FeesCollected,random=random,ai=AiEnabled,nations=new NationSnapshot[Nations.Count],relations=new RelationSnapshot[0],diplomacy=DiplomacySave.Capture(this),companies=new CompanySnapshot[Companies.Count],news=news.ToArray(),trades=trades.ToArray()};
             for(int i=0;i<Nations.Count;i++){var n=Nations[i];save.nations[i]=new NationSnapshot{id=n.Leader.id,city=n.City.Capture(),produced=n.FoodProduced,consumed=n.FoodConsumed,consumption=n.consumptionRemainder};}
             for(int i=0;i<Companies.Count;i++){var c=Companies[i];save.companies[i]=new CompanySnapshot{id=c.Definition.id,price=c.Price,available=c.Available,holding=c.Holding,liquidity=c.LiquidityUsed,netOrders=c.netOrders,fundamental=c.Fundamental,risk=c.PoliticalRisk,basis=c.CostBasis,realized=c.RealizedProfit,sales=c.Sales,costs=c.Costs,production=c.productionAtLastUpdate,trade=c.tradeAtLastUpdate,history=c.history.ToArray()};}
             return save;
@@ -47,7 +47,7 @@ namespace LivingNation.Core.Sim
             if(save.version==1)foreach(var c in world.Companies)if(c.Definition.nation==world.Player.Leader.id)c.tradeAtLastUpdate=world.Diplomacy.TradeVolume(world.PlayerIndex);
             if(save.version>=3 && save.hasCouncil){if(save.council==null)throw new ArgumentException("Missing council.");world.RestoreCouncil(save.council);}
             if(save.version<3)world.AssignCouncil(definition.seed);
-            if(save.hasDirector){if(save.director==null)throw new ArgumentException("Missing director state.");world.RestoreDirector(save.director);}
+            if(save.hasDirector){if(save.director==null)throw new ArgumentException("Missing director state.");world.RestoreDirector(save.director);world.BeginLedger(save.history);}
             return world;
         }
     }

@@ -16,6 +16,8 @@ namespace LivingNation.Core.Sim
             string waiting = "식량 시설 필요";
             foreach (var building in Player.City.Buildings)
             {
+                if (!building.Completed && building.Def.Id=="sun_garden")
+                    waiting=building.Def.DisplayName+" 공사 "+(int)(building.BuildFraction*100)+"%";
                 if (building.Completed && building.Def.Id == "sun_garden")
                 {
                     double due = 12 - building.ProductionProgress;

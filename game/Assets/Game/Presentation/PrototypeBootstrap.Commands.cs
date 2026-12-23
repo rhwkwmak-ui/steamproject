@@ -73,6 +73,7 @@ namespace LivingNation.Presentation
 
         private void InitializeCommands()
         {
+            hud.OpenEconomy=()=>{if(!IsAnyModalOpen) OpenEconomy();};
             var root = hud.Root;
             var bar = root.Q("realm-actions-bar");
             // Keep existing keyboard and controller bindings. The single entry strip owns the pointer shortcuts.
@@ -110,6 +111,7 @@ namespace LivingNation.Presentation
 
         private void CloseCommand()
         {
+            ledgerTab=-1;
             commandCurtain.style.display = DisplayStyle.None;
             hud.Root.Q("world-input")?.Focus();
             pendingSale = -1;
@@ -229,7 +231,8 @@ namespace LivingNation.Presentation
 
         private void UpdateCommands()
         {
-            if (CommandOpen && Time.frameCount % 10 == 0) UpdateWallet();
+            if (CommandOpen && ledgerTab>=0) RefreshEconomy(false);
+            else if (CommandOpen && Time.frameCount % 10 == 0) UpdateWallet();
             bool hidden=IsAnyModalOpen || IsCharacterFreeMapOnly;
             commandStrip.style.display=hidden?DisplayStyle.None:DisplayStyle.Flex;
             if (hidden) return;

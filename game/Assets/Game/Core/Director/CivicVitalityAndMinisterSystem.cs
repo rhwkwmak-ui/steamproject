@@ -114,6 +114,8 @@ namespace LivingNation.ZeldaDirector
         public int BathBonus { get; internal set; }
         internal bool Fortified;
         public double Happiness { get; private set; }
+        public double HappinessTarget { get; private set; }
+        public double FoodMood, HousingMood, WarMood, SanctuaryMood;
         public FamineStage CurrentFamineStage { get; private set; }
         public double ConsecutiveShortfallSeconds { get; private set; }
         public int EconomyResearchTier { get; private set; }
@@ -393,18 +395,24 @@ namespace LivingNation.ZeldaDirector
         private void UpdateHappiness(double dt, int foodStock, int popUsed, int popCap, int warFatigue, bool hasSanctuaryBlessing)
         {
             double target = 65.0 + CivicResearchTier * 5.0 + BathBonus;
+            double basis=target;
             if (foodStock >= rules.FoodWatchThreshold * 2) target += 12.0;
             else if (CurrentFamineStage == FamineStage.Watch) target -= 6.0;
             else if (CurrentFamineStage == FamineStage.Rationing) target -= 18.0;
             else if (CurrentFamineStage == FamineStage.Famine) target -= 34.0;
 
+            FoodMood=target-basis;
+            basis=target;
             if (popCap > 0 && popUsed < popCap) target += 5.0;
             else if (popCap > 0 && popUsed >= popCap) target -= 6.0;
 
-            target -= Math.Min(25.0, warFatigue * 0.35);
-            if (hasSanctuaryBlessing) target += 8.0;
+            HousingMood=target-basis;
+            WarMood=-Math.Min(25.0,warFatigue*0.35);
+            SanctuaryMood=hasSanctuaryBlessing?8:0;
+            target+=WarMood+SanctuaryMood;
 
             target = Math.Max(5.0, Math.Min(100.0, target));
+            HappinessTarget=target;
             double blend = Math.Min(1.0, dt * 0.12);
             Happiness += (target - Happiness) * blend;
         }

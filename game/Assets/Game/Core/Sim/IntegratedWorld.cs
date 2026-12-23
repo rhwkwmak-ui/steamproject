@@ -124,6 +124,7 @@ namespace LivingNation.Core.Sim
             if(TickCount%Definition.diplomacy.intervalTicks==0){DiplomacySystem.Update(this);if(AiEnabled)DiplomacyAI.Update(this);}
             if(TickCount%Definition.marketIntervalTicks==0){StockMarketSystem.Update(this);DistributeCharterIncome();}
             TickDirector();
+            if(Ledger!=null) Ledger.Advance();
         }
         internal void Event(string kind,string nation,string cause,int amount){Event(kind,nation,cause,amount,null);}
         internal void Event(string kind,string nation,string cause,int amount,string target)

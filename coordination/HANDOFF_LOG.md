@@ -179,3 +179,9 @@
 ## 2026-12-23 [GPT] STAGE1-20261223
 - [단계별 구현 계획](../docs/40_데모점검과_단계별구현계획.md)과 19·27의 STAGE1을 확인한다. 1단계 자동 출격 저장 상태, 습격 예고와 피해 집계 회귀를 유지한다. 후속은 2단계 경제·위임이다.
 - 장기 실험과 캡처는 coordination/reports/Stage1이다. 습격 격퇴 화면 재현은 -realmPanel grail -previewHeroes -previewRaid -previewReport로 첫 방어를 모의 진행한다. 플레이 시작 시 자동 지급하는 기능은 없다.
+
+
+## 2026-12-23 [Antigravity] STAGE2-20261223 인계 완료
+- 중단된 `GPT-Stage`의 미커밋 변경(`KingdomLedger.cs` 등)을 보존 인계하고 `PrototypeBootstrap.Economy.cs` 3탭(`자원 수지` / `시설 가동` / `장관 보고`) UI를 완성했다.
+- 최신 통과 기준선: Core **110/110** (`0.0038ms/tick`), Unity Compile, EditMode **76/76**, PlayMode **11/11**, Windows Build 통과.
+- 다음 작업은 [40 단계별 계획](../docs/40_데모점검과_단계별구현계획.md)의 **3단계(전장과 종족 성장: 영웅·몬스터 지형 경로, 혼잡 완화, 역할별 표식과 기술 진화 미리보기)**다.

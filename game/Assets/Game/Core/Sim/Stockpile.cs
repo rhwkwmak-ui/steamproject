@@ -11,6 +11,7 @@ namespace LivingNation.Core.Sim
         private readonly Dictionary<string, int> amounts = new Dictionary<string, int>();
         private readonly Dictionary<string, int> capacities = new Dictionary<string, int>();
         private readonly Action<GameEvent> emit;
+        internal KingdomLedger History;
 
         public readonly ReadOnlyCollection<string> ResourceIds;
 
@@ -59,6 +60,7 @@ namespace LivingNation.Core.Sim
             {
                 if (cost[i].Amount == 0) continue;
                 amounts[cost[i].ResourceId] -= cost[i].Amount;
+                if(History!=null)History.Record(cost[i].ResourceId,cost[i].Amount,false);
                 emit(new GameEvent(GameEventKind.ResourceSpent, 0, cost[i].ResourceId, cost[i].Amount));
             }
             return true;
@@ -73,6 +75,7 @@ namespace LivingNation.Core.Sim
             if (accepted > 0)
             {
                 amounts[resourceId] += accepted;
+                if(History!=null)History.Record(resourceId,accepted,true);
                 emit(new GameEvent(GameEventKind.ResourceGained, 0, resourceId, accepted));
             }
             return accepted;
