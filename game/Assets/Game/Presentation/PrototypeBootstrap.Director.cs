@@ -64,7 +64,12 @@ namespace LivingNation.Presentation
         private void UpdateDirectorPresentation(float now)
         {
             float simTime = (float)(sim.ElapsedSeconds + clock.Alpha * sim.TickSeconds);
-            if (rig != null) rig.TickShake(Time.unscaledDeltaTime);
+            if (rig != null)
+            {
+                rig.TickShake(Time.unscaledDeltaTime);
+                rig.TickZoom(Time.unscaledDeltaTime);
+                UpdateBattleCamera(Time.unscaledDeltaTime);
+            }
 
             if (world != null && world.HasDirector)
             {
@@ -129,6 +134,51 @@ namespace LivingNation.Presentation
             }
             if (grailModal != null && grailModal.IsOpen) grailModal.Refresh();
             view.SyncNeighborBanners(hud.Root, rig, world, IsAnyModalOpen || (grailModal != null && grailModal.IsOpen) || ViewMode == PlayCameraMode.HeroFollow);
+        }
+
+        private bool battleFraming;
+        private Vector3 calmFocus;
+        private float calmSize;
+
+        // When a raid reaches the village the camera eases to hold the keep and every nearby
+        // monster, then drifts back. Any camera input from the player takes over at once.
+        private void UpdateBattleCamera(float dt)
+        {
+            if (world == null || !world.HasDirector || ViewMode != PlayCameraMode.TopView) { battleFraming = false; return; }
+            if (IsAnyModalOpen || input.PlacementId != null || IsCharacterFreeMapOnly) return;
+            bool playerSteers = Time.unscaledTime - rig.LastManualTime < 5f;
+            if (playerSteers) { battleFraming = false; return; }
+
+            DirectorWorldCoordinator dir = world.Director;
+            Vector3 keep = IsoProjection.MapToWorld(dir.Hero.CastleCell.X + 0.5f, dir.Hero.CastleCell.Y + 0.5f);
+            Vector3 low = keep, high = keep;
+            bool threat = false;
+            if (dir.Tribulation != null && dir.Tribulation.IsWaveActive)
+            {
+                IList<TribulationMonster> monsters = dir.Tribulation.Monsters;
+                for (int i = 0; i < monsters.Count; i++)
+                {
+                    if (monsters[i].Hp <= 0) continue;
+                    Vector3 iso = IsoProjection.MapToWorld((float)monsters[i].X, (float)monsters[i].Y);
+                    if (Mathf.Abs(iso.x - keep.x) > 7.5f || Mathf.Abs(iso.y - keep.y) > 4.5f) continue;
+                    low = Vector3.Min(low, iso);
+                    high = Vector3.Max(high, iso);
+                    threat = true;
+                }
+            }
+
+            if (threat)
+            {
+                if (!battleFraming) { battleFraming = true; calmFocus = rig.FocusIso; calmSize = rig.Size; }
+                float aspect = Mathf.Max(1f, rig.Camera.aspect);
+                float half = Mathf.Max((high.y - low.y) * 0.85f + 2.1f, (high.x - low.x) * 0.5f / aspect + 1.8f);
+                rig.EaseTo((low + high) * 0.5f, half, dt);
+            }
+            else if (battleFraming)
+            {
+                rig.EaseTo(calmFocus, calmSize, dt);
+                if ((rig.FocusIso - calmFocus).sqrMagnitude < 0.003f && Mathf.Abs(rig.Size - calmSize) < 0.02f) battleFraming = false;
+            }
         }
 
         private void UpdateDioramaAtmosphere(float now)

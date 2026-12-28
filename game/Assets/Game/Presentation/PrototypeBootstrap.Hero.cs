@@ -116,7 +116,7 @@ namespace LivingNation.Presentation
             if (viewHelp != null)
                 viewHelp.text = mode == PlayCameraMode.HeroFollow
                     ? "왕 추적 시점 · 우클릭: 왕 이동 · Tab: 자유 맵 이동 시점"
-                    : "자유 맵 시점 · 우클릭 드래그/WASD: 맵 이동 · 휠: 이웃나라 줌아웃 · M: 캐릭터 숨김 · Tab: 왕 시점";
+                    : "자유 맵 시점 · 우클릭 드래그/WASD: 맵 이동 · 휠: 확대·축소 · M: 캐릭터 숨김 · Tab: 왕 시점";
             RefreshMapOnlyToggleCaption();
             UpdateHeroView();
         }

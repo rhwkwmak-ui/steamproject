@@ -210,3 +210,14 @@ Codex가 직접 작성한 tools/illuminate.mjs와 Node 내장 기능으로 원�
 
 ## 2026-12-28 [GPT] 상업 품질 첫 습격 안내
 - AI-TEXT-COMMERCIAL — 성장 목표의 첫 습격 대기·교전 상태 및 남은 게임초를 나타내는 사전 제작 한국어 문구. 사용처는 Core/Director/KingdomProgressionSystem.cs와 Presentation/PrototypeBootstrap.Progression.cs의 게임 내 성장 목표 카드다.
+
+
+## 2026-12-28 [Claude] VISUAL-R28
+- AI-VIS-R28 — Claude가 수정한 tools/illuminate.mjs로 만든 자체 픽셀 시트. CrownFigures·Heroes·Seats·Homes·Grove·Ember·Districts·Commands·Icons(2배 도트 재생성), 새 CrownPeaks(산)·CrownMystic(투사체와 마법). 타 게임 이미지나 추출물 없음. AI 보조 제작이므로 출시 공개 목록에 포함한다.
+- FONT-R28 — game/Assets/Game/Resources/RealmSerif.otf. Noto Serif CJK KR SemiBold에서 한글·라틴·기호만 남긴 부분 글꼴. Copyright 2017-2023 Adobe, SIL Open Font License 1.1. 고지 원문은 tools/third-party-notices/RealmSerif-OFL.txt. 사용처는 게임 UI 전체.
+
+
+## 2026-12-28 [Antigravity] R30 — 엘든링×옥토패스 3D 디오라마·JRPG 도트·고풍 황금 UI 및 컨셉아트 기준
+
+- **AI-CONCEPT-R30 (내부 개발 참고용, 게임 빌드 미포함)**: `docs/art/concept-references/{quarterview_50deg_reference,orthogonal_topview_reference,elden_ring_hd2d_limgrave}.jpg`. Antigravity(`image-generator`)로 생성한 내부 미술 방향 참고 시안. 게임 런타임 리소스(`game/Assets`)에 포함되지 않음.
+- **AI-VIS-R30 (런타임 포함, 자체 절차 생성)**: `tools/art-pipeline.mjs`(`diorama-kit.mjs`, `actors.mjs`, `illuminate.mjs`)로 생성한 자체 원본 3D 메시·도트 아틀라스(`DioramaKit.bytes`, `DioramaKit.png`, `RealmActors.png`, `RealmHeroes.png`, `RealmDragon.png`, 리메이크된 `CrownFrame.png`·`CrownCommands.png`) 및 URP 셰이더(`DioramaSolid.shader`, `HighlandField.shader`). 타 게임 에셋 추출·외부 유료 모델·실시간 생성 AI 호출 없음. AI 보조 제작 그래픽으로 출시 전 Steam 공개 목록에 포함.

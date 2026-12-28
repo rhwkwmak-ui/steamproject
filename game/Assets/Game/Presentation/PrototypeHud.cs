@@ -65,6 +65,7 @@ namespace LivingNation.Presentation
 
         private readonly PanelSettings panel;
         private readonly Font font;
+        private readonly bool ownsFont;
         private readonly List<Texture2D> ownedTextures = new List<Texture2D>();
         private readonly Texture2D texPanel;
         private readonly Texture2D texTopBar;
@@ -137,21 +138,27 @@ namespace LivingNation.Presentation
             Root.style.flexGrow = 1;
             Root.styleSheets.Add(Resources.Load<StyleSheet>("CrownSkin"));
             Root.pickingMode = PickingMode.Ignore;
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 18);
+            // Storybook serif bundled with the game (Noto Serif CJK KR subset, SIL OFL 1.1).
+            font = Resources.Load<Font>("RealmSerif");
+            if (font == null)
+            {
+                font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }, 18);
+                ownsFont = true;
+            }
             if (font != null) Root.style.unityFontDefinition = FontDefinition.FromFont(font);
             Root.style.fontSize = 15;
             Root.style.color = InkText;
 
-            // 9-slice warm wood & parchment pixel frames created once and disposed in Dispose().
-            texPanel = OwnTex(CreateNineSlicePanel("PanelParchment", 0x2b1c12, 0xb88452, 0x8a5b34, 0x5c391e, 0x4a2e1a, 0xf3e6c8, 0xe8c468));
-            texTopBar = OwnTex(CreateNineSlicePanel("PanelTopWood", 0x111724, 0xcfab67, 0x625141, 0x2b454b, 0x11202b, 0x172d34, 0xfce49c));
-            texBtnNormal = OwnTex(CreateNineSliceButton("BtnParchment", 0x382416, 0xfff8e6, 0xe8d5ae, 0xb99864));
-            texBtnActive = OwnTex(CreateNineSliceButton("BtnGold", 0x3e2610, 0xfff4b4, 0xf4c858, 0xc28a26));
-            texBtnBig = OwnTex(CreateNineSlicePanel("BtnRealm", 0x2d1d12, 0xc69454, 0x8f5f34, 0x5f3c1e, 0xd8be8c, 0xf8edd2, 0xf2ce68));
-            texBuildCard = OwnTex(CreateNineSliceButton("BuildCard", 0x4a301b, 0xfff9ea, 0xf1e2be, 0xc6a876));
-            texBuildCardActive = OwnTex(CreateNineSliceButton("BuildCardActive", 0x6b4012, 0xfff8cc, 0xf7d872, 0xc89228));
-            texTooltip = OwnTex(CreateNineSliceButton("TooltipWood", 0x22150e, 0x8c643b, 0x382518, 0x28180f));
-            texTooltipWarn = OwnTex(CreateNineSliceButton("TooltipWarn", 0x381210, 0xd86c58, 0x5c1e1a, 0x3c1210));
+            // R30 Elden Ring x Octopath Obsidian Slate & Antique Gold 9-slice UI frames (ART-002).
+            texPanel = OwnTex(CreateNineSlicePanel("PanelParchment", 0x0b0c12, 0xd4ad5e, 0x7c5d2c, 0x3b2c18, 0x262b3d, 0xefe3c6, 0xf5d684));
+            texTopBar = OwnTex(CreateNineSlicePanel("PanelTopWood", 0x0a0b12, 0xd9b364, 0x705428, 0x282d3e, 0x10121c, 0x121520, 0xf5d684));
+            texBtnNormal = OwnTex(CreateNineSliceButton("BtnTwilight", 0x0b0c12, 0xb89248, 0x1e2232, 0x121520));
+            texBtnActive = OwnTex(CreateNineSliceButton("BtnGold", 0x2c1b0a, 0xfff2b8, 0xdcb052, 0x8f6620));
+            texBtnBig = OwnTex(CreateNineSlicePanel("BtnRealm", 0x0d0e16, 0xd4ad5e, 0x80602e, 0x3a2b18, 0xcab07a, 0xf4e8cc, 0xf5d684));
+            texBuildCard = OwnTex(CreateNineSliceButton("BuildCard", 0x1d1a16, 0xf7e6be, 0xe8d9b8, 0xa88f64));
+            texBuildCardActive = OwnTex(CreateNineSliceButton("BuildCardActive", 0x3a240b, 0xfff6c4, 0xebb84e, 0x9c6e1e));
+            texTooltip = OwnTex(CreateNineSliceButton("TooltipWood", 0x0a0b12, 0xb89248, 0x161924, 0x0f1119));
+            texTooltipWarn = OwnTex(CreateNineSliceButton("TooltipWarn", 0x220a0a, 0xd86854, 0x481616, 0x2c0d0d));
 
             // The world surface is the only element that receives map input. Panels sit above it,
             // so clicks on UI never leak into selection, commands or camera control.
@@ -162,9 +169,9 @@ namespace LivingNation.Presentation
             // Top bar: 12px pixel resource icons + numbers, population, date/time, compact speed controls, menu button.
             var top = FramePanel(texTopBar, 5);
             ApplyNineSlice(top, Resources.Load<Texture2D>("CrownFrame"),21);
-            top.style.backgroundColor = new Color(.055f,.105f,.13f,.97f);
+            top.style.backgroundColor = new Color(.058f,.064f,.098f,.95f);
             top.style.borderBottomWidth = 2;
-            top.style.borderBottomColor = new Color(.76f,.64f,.41f);
+            top.style.borderBottomColor = new Color(.78f,.63f,.32f);
             top.name = "top-bar";
             top.style.top = 8; top.style.left = 8; top.style.right = 8;
             top.style.flexDirection = FlexDirection.Row;
@@ -675,7 +682,7 @@ namespace LivingNation.Presentation
 
         private void StyleSmallButton(Button button, bool active)
         {
-            button.style.color = InkText;
+            button.style.color = active ? InkText : CreamText;
             button.style.unityFontStyleAndWeight = FontStyle.Bold;
             ApplyNineSlice(button, active ? texBtnActive : texBtnNormal, 4);
         }
@@ -683,7 +690,7 @@ namespace LivingNation.Presentation
         private void StyleRealmButton(Button button, Texture2D iconTex)
         {
             button.style.backgroundImage = StyleKeyword.None;
-            button.style.backgroundColor = new Color(.09f,.17f,.19f,.97f);
+            button.style.backgroundColor = new Color(.14f,.125f,.25f,.97f);
             button.style.color = new Color(.96f,.93f,.83f);
             button.style.borderBottomWidth = 2;
             button.style.borderBottomColor = new Color(.62f,.53f,.35f);
@@ -1026,7 +1033,7 @@ namespace LivingNation.Presentation
             for (int i = 0; i < ownedTextures.Count; i++) if (ownedTextures[i] != null) UnityEngine.Object.Destroy(ownedTextures[i]);
             ownedTextures.Clear();
             UnityEngine.Object.Destroy(panel);
-            if (font != null) UnityEngine.Object.Destroy(font);
+            if (ownsFont && font != null) UnityEngine.Object.Destroy(font);   // the bundled font is a shared asset
         }
     }
 }

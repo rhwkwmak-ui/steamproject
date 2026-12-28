@@ -64,9 +64,9 @@ namespace LivingNation.Presentation
             if (burstPool.Count < MaxBurstPool)
             {
                 var fx = new CombatBurstFx();
-                fx.Ring = CreateRenderer("CombatBurstRing_" + burstPool.Count, sprites.TileOutline, color, BarOrder + 6, true);
-                fx.Glow = CreateRenderer("CombatBurstGlow_" + burstPool.Count, directorArt.WarmGlowHalo, color, BarOrder + 5, true);
-                fx.Pillar = CreateRenderer("CombatBurstPillar_" + burstPool.Count, sprites.Pixel, color, BarOrder + 7, false);
+                fx.Ring = CreateRenderer("CombatBurstRing_" + burstPool.Count, CrownArt.Mystic(8), color, BarOrder + 6, true);
+                fx.Glow = CreateRenderer("CombatBurstGlow_" + burstPool.Count, CrownArt.Mystic(10), color, BarOrder + 5, true);
+                fx.Pillar = CreateRenderer("CombatBurstPillar_" + burstPool.Count, CrownArt.Mystic(9), color, BarOrder + 7, true);
                 fx.Pillar.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 fx.Ring.enabled = false;
                 fx.Glow.enabled = false;
@@ -77,14 +77,18 @@ namespace LivingNation.Presentation
             CombatBurstFx slot = burstPool[burstCursor % burstPool.Count];
             burstCursor = (burstCursor + 1) % MaxBurstPool;
             slot.GroundPos = IsoProjection.MapToGround(mapX, mapY);
-            slot.BaseColor = color;
+            bool spell = maxScale >= 1.4f;   // small hits stay a spark, spells open a rune circle
+            Color dream = Color.Lerp(color, new Color(0.82f, 0.74f, 1f, color.a), spell ? 0.32f : 0.12f);
+            dream.a = color.a;
+            slot.BaseColor = dream;
             slot.StartTime = simTime;
-            slot.Duration = Mathf.Max(0.14f, duration);
+            slot.Duration = Mathf.Max(0.14f, duration) * (spell ? 1.7f : 1f);
             slot.MaxScale = Mathf.Max(0.6f, maxScale);
             slot.ShowPillar = showPillar;
             slot.Active = true;
-            slot.Ring.enabled = true;
+            slot.Ring.enabled = spell;
             slot.Glow.enabled = true;
+            if (spell) ScatterPetals(mapX, mapY, dream, maxScale, simTime);
             slot.Pillar.enabled = showPillar;
         }
 
@@ -121,9 +125,9 @@ namespace LivingNation.Presentation
 
                 if (fx.ShowPillar)
                 {
-                    float width = Mathf.Lerp(10f, 2f, t);
-                    float height = Mathf.Lerp(56f, 82f, easeOut);
-                    fx.Pillar.transform.localPosition = fx.GroundPos + Vector3.up * (height * 0.015f);
+                    float width = Mathf.Lerp(1.15f, 0.55f, t);
+                    float height = Mathf.Lerp(1.5f, 2.7f, easeOut);
+                    fx.Pillar.transform.localPosition = fx.GroundPos;
                     fx.Pillar.transform.localScale = new Vector3(width, height, 1f);
                     fx.Pillar.color = new Color(
                         Mathf.Lerp(1f, fx.BaseColor.r, 0.5f),

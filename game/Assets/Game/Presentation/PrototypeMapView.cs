@@ -98,24 +98,28 @@ namespace LivingNation.Presentation
         {
             public GameObject Root; public SpriteRenderer Body; public SpriteRenderer Ring; public SpriteRenderer Cargo;
             public SpriteRenderer ToolSwing; public SpriteRenderer HarvestSpark;
-            public MeshFilter ShadowFilter; public MeshRenderer ShadowRenderer; public SpriteRenderer Crown;
+            public MeshFilter ShadowFilter; public MeshRenderer ShadowRenderer; public SpriteRenderer Crown; public int LastStep;
+            public bool FacingBack;
             public Vector3 World;
         }
         private sealed class BuildingView
         {
-            public SpriteRenderer Box; public SpriteRenderer Ring; public SpriteRenderer BarBack; public SpriteRenderer BarFill;
+            public SpriteRenderer Box; public MeshRenderer Mesh3D; public GameObject GateProps;
+            public string FinalModel; public int LastTier; public float BaseScale;
+            public SpriteRenderer Ring; public SpriteRenderer BarBack; public SpriteRenderer BarFill;
             public SpriteRenderer SiteOutline; public SpriteRenderer WorkEffect; public SpriteRenderer DustEffect;
             public SpriteRenderer GlowHalo;
             public Color BaseColor; public float BarWidth; public bool HasHearthGlow;
             public Vector3 EffectOrigin; public Vector3 DustOrigin;
         }
-        private sealed class NodeView { public SpriteRenderer Sprite; public SpriteRenderer Ring; public bool NearLair; }
+        private sealed class NodeView { public SpriteRenderer Sprite; public MeshRenderer Mesh3D; public float BaseScale; public SpriteRenderer Ring; public bool NearLair; }
         private readonly List<Vector3> lairPositions = new List<Vector3>();
 
         private readonly Transform root;
         private readonly WorldDefinition economy;
         private readonly int artRace, leaderRow;
         private readonly SpriteFactory sprites = new SpriteFactory();
+        private readonly DioramaKit diorama = new DioramaKit();
         private readonly Dictionary<string, Color> colors = new Dictionary<string, Color>();
         private readonly Dictionary<string, int> heights = new Dictionary<string, int>();
         private readonly HashSet<string> rockShaped = new HashSet<string>();
@@ -267,7 +271,7 @@ namespace LivingNation.Presentation
             return sprites.Trees[pick < 4 ? pick : pick & 2];
         }
 
-        // Impassable rock cells become pixel crags standing on the raised stone of the terrain.
+        // Impassable rock cells become 3D pixel-textured snow-capped mountain peaks (R30 DioramaKit).
         // Static scenery: created once, parented to the world root, never updated.
         private void StampCrags(GridMap map)
         {
@@ -277,9 +281,21 @@ namespace LivingNation.Presentation
                     var cell = new Cell(x, y);
                     if (map.TerrainAt(cell).Id != "rock") continue;
                     Vector3 iso = IsoProjection.CellCentre(cell);
-                    var crag = CreateRenderer("Crag", sprites.Crag(x * 7 + y * 11), Color.white, IsoProjection.SortOrder(iso.y, 0));
+                    int hash = (x * 73856093) ^ (y * 19349663);
+                    if (diorama.Available)
+                    {
+                        int peakIdx = ((hash ^ (hash >> 6)) & 0x7fffffff) % 5;
+                        float massif = ((x + y) & 1) == 0 ? 0.78f : 0.58f;
+                        float scale = massif + 0.16f * Mathf.PerlinNoise(x * .37f, y * .41f);
+                        float yaw = ((hash >> 9) & 3) * 90f;
+                        diorama.Spawn(root, "Peak3D_" + x + "_" + y, "peak" + peakIdx, IsoProjection.ToGround(iso), scale, yaw, true);
+                        continue;
+                    }
+                    var crag = CreateRenderer("Crag", CrownArt.Peak((hash ^ (hash >> 6)) & 3), Color.white, IsoProjection.SortOrder(iso.y, 0));
+                    crag.flipX = false;
                     crag.transform.localPosition = IsoProjection.ToGround(iso);
-                    crag.transform.localScale = Vector3.one * (0.85f + 0.3f * Mathf.PerlinNoise(x * .37f, y * .41f));
+                    float fallbackMassif = ((x + y) & 1) == 0 ? 0.92f : 0.64f;
+                    crag.transform.localScale = Vector3.one * (fallbackMassif + 0.22f * Mathf.PerlinNoise(x * .37f, y * .41f));
                     CastShadow(crag);
                 }
         }
@@ -313,7 +329,8 @@ namespace LivingNation.Presentation
             alive.Clear();
             IList<Unit> units = sim.Units;   // indexed loops: no enumerator allocation per frame
             int animTick = (int)Mathf.Floor(simTime * 7f);
-            int swingTick = (int)Mathf.Floor(simTime * 8f);
+            int walkTick = (int)Mathf.Floor(simTime * WalkFramesPerSecond);
+            int swingTick = (int)Mathf.Floor(simTime * 10f);
             for (int i = 0; i < units.Count; i++)
             {
                 Unit unit = units[i];
@@ -335,9 +352,15 @@ namespace LivingNation.Presentation
 
                 bool walking = unit.X != unit.PreviousX || unit.Y != unit.PreviousY;
                 bool gathering = unit.State == UnitState.Gathering && !unit.Def.IsLeaderHero;
+                if (walking)
+                {
+                    double dx = unit.X - unit.PreviousX, dy = unit.Y - unit.PreviousY;
+                    view.Body.flipX = dx < dy;
+                    if (System.Math.Abs(dx + dy) > 0.0005) view.FacingBack = (dx + dy) > 0.0;
+                    StepDust(ref view.LastStep, walkTick + unit.Id, mx, my, simTime);
+                }
                 Sprite frame = CrownArt.Actor(unit.Def.IsLeaderHero ? leaderRow : artRace * 6,
-                    animTick + unit.Id, walking, gathering || unit.State == UnitState.Building ? (swingTick + unit.Id) & 7 : -1);
-                if (walking) view.Body.flipX = unit.X - unit.PreviousX < unit.Y - unit.PreviousY;
+                    (walking ? walkTick : animTick) + unit.Id, walking, gathering || unit.State == UnitState.Building ? (swingTick + unit.Id) & 7 : -1, view.FacingBack);
                 if (view.Body.sprite != frame)
                 {
                     view.Body.sprite = frame;
@@ -361,7 +384,8 @@ namespace LivingNation.Presentation
                     view.Body.transform.localPosition = new Vector3(gatherDir.x * Mathf.Max(0f, chopPulse) * 0.35f, Mathf.Abs(chopPulse) * 0.04f, 0f);
 
                     int sFrame = (swingTick + unit.Id) & 1;
-                    view.ToolSwing.enabled = true;
+                    view.Body.flipX = gatherDir.x < 0f;
+                    view.ToolSwing.enabled = false;   // the pick is part of the HD swing frames
                     view.ToolSwing.sprite = directorArt.HarvestToolSwing(gatherRes, sFrame);
                     view.ToolSwing.transform.localPosition = new Vector3(gatherDir.x * 0.85f, 0.34f + (sFrame == 0 ? 0.08f : -0.02f), 0f);
 
@@ -458,7 +482,24 @@ namespace LivingNation.Presentation
                 ConstructionInfo info = ConstructionStateView.Inspect(sim, building);
                 if (building.Completed)
                 {
-                    if (building.Def.Size == 3)
+                    if (view.Mesh3D != null)
+                    {
+                        if (building.Def.Size == 3)
+                        {
+                            // Keep visually evolves from Tier 3 -> 5 as the kingdom builds more structures!
+                            int tier = Mathf.Clamp(3 + (buildings.Count - 1) / 4, 3, 5);
+                            if (tier != view.LastTier)
+                            {
+                                view.LastTier = tier;
+                                view.FinalModel = DioramaKit.BuildingModel(building.Def.Id, artRace, tier);
+                            }
+                        }
+                        diorama.SwapMesh(view.Mesh3D, view.FinalModel);
+                        view.Mesh3D.transform.localScale = Vector3.one * view.BaseScale;
+                        diorama.SetStyle(view.Mesh3D, Color.white, 1f);
+                        if (view.GateProps != null && !view.GateProps.activeSelf) view.GateProps.SetActive(true);
+                    }
+                    else if (building.Def.Size == 3)
                     {
                         Sprite seat = CrownArt.Building(building.Def.Id, artRace, (int)(simTime * 4));
                         if (seat != null && view.Box.sprite != seat) view.Box.sprite = seat;
@@ -471,13 +512,21 @@ namespace LivingNation.Presentation
                     if (view.GlowHalo != null && view.HasHearthGlow)
                     {
                         view.GlowHalo.enabled = true;
-                        float flicker = 0.85f + 0.15f * Mathf.Sin(simTime * 5.2f + building.Id * 2.1f);
-                        view.GlowHalo.transform.localScale = Vector3.one * (1.75f * flicker);
-                        view.GlowHalo.color = new Color(1f, 0.78f, 0.42f, 0.36f * flicker);
+                        float flicker = 0.88f + 0.12f * Mathf.Sin(simTime * 5.2f + building.Id * 2.1f);
+                        float haloAlpha = view.Mesh3D != null ? 0.14f : 0.34f;
+                        view.GlowHalo.transform.localScale = Vector3.one * (1.55f * flicker);
+                        view.GlowHalo.color = new Color(1f, 0.78f, 0.42f, haloAlpha * flicker);
                     }
                 }
                 else
                 {
+                    if (view.Mesh3D != null)
+                    {
+                        diorama.SwapMesh(view.Mesh3D, "site");
+                        view.Mesh3D.transform.localScale = new Vector3(view.BaseScale, view.BaseScale * (0.45f + 0.55f * fraction), view.BaseScale);
+                        diorama.SetStyle(view.Mesh3D, info.Stage == ConstructionStage.ElfAutoBuilding ? new Color(0.75f, 1f, 0.94f) : Color.white, 0.72f + 0.28f * fraction);
+                        if (view.GateProps != null && view.GateProps.activeSelf) view.GateProps.SetActive(false);
+                    }
                     if (view.GlowHalo != null) view.GlowHalo.enabled = false;
                     view.Box.transform.localScale = new Vector3(1f, 0.35f + 0.65f * fraction, 1f);
                     view.SiteOutline.enabled = true;
@@ -596,7 +645,10 @@ namespace LivingNation.Presentation
             }
             RemoveStale(buildingViews, delegate(BuildingView v)
             {
-                UnityEngine.Object.Destroy(v.Box.gameObject); UnityEngine.Object.Destroy(v.Ring.gameObject);
+                UnityEngine.Object.Destroy(v.Box.gameObject);
+                if (v.Mesh3D != null) UnityEngine.Object.Destroy(v.Mesh3D.gameObject);
+                if (v.GateProps != null) UnityEngine.Object.Destroy(v.GateProps);
+                UnityEngine.Object.Destroy(v.Ring.gameObject);
                 UnityEngine.Object.Destroy(v.BarBack.gameObject); UnityEngine.Object.Destroy(v.BarFill.gameObject);
                 UnityEngine.Object.Destroy(v.SiteOutline.gameObject); UnityEngine.Object.Destroy(v.WorkEffect.gameObject);
                 UnityEngine.Object.Destroy(v.DustEffect.gameObject);
@@ -610,14 +662,40 @@ namespace LivingNation.Presentation
             int height;
             if (!heights.TryGetValue(building.Def.Id, out height)) height = 12 + 6 * size;
             var view = new BuildingView();
-            // R03: building art carries its own palette (windows, roofs, animals); no config tint.
+            // R03/R30: 3D DioramaKit pixel-textured architecture on exact square-grid footprint; falls back to 2D sprite if absent.
             view.BaseColor = Color.white;
             Vector3 corner = IsoProjection.MapToWorld(building.Origin.X, building.Origin.Y);
             Vector3 centre = IsoProjection.MapToWorld(building.Origin.X + size / 2f, building.Origin.Y + size / 2f);
             view.Box = CreateRenderer("Building_" + building.Id, CrownArt.Building(building.Def.Id, artRace, 0) ?? sprites.Structure(building.Def.Id, size, height), view.BaseColor, IsoProjection.SortOrder(centre.y, 0));
             view.Box.transform.localPosition = IsoProjection.ToGround(corner);
-            Shadow(view.Box,size*.8f);
-            CastShadow(view.Box);
+            string model3D = diorama.Available ? DioramaKit.BuildingModel(building.Def.Id, artRace, 3) : null;
+            if (model3D != null)
+            {
+                view.FinalModel = model3D;
+                view.LastTier = 3;
+                view.BaseScale = DioramaKit.BuildingScale(building.Def.Id, size);
+                Vector3 groundCenter = IsoProjection.ToGround(centre);
+                view.Mesh3D = diorama.Spawn(root, "Building3D_" + building.Id, building.Completed ? model3D : "site", groundCenter, view.BaseScale, 0f, true);
+                if (view.Mesh3D != null)
+                {
+                    view.Box.enabled = false;
+                    // Elden Ring x Octopath warm glowing braziers flanking the capital keep gate!
+                    if (size >= 3)
+                    {
+                        view.GateProps = new GameObject("KeepGateBraziers_" + building.Id);
+                        view.GateProps.transform.SetParent(root, false);
+                        view.GateProps.transform.localPosition = groundCenter;
+                        diorama.Spawn(view.GateProps.transform, "BrazierL", "brazier", new Vector3(-0.68f, 0f, -1.20f), 0.78f, 0f, true);
+                        diorama.Spawn(view.GateProps.transform, "BrazierR", "brazier", new Vector3(0.68f, 0f, -1.20f), 0.78f, 0f, true);
+                        view.GateProps.SetActive(building.Completed);
+                    }
+                }
+            }
+            if (view.Mesh3D == null)
+            {
+                Shadow(view.Box, size * .8f);
+                CastShadow(view.Box);
+            }
             view.Ring = CreateRenderer("BuildingRing", sprites.TileOutline, new Color(1f, 0.92f, 0.3f), OverlayOrder + 10, true);
             view.Ring.transform.localPosition = IsoProjection.ToGround(centre);
             view.Ring.transform.localScale = new Vector3(size, size, 1f);
@@ -681,18 +759,38 @@ namespace LivingNation.Presentation
                     view.Sprite = CreateRenderer("Node_" + node.Id, shape, stone?ColorOf(node.Def.Id):Color.white,
                         IsoProjection.SortOrder(centre.y, 0));
                     view.Sprite.transform.localPosition = IsoProjection.ToGround(centre);
-                    Shadow(view.Sprite,.93f);
-                    CastShadow(view.Sprite);
+                    if (diorama.Available)
+                    {
+                        string nModel = stone
+                            ? DioramaKit.RockModel(node.Def.Id, node.Cell.X, node.Cell.Y)
+                            : DioramaKit.TreeModel(node.Cell.X, node.Cell.Y, artRace);
+                        float yaw = (((node.Cell.X * 17 + node.Cell.Y * 31) & 3)) * 90f;
+                        view.BaseScale = stone ? 0.98f : (view.NearLair ? 0.42f : 0.86f + 0.04f * (node.Id % 5));
+                        view.Mesh3D = diorama.Spawn(root, "Node3D_" + node.Id, nModel, IsoProjection.ToGround(centre), view.BaseScale, yaw, true);
+                        if (view.Mesh3D != null) view.Sprite.enabled = false;
+                    }
+                    if (view.Mesh3D == null)
+                    {
+                        Shadow(view.Sprite, .93f);
+                        CastShadow(view.Sprite);
+                    }
                     view.Ring = CreateRenderer("NodeRing", sprites.TileOutline, new Color(1f, 0.92f, 0.3f), OverlayOrder + 10, true);
                     view.Ring.transform.localPosition = IsoProjection.ToGround(centre);
                     nodeViews.Add(node.Id, view);
                 }
                 float remaining = node.Initial > 0 ? (float)node.Remaining / node.Initial : 0f;
-                view.Sprite.transform.localScale = Vector3.one * (0.6f + 0.4f * remaining) * (view.NearLair ? .36f : .89f + .035f * (node.Id % 6));
+                if (view.Mesh3D != null)
+                    view.Mesh3D.transform.localScale = Vector3.one * (0.58f + 0.42f * remaining) * view.BaseScale;
+                else
+                    view.Sprite.transform.localScale = Vector3.one * (0.6f + 0.4f * remaining) * (view.NearLair ? .36f : .89f + .035f * (node.Id % 6));
                 view.Ring.enabled = selection.Node == node.Id;
             }
             RemoveStale(nodeViews, delegate(NodeView v)
-            { UnityEngine.Object.Destroy(v.Sprite.gameObject); UnityEngine.Object.Destroy(v.Ring.gameObject); });
+            {
+                UnityEngine.Object.Destroy(v.Sprite.gameObject);
+                if (v.Mesh3D != null) UnityEngine.Object.Destroy(v.Mesh3D.gameObject);
+                UnityEngine.Object.Destroy(v.Ring.gameObject);
+            });
         }
 
         private void SyncDestinations(GameSimulation sim, SelectionState selection)
@@ -823,6 +921,7 @@ namespace LivingNation.Presentation
             landscape.Dispose();
             if (root != null) UnityEngine.Object.Destroy(root.gameObject);
             sprites.Dispose();
+            diorama.Dispose();
             if (directorArt != null) directorArt.Dispose();
             foreach (Mesh mesh in shadowMeshes.Values) UnityEngine.Object.Destroy(mesh);
             if (standMaterial != null) UnityEngine.Object.Destroy(standMaterial);

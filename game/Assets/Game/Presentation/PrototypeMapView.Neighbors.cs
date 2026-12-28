@@ -34,6 +34,7 @@ namespace LivingNation.Presentation
         private sealed class NeighborBuildingEntry
         {
             public SpriteRenderer Renderer;
+            public MeshRenderer Mesh3D;
         }
 
         private sealed class NeighborWorkerEntry
@@ -140,6 +141,15 @@ namespace LivingNation.Presentation
             var container = new GameObject("NeighborRealms").transform;
             container.SetParent(root, false);
 
+            // R30 Elden Ring x Octopath 3D stone bridges across the 4 homeland border river crossings!
+            if (diorama.Available)
+            {
+                diorama.Spawn(container, "BorderBridge_West", "stone_bridge", IsoProjection.MapToGround(-2f, 15.5f), 1.35f, 0f, true);
+                diorama.Spawn(container, "BorderBridge_East", "stone_bridge", IsoProjection.MapToGround(33.5f, 15.5f), 1.35f, 0f, true);
+                diorama.Spawn(container, "BorderBridge_South", "stone_bridge", IsoProjection.MapToGround(15.5f, -2f), 1.35f, 90f, true);
+                diorama.Spawn(container, "BorderBridge_North", "stone_bridge", IsoProjection.MapToGround(15.5f, 33.5f), 1.35f, 90f, true);
+            }
+
             // Borderland trees & bridge markers along corridors
             int slot = 0;
             for (int n = 0; n < fullWorld.Nations.Count && slot < NeighborSectorOffsets.Length; n++)
@@ -164,6 +174,12 @@ namespace LivingNation.Presentation
                     Cell wc = new Cell(off.X + node.Cell.X, off.Y + node.Cell.Y);
                     Vector3 iso = IsoProjection.CellCentre(wc);
                     bool isRock = rockShaped.Contains(node.Def.Id);
+                    if (diorama.Available)
+                    {
+                        string nm = isRock ? DioramaKit.RockModel(node.Def.Id, wc.X, wc.Y) : DioramaKit.TreeModel(wc.X, wc.Y, CrownArt.Race(fullWorld.Nations[n].Race.id));
+                        diorama.Spawn(sec.SectorRoot.transform, "NNode3D_" + node.Id, nm, IsoProjection.ToGround(iso), isRock ? 0.95f : 0.88f, ((wc.X * 13 + wc.Y * 7) & 3) * 90f, true);
+                        continue;
+                    }
                     Sprite sp = isRock ? sprites.Rock : TreeAt(wc);
                     SpriteRenderer sr = CreateSectorRenderer(sec.SectorRoot.transform, "NNode_" + node.Id, sp,
                         isRock ? ColorOf(node.Def.Id) : Color.white, IsoProjection.SortOrder(iso.y, 0), false);
@@ -285,32 +301,53 @@ namespace LivingNation.Presentation
                         if (!heights.TryGetValue(b.Def.Id, out hPx)) hPx = 12 + 6 * sz;
                         Vector3 corner = IsoProjection.MapToWorld(sec.OriginOffset.X + b.Origin.X, sec.OriginOffset.Y + b.Origin.Y);
                         Vector3 centre = IsoProjection.MapToWorld(sec.OriginOffset.X + b.Origin.X + sz * 0.5f, sec.OriginOffset.Y + b.Origin.Y + sz * 0.5f);
-                        SpriteRenderer sr = CreateSectorRenderer(
-                            sec.SectorRoot.transform,
-                            "NBuilding_" + b.Id,
-                            CrownArt.Building(b.Def.Id, CrownArt.Race(nation.Race.id), 0) ?? sprites.Structure(b.Def.Id, sz, hPx),
-                            Color.white,
-                            IsoProjection.SortOrder(centre.y, 0),
-                            false);
-                        sr.transform.localPosition = IsoProjection.ToGround(corner);
-                        Shadow(sr, sz * 0.78f);
-                        CastShadow(sr);
-                        entry = new NeighborBuildingEntry { Renderer = sr };
+                        int raceIdx = CrownArt.Race(nation.Race.id);
+                        MeshRenderer mr = null;
+                        if (diorama.Available)
+                        {
+                            string nbModel = DioramaKit.BuildingModel(b.Def.Id, raceIdx, 3);
+                            if (nbModel != null)
+                                mr = diorama.Spawn(sec.SectorRoot.transform, "NBuilding3D_" + b.Id, nbModel, IsoProjection.ToGround(centre), DioramaKit.BuildingScale(b.Def.Id, sz), 0f, true);
+                        }
+                        SpriteRenderer sr = null;
+                        if (mr == null)
+                        {
+                            sr = CreateSectorRenderer(
+                                sec.SectorRoot.transform,
+                                "NBuilding_" + b.Id,
+                                CrownArt.Building(b.Def.Id, raceIdx, 0) ?? sprites.Structure(b.Def.Id, sz, hPx),
+                                Color.white,
+                                IsoProjection.SortOrder(centre.y, 0),
+                                false);
+                            sr.transform.localPosition = IsoProjection.ToGround(corner);
+                            Shadow(sr, sz * 0.78f);
+                            CastShadow(sr);
+                        }
+                        entry = new NeighborBuildingEntry { Renderer = sr, Mesh3D = mr };
                         sec.Buildings.Add(b.Id, entry);
                     }
-                    if (b.Completed && b.Def.Size == 3)
+                    if (entry.Renderer != null)
                     {
-                        Sprite seat = CrownArt.Building(b.Def.Id, CrownArt.Race(nation.Race.id), (int)(simTime * 4) + s);
-                        if (seat != null && entry.Renderer.sprite != seat) entry.Renderer.sprite = seat;
+                        if (b.Completed && b.Def.Size == 3)
+                        {
+                            Sprite seat = CrownArt.Building(b.Def.Id, CrownArt.Race(nation.Race.id), (int)(simTime * 4) + s);
+                            if (seat != null && entry.Renderer.sprite != seat) entry.Renderer.sprite = seat;
+                        }
+                        entry.Renderer.color = b.Completed ? Color.white : new Color(1f, 1f, 1f, 0.55f);
                     }
-                    entry.Renderer.color = b.Completed ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+                    else if (entry.Mesh3D != null)
+                    {
+                        diorama.SetStyle(entry.Mesh3D, Color.white, b.Completed ? 1f : 0.55f);
+                    }
                 }
                 stale.Clear();
                 foreach (var kv in sec.Buildings)
                     if (!neighborAliveScratch.Contains(kv.Key)) stale.Add(kv.Key);
                 for (int i = 0; i < stale.Count; i++)
                 {
-                    UnityEngine.Object.Destroy(sec.Buildings[stale[i]].Renderer.gameObject);
+                    NeighborBuildingEntry dead = sec.Buildings[stale[i]];
+                    if (dead.Renderer != null) UnityEngine.Object.Destroy(dead.Renderer.gameObject);
+                    if (dead.Mesh3D != null) UnityEngine.Object.Destroy(dead.Mesh3D.gameObject);
                     sec.Buildings.Remove(stale[i]);
                 }
 

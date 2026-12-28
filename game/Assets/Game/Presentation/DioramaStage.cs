@@ -17,26 +17,26 @@ namespace LivingNation.Presentation
         {
             var sunObject = new GameObject("Sun");
             sunObject.transform.SetParent(parent, false);
-            sunObject.transform.rotation = Quaternion.Euler(32f, 162f, 0f);
+            sunObject.transform.rotation = Quaternion.Euler(36f, 154f, 0f);
             sun = sunObject.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = new Color(1f, 0.92f, 0.80f);
-            sun.intensity = 1.25f;
+            sun.color = new Color(1f, 0.90f, 0.72f);
+            sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.85f;
-            sun.shadowBias = 0.05f;
-            sun.shadowNormalBias = 0.3f;
+            sun.shadowStrength = 0.88f;
+            sun.shadowBias = 0.04f;
+            sun.shadowNormalBias = 0.25f;
 
-            // Warm Octopath-style point lights that illuminate 3D terrain relief & nearby sprites!
-            castleTorch = CreatePointLight(parent, "CastleHearthLight", new Color(1f, 0.72f, 0.36f), 1.9f, 5.8f);
-            heroLantern = CreatePointLight(parent, "HeroLanternLight", new Color(1f, 0.84f, 0.48f), 1.3f, 4.2f);
-            dragonGlow = CreatePointLight(parent, "LandmarkAccentLight", new Color(1f, 0.42f, 0.18f), 1.7f, 4.8f);
+            // Warm Elden Ring x Octopath point lights positioned at gates/courtyards so roofs never blow out.
+            castleTorch = CreatePointLight(parent, "CastleHearthLight", new Color(1f, 0.74f, 0.38f), 1.35f, 6.8f);
+            heroLantern = CreatePointLight(parent, "HeroLanternLight", new Color(1f, 0.85f, 0.50f), 1.05f, 5.2f);
+            dragonGlow = CreatePointLight(parent, "LandmarkAccentLight", new Color(1f, 0.44f, 0.18f), 2.1f, 7.2f);
 
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.58f, 0.66f, 0.84f);
-            RenderSettings.ambientEquatorColor = new Color(0.52f, 0.54f, 0.50f);
-            RenderSettings.ambientGroundColor = new Color(0.30f, 0.27f, 0.25f);
+            RenderSettings.ambientSkyColor = new Color(0.48f, 0.56f, 0.76f);
+            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.45f, 0.44f);
+            RenderSettings.ambientGroundColor = new Color(0.22f, 0.20f, 0.22f);
             DynamicGI.UpdateEnvironment();
         }
 
@@ -118,20 +118,20 @@ namespace LivingNation.Presentation
             sun.intensity = Mathf.Lerp(sun.intensity, targetIntensity, dt);
             RenderSettings.ambientSkyColor = Color.Lerp(RenderSettings.ambientSkyColor, targetSky, dt);
 
-            float flicker = 1f + 0.08f * Mathf.Sin(time * 5.7f);
-            castleTorch.transform.localPosition = castleGround + new Vector3(0f, 1.35f, 0f);
-            castleTorch.intensity = (1.5f + 1.4f * nightFactor) * flicker;
+            float flicker = 1f + 0.06f * Mathf.Sin(time * 5.7f);
+            castleTorch.transform.localPosition = castleGround + new Vector3(-0.65f, 0.85f, -1.25f);
+            castleTorch.intensity = (1.15f + 1.05f * nightFactor) * flicker;
 
-            heroLantern.transform.localPosition = heroGround + new Vector3(0f, 0.95f, 0f);
-            heroLantern.color = heroSanctuaryLit ? new Color(1f, 0.90f, 0.52f) : new Color(1f, 0.80f, 0.46f);
-            heroLantern.range = heroSanctuaryLit ? 5.6f : 3.8f;
-            heroLantern.intensity = (heroSanctuaryLit ? 2.6f : (0.95f + 1.35f * nightFactor)) * flicker;
+            heroLantern.transform.localPosition = heroGround + new Vector3(0f, 0.85f, 0f);
+            heroLantern.color = heroSanctuaryLit ? new Color(1f, 0.90f, 0.52f) : new Color(1f, 0.82f, 0.48f);
+            heroLantern.range = heroSanctuaryLit ? 6.5f : 4.8f;
+            heroLantern.intensity = (heroSanctuaryLit ? 2.1f : (0.85f + 1.05f * nightFactor)) * flicker;
 
             dragonGlow.enabled = bossActive;
             if (bossActive)
             {
-                dragonGlow.transform.localPosition = bossGround + new Vector3(0f, 1.15f, 0f);
-                dragonGlow.intensity = 2.1f * (1f + 0.14f * Mathf.Sin(time * 4.1f));
+                dragonGlow.transform.localPosition = bossGround + new Vector3(0f, 1.25f, 0f);
+                dragonGlow.intensity = 2.4f * (1f + 0.14f * Mathf.Sin(time * 4.1f));
             }
         }
 

@@ -220,3 +220,11 @@
 - `PrototypeMapView.Vfx.cs`, `CameraRig.cs`, `PrototypeBootstrap.Progression.cs`로 스킬/영웅 충격파 버스트 풀, 감쇠 카메라 히트 셰이크, 피격 반동, 풀링 플로팅 데미지 팝업, 우측 상단 접이식 성장 목표 카드(`top: 104px`, 상단 바 비간섭 확인), 왕실 외교 사절 모달, 유물 축복 선택 모달을 연결했다.
 - 최신 통과 기준선: Core **115/115** (`0.0036ms/tick`, 30분 Gen0 `4회`), Unity [Compile](../artifacts/unity/20261228-204207-5732c29b-Compile/summary.json), [EditMode 77/77](../artifacts/unity/20261228-204310-6bd7f885-EditMode/summary.json), [PlayMode 13/13](../artifacts/unity/20261228-204704-fb90a463-PlayMode/summary.json), [Windows Build](../artifacts/unity/20261228-204735-18a089bb-Build/summary.json), 라이브 캡처 [main.png](../artifacts/visual/fun-update-20261228/main.png).
 - 다음 추천 작업: 전투 효과음/BGM 오디오 피드백 연동, 4종족 장기 밸런스 사람 실플레이 테스트, Steam 앱 연동 및 에셋 장부 최종 대조.
+
+
+## 2026-12-28 [Antigravity] R30 완료 — 50° 쿼터뷰 3D 디오라마 전면 리메이크 및 다중 AI 아트 품질 시스템(ART-002)
+- Claude R28/R29 미연결 자산(`diorama-kit.mjs`, `actors.mjs`)을 통합 확장(엘든링풍 5종 모델 추가 → 총 68종 3D 모델)하고 `DioramaKit.cs` + `DioramaSolid.shader`로 Unity URP 17.6.0 월드에 완전 연결했다.
+- `CameraRig.cs` 기본 시점을 `Yaw 45° · Pitch 50°(47°~52°) · 줌 3.2~11.5`로 변경하고, `HighlandField.shader` 석판 광장/십자 도로, `CrownArt.cs` 앞/뒤 20프레임 JRPG 스프라이트 전환, 흑요석 슬레이트 & 고풍 황금 UI 리메이크를 적용했다.
+- 다중 AI 공통 품질 시스템([45 ART-002](../docs/45_HD2D_아트품질_시스템표준_ART-002.md), 기준 컨셉아트 `docs/art/concept-references/`, `node tools/art-pipeline.mjs`, `tools/check-art-quality.ps1`)을 구축하고 `AGENTS.md`/`CLAUDE.md`에 동일 연결했다.
+- 최신 통과 기준선: `check-art-quality.ps1` 통과, Core **116/116** (`0.0036ms/tick`), Unity Compile, EditMode **84/84**, PlayMode **14/14**, Windows Build 및 1280×720 라이브 캡처([main.png](../artifacts/visual/r30-final/main.png)·[ember.png](../artifacts/visual/r30-final/ember.png)) 육안 검수 완료.
+- **다음 AI 작업 주의**: 시각 에셋 수정 시 반드시 `node tools/art-pipeline.mjs`로 일괄 생성 후 `tools/check-art-quality.ps1`을 통과하고 실제 Windows 캡처를 육안 대조할 것.

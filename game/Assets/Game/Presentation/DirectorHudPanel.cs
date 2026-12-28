@@ -46,6 +46,7 @@ namespace LivingNation.Presentation
 
         private readonly List<Texture2D> ownedTextures = new List<Texture2D>();
         private readonly Texture2D texPanel;
+        private readonly Texture2D texDarkPill;
         private readonly Texture2D texBtn;
         private readonly Texture2D texBtnActive;
         private readonly Texture2D texPillWarn;
@@ -96,10 +97,11 @@ namespace LivingNation.Presentation
 
         public DirectorHudPanel(VisualElement root, DirectorHudActions actions)
         {
-            texPanel = OwnTex(CreateNineSlice(16, 0x2b1c12, 0xb88452, 0x8a5b34, 0xf3e6c8));
-            texBtn = OwnTex(CreateNineSlice(12, 0x382416, 0xfff8e6, 0xe8d5ae, 0xe8d5ae));
-            texBtnActive = OwnTex(CreateNineSlice(12, 0x3e2610, 0xfff4b4, 0xf4c858, 0xf4c858));
-            texPillWarn = OwnTex(CreateNineSlice(12, 0x4a1612, 0xf6b89e, 0xe88a72, 0xfbe0d6));
+            texPanel = OwnTex(CreateNineSlice(16, 0x0b0c12, 0xc8a252, 0x6e5226, 0xefe3c6));
+            texDarkPill = OwnTex(CreateNineSlice(16, 0x0a0b12, 0xc8a252, 0x5c4620, 0x141724));
+            texBtn = OwnTex(CreateNineSlice(12, 0x0b0c12, 0xc8a252, 0x4a381d, 0x1c2030));
+            texBtnActive = OwnTex(CreateNineSlice(12, 0x2c1b0a, 0xfff2b8, 0x8f6620, 0xdcb052));
+            texPillWarn = OwnTex(CreateNineSlice(12, 0x220a0a, 0xe87b60, 0x7c241c, 0x3b1314));
 
             // 1. Climate & Civic Vitality Pill inside realm-actions-bar
             statusPill = new Label { name = "director-status-pill" };
@@ -110,10 +112,10 @@ namespace LivingNation.Presentation
             statusPill.style.unityTextAlign = TextAnchor.MiddleCenter;
             statusPill.style.unityFontStyleAndWeight = FontStyle.Bold;
             statusPill.style.fontSize = 13;
-            statusPill.style.color = InkText;
+            statusPill.style.color = new Color(0.95f, 0.90f, 0.78f);
             statusPill.style.flexShrink = 0;
             statusPill.style.whiteSpace = WhiteSpace.NoWrap;
-            ApplyNineSlice(statusPill, texPanel, 5);
+            ApplyNineSlice(statusPill, texDarkPill, 5);
             VisualElement realmBar = root.Q("realm-actions-bar");
             if (realmBar != null) realmBar.Add(statusPill);
             else root.Add(statusPill);
@@ -140,12 +142,12 @@ namespace LivingNation.Presentation
             dockPanel.style.paddingRight = 10;
             dockPanel.style.paddingTop = 6;
             dockPanel.style.paddingBottom = 7;
-            dockPanel.style.backgroundColor = new Color(.055f, .095f, .125f, .96f);
+            dockPanel.style.backgroundColor = new Color(.058f, .064f, .098f, .96f);
             dockPanel.style.borderTopWidth = 2;
             dockPanel.style.borderBottomWidth = 2;
             dockPanel.style.borderLeftWidth = 2;
             dockPanel.style.borderRightWidth = 2;
-            var brassGold = new Color(.84f, .68f, .40f, .92f);
+            var brassGold = new Color(.78f, .63f, .32f, .94f);
             dockPanel.style.borderTopColor = brassGold;
             dockPanel.style.borderBottomColor = new Color(.48f, .36f, .20f, .90f);
             dockPanel.style.borderLeftColor = brassGold;
@@ -328,7 +330,8 @@ namespace LivingNation.Presentation
             DirectorWorldCoordinator dir = world.Director;
             statusPill.style.display = DisplayStyle.Flex;
             bool famineWarning = dir.Civic.CurrentFamineStage >= FamineStage.Rationing;
-            ApplyNineSlice(statusPill, famineWarning ? texPillWarn : texPanel, 5);
+            ApplyNineSlice(statusPill, famineWarning ? texPillWarn : texDarkPill, 5);
+            statusPill.style.color = famineWarning ? new Color(1f, 0.84f, 0.76f) : new Color(0.95f, 0.90f, 0.78f);
             string pillText = WorldChemistrySystem.PhaseShortLabel(dir.Chemistry.CurrentPhase)
                 + " · " + WorldChemistrySystem.WeatherShortLabel(dir.Chemistry.CurrentWeather)
                 + " · 민심 " + Mathf.RoundToInt((float)dir.Civic.Happiness)
@@ -341,8 +344,8 @@ namespace LivingNation.Presentation
             {
                 shownStage=wave.Stage; shownTime=phase; shownHp=keep.Durability; shownActive=wave.IsWaveActive;
                 bool urgent=shownActive || phase<=15 || shownHp*3<=keep.MaxDurability;
-                ApplyNineSlice(defence,urgent?texPillWarn:texPanel,5);
-                defence.style.color=urgent?new Color(.40f,.075f,.055f):InkText;
+                ApplyNineSlice(defence,urgent?texPillWarn:texDarkPill,5);
+                defence.style.color=urgent?new Color(1f,.80f,.66f):new Color(.96f,.84f,.52f);
                 string hint=shownActive?"적 "+phase+"기":(phase<60?phase+"초":(phase/60)+"분 "+(phase%60).ToString("00")+"초");
                 defence.text=shownStage+"차 "+(wave.BossWave?"보스":"습격")+"  "+hint+"  ·  본성 "+shownHp+"  [F5]";
             }
@@ -621,10 +624,12 @@ namespace LivingNation.Presentation
 
         private void StyleButton(Button b, bool active)
         {
-            b.style.backgroundColor = active ? new Color(.93f,.80f,.55f) : new Color(.16f,.27f,.29f);
-            b.style.color = active ? InkText : new Color(.97f,.96f,.89f);
-            b.style.borderBottomWidth = 1;
-            b.style.borderBottomColor = active ? new Color(.99f,.90f,.67f) : new Color(.40f,.54f,.52f);
+            b.style.backgroundColor = active ? new Color(.88f, .72f, .38f) : new Color(.11f, .13f, .19f);
+            b.style.color = active ? InkText : new Color(.94f, .90f, .80f);
+            b.style.borderTopWidth = 1;
+            b.style.borderTopColor = active ? new Color(.99f, .91f, .68f) : new Color(.65f, .52f, .28f);
+            b.style.borderBottomWidth = 2;
+            b.style.borderBottomColor = active ? new Color(.70f, .52f, .22f) : new Color(.36f, .29f, .16f);
         }
 
         private static VisualElement Row()

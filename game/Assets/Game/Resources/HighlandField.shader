@@ -58,6 +58,9 @@ Shader "LivingNation/Highland Field"
                     float2 p=floor(i.uv*32.)/32.;
                     float2 iso=float2(p.x-p.y,(p.x+p.y)*.5);
                     float4 m=SAMPLE_TEXTURE2D(_Biomes,sampler_Biomes,p/_Extent.xy);
+                    // Pixel-crisp, ragged biome edges instead of a soft blend.
+                    float rag=(noise(p*2.6)-.5)*.34+(hash(floor(p*16.)+5.)-.5)*.16;
+                    m.g=saturate(m.g+rag*step(.02,m.g)*step(m.g,.98));m.b=saturate(m.b+rag*step(.02,m.b)*step(m.b,.98));
                     float patch=noise(p*.29)*.63+noise(p*1.23)*.37;
                     float tuft=noise(float2(iso.x*13.,iso.y*18.));
                     float sun=smoothstep(.31,.72,patch);
@@ -72,44 +75,72 @@ Shader "LivingNation/Highland Field"
                         meadow*=lerp(float3(.90,.95,.88),float3(1.06,1.04,.94),sun);
                         sand=lerp(sand,tile(4.+step(.5,patch),p),.57);
                     }
-                    // Broad cool shadows break up repeating high-frequency grass and sand tiles.
+                    // R30 Elden Ring Limgrave x Octopath HD-2D rich mossy meadow, weathered cliff strata & sparkling river
                     float glade = sun;
-                    meadow = lerp(meadow,float3(.32,.49,.36),.43-.27*glade);
-                    meadow *= float3(1.03,.95,1.04);
-                    sand = lerp(sand,float3(.80,.65,.47),.36);
-                    c=lerp(meadow,sand,smoothstep(.10,.83,m.g));
-                    float steep=1.-saturate(n.y);
-                    float3 stone=lerp(float3(.50,.47,.42),float3(.66,.62,.54),noise(p*3.));
-                    stone=lerp(stone,float3(.38,.35,.32),smoothstep(.25,.6,steep));
-                    stone+=floor(4.*noise(p*6.))*.02;
-                    if (_UseGround>.5) stone=lerp(tile(7.,p*1.5),tile(6.,p*1.5),smoothstep(.25,.6,steep));
-                    c=lerp(c,stone,smoothstep(.2,.64,m.b));
-                    float shore=smoothstep(.12,.48,m.r);
-                    float3 water=lerp(float3(.40,.74,.78),float3(.18,.46,.62),smoothstep(.39,.94,m.r));
-                    float crest=sin(iso.y*35.+noise(p*1.4)*7.+_Time.y*1.25);
-                    water+=smoothstep(.86,.99,crest)*smoothstep(.52,.85,noise(float2(iso.x*2.,iso.y*10.)))*.20;
-                    water+=float3(.30,.28,.18)*(1.-smoothstep(.19,.44,m.r));
-                    float foam = (1.-smoothstep(.0,.07,abs(m.r-.44+.023*crest))) * smoothstep(.34,.75,patch);
-                    water += float3(.20,.23,.20)*foam;
-                    c=lerp(c,water,shore);
-                    float boundary=smoothstep(.24,.68,m.a)*step(.34,frac((p.x+p.y)*1.42))*(1.-shore);
-                    c=lerp(c,float3(.95,.82,.52),boundary*.70);
-                    c*=.95+.08*noise(p*.19);
+                    meadow = lerp(meadow, float3(.19,.30,.17), .48 - .28 * glade);
+                    meadow *= float3(.96, .95, .90);
+                    // Subtle warm-ochre dirt speckles & mossy shadows break up flat grass plains
+                    float wildDirt = smoothstep(.66, .84, noise(p * .45 + 13.7));
+                    meadow = lerp(meadow, float3(.38,.31,.21), wildDirt * .26);
+                    sand = lerp(sand, float3(.70,.56,.38), .40);
+                    c = lerp(meadow, sand, smoothstep(.40, .54, m.g));
+                    float steep = 1. - saturate(n.y);
+                    float3 stone = lerp(float3(.36,.33,.30), float3(.56,.52,.45), noise(p * 3.));
+                    stone = lerp(stone, float3(.24,.22,.23), smoothstep(.22, .58, steep));
+                    stone += floor(4. * noise(p * 6.)) * .022;
+                    if (_UseGround > .5) stone = lerp(tile(7., p * 1.5), tile(6., p * 1.5), smoothstep(.22, .58, steep)) * .86;
+                    // Subtle weathered mossy crown on flat cliff tops
+                    stone = lerp(stone, float3(.28,.38,.22), (1. - smoothstep(.05, .32, steep)) * smoothstep(.52, .78, patch) * .35);
+                    c = lerp(c, stone, smoothstep(.36, .50, m.b));
+                    // R30 weathered cobblestone keep courtyard & royal crossroad paving (purely visual, respects water & rock)
+                    float2 wCell = floor(i.positionWS.xz * 1.41421356 * 16.) / 16.;
+                    float2 fromKeep = wCell - float2(15.5, 15.5);
+                    float plazaDist = max(abs(fromKeep.x), abs(fromKeep.y));
+                    float plazaMask = 1. - smoothstep(2.45, 3.10, plazaDist + (noise(wCell * 2.2) - .5) * .35);
+                    float roadS = (1. - smoothstep(.55, .95, abs(fromKeep.x) + (noise(wCell * 1.9) - .5) * .25)) * smoothstep(2.0, 2.8, -fromKeep.y) * (1. - smoothstep(8.5, 11.5, -fromKeep.y));
+                    float roadW = (1. - smoothstep(.55, .95, abs(fromKeep.y) + (noise(wCell * 1.9 + 5.) - .5) * .25)) * smoothstep(2.0, 2.8, -fromKeep.x) * (1. - smoothstep(7.5, 10.5, -fromKeep.x));
+                    float cobbleMask = saturate(max(plazaMask, max(roadS, roadW))) * (1. - smoothstep(.18, .42, m.b)) * (1. - smoothstep(.08, .30, m.r));
+                    if (cobbleMask > .01) {
+                        float2 cb = wCell * 4.0;
+                        float row = floor(cb.y);
+                        float2 st = float2(cb.x + (fmod(row, 2.0) * 0.5), cb.y);
+                        float2 f = frac(st);
+                        float mortar = step(0.10, f.x) * step(f.x, 0.90) * step(0.12, f.y) * step(f.y, 0.88);
+                        float sid = hash(floor(st) + 31.0);
+                        float3 cobbleCol = lerp(float3(.22, .20, .21), lerp(float3(.46, .43, .38), float3(.62, .58, .50), sid), mortar);
+                        cobbleCol *= .92 + .14 * hash(floor(wCell * 16.0));
+                        c = lerp(c, cobbleCol, cobbleMask * .86);
+                    }
+                    float shore = smoothstep(.12, .48, m.r);
+                    float3 water = lerp(float3(.26,.58,.64), float3(.11,.31,.46), smoothstep(.36, .92, m.r));
+                    float crest = sin(iso.y * 35. + noise(p * 1.4) * 7. + _Time.y * 1.35);
+                    water += smoothstep(.84, .99, crest) * smoothstep(.50, .84, noise(float2(iso.x * 2., iso.y * 10.))) * .24;
+                    water += float3(.24,.23,.15) * (1. - smoothstep(.18, .44, m.r));
+                    float foam = (1. - smoothstep(.0, .08, abs(m.r - .44 + .023 * crest))) * smoothstep(.28, .72, patch);
+                    water += float3(.30,.34,.32) * foam;
+                    // Slow light caustics and star-like glints on open water.
+                    float ripple = noise(float2(iso.x * 3. + _Time.y * .22, iso.y * 9. - _Time.y * .15));
+                    water += float3(.12,.16,.24) * smoothstep(.60, .78, ripple);
+                    water += float3(.48,.46,.54) * step(.984, hash(floor(p * 16.) + floor(_Time.y * 1.5))) * step(.48, m.r);
+                    c = lerp(c, water, shore);
+                    float boundary = smoothstep(.24, .68, m.a) * step(.34, frac((p.x + p.y) * 1.42)) * (1. - shore);
+                    c = lerp(c, float3(.92,.76,.42), boundary * .68);
+                    c *= .93 + .09 * noise(p * .19);
                 }
-                c=SRGBToLinear(c);
-                // Soft wrap lighting keeps shade readable; shadowed ground tints cool, not black.
-                Light sunLight=GetMainLight(TransformWorldToShadowCoord(i.positionWS));
-                float shadow=sunLight.shadowAttenuation;
-                float ndl=saturate(dot(n,sunLight.direction)*.65+.35);
-                float3 direct=sunLight.color*ndl*lerp(.28,1.,shadow);
-                float3 ambient=SampleSH(n);
-                float3 lit=c*(direct+ambient*.7);
-                lit=lerp(lit,lit*float3(.80,.87,1.10),(1.-shadow)*.55);
+                c = SRGBToLinear(c);
+                // Soft wrap lighting keeps shade readable; shadowed ground tints cool twilight-slate, not flat black.
+                Light sunLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                float shadow = sunLight.shadowAttenuation;
+                float ndl = saturate(dot(n, sunLight.direction) * .68 + .32);
+                float3 direct = sunLight.color * ndl * lerp(.26, 1.04, shadow);
+                float3 ambient = SampleSH(n);
+                float3 lit = c * (direct + ambient * .66);
+                lit = lerp(lit, lit * float3(.75,.81,1.12), (1. - shadow) * .58);
                 #if defined(_ADDITIONAL_LIGHTS)
-                uint count=GetAdditionalLightsCount();
-                for(uint l=0;l<count;l++){Light glow=GetAdditionalLight(l,i.positionWS);lit+=c*glow.color*glow.distanceAttenuation*saturate(dot(n,glow.direction)*.5+.5);}
+                uint count = GetAdditionalLightsCount();
+                for (uint l = 0; l < count; l++) { Light glow = GetAdditionalLight(l, i.positionWS); lit += c * glow.color * glow.distanceAttenuation * saturate(dot(n, glow.direction) * .55 + .45) * 1.35; }
                 #endif
-                return float4(lit,1);
+                return float4(lit, 1);
             }
             ENDHLSL
         }

@@ -65,3 +65,11 @@ Unity+C#은 사용자가 이 공유 폴더에서도 유지한다고 확인했다
 GPT가 총괄·통합을 맡고 Core와 Unity 표현/실행 검증을 담당별로 나눈다. 실제 연결과 파일 소유권을 확인해 분배하며 구현, 자동 검사, Windows 실행, 사람 평가, 출시 승인을 각각 기록한다.
 
 2026-12-28 [GPT] 수정 이력. SOURCE-006의 적용 위치와 최신 우선순위를 두 진입 문서에 연결했다.
+
+## HD-2D 50° 쿼터뷰 아트 품질 표준 및 다중 AI 파이프라인 — R30 / 2026-12-28
+
+사용자 확정 결정([D-028](docs/06_결정기록_DEC-000.md))에 따라 시각 표현 표준을 [45 HD-2D 아트 품질 표준(ART-002)](docs/45_HD2D_아트품질_시스템표준_ART-002.md)과 기준 컨셉아트(`docs/art/concept-references/`)로 단일화한다. 기본 시점은 **50° 쿼터뷰(Yaw 45°, Pitch 47°~52°)**, 건축·자연·유적은 **3D 디오라마(`DioramaKit` + `DioramaSolid.shader`)**, 인물·병력·드래곤은 **앞/뒤 20프레임 JRPG 도트(`RealmActors`/`RealmHeroes`/`RealmDragon`)**, UI는 **흑요석 슬레이트 & 고풍 황금**을 따른다.
+
+모든 AI(Antigravity·Claude·GPT)는 시각 에셋 수정 시 수동 PNG 편집 대신 `node tools/art-pipeline.mjs`로 일괄 생성하고, 커밋 전 `& .\tools\check-art-quality.ps1` 통과 및 실제 Windows 빌드 캡처 육안 대조를 필수 수행한다.
+
+2026-12-28 [Antigravity] 수정 이력: R30 ART-002 다중 AI 비주얼 품질 표준과 자동 품질 게이트를 두 진입 문서에 동일 추가했다.

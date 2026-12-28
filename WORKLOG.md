@@ -687,3 +687,46 @@
 - 다음 할 일:
   - [ ] 첫 이용자에게 건설·생산·습격·복구·교역을 수행하게 하고 첫 30분의 조작 실패, 결정이 없는 시간, 첫 습격 준비 시간을 관찰한다.
   - [ ] 적국 경제·보급과 전선을 연결할 작은 상황을 만들고 현재 고정값과 비교한다.
+
+## 2026-12-28 [Claude] VISUAL-R28
+- 한 일: 사용자 음성 지시로 HD-2D 그래픽을 고도화했다. 도트 해상도 2배와 광원 후처리, 걷기·공격 동작 재작성, 설산, 날아가는 화살과 몽환적인 마법, 발먼지, 확대 범위 제한과 습격 자동 구도, 새 글꼴과 버튼 색을 구현했다. 게임 규칙(Core)·저장·JSON 콘텐츠는 변경하지 않았다.
+  이 세션에서는 PC 명령을 실행할 수 없어 **Unity 컴파일, EditMode, PlayMode, 빌드, 실제 화면은 모두 미검증**이다. PNG는 생성 결과를 눈으로 확인했고 C#은 읽기 검토와 괄호 검사만 했다. 잠금 파일은 없음을 확인했고 잠금 도구는 실행하지 못했다. Git 커밋도 하지 않았다.
+- 바꾼/만든 파일:
+  - Presentation: CameraRig, CrownArt, FieldLens, PrototypeBootstrap.Director·Hero, PrototypeHud, PrototypeMapView·Director·Vfx, 새 PrototypeMapView.Mystic (.meta 포함)
+  - Resources: Crown 시트 9개 재생성, 새 CrownPeaks·CrownMystic·RealmSerif.otf (.meta 포함), CrownFigures.png.meta(최대 크기 4096), CrownSkin.uss, HighlandField.shader
+  - Tests/EditMode/CrownAtlasTests.cs(새 칸 크기), tools/illuminate.mjs, 새 tools/build-and-play.cmd, tools/third-party-notices/RealmSerif-OFL.txt
+  - docs/06(D-027)·10(R28)·ASSET_LICENSES 끝에 추가, 새 docs/43_게임철학_VISION-000.md, 합성 시안 coordination/reports/R28/composite-preview.png(게임 캡처 아님)
+  - 변경 전 원본은 artifacts/visual-r28-backup에 있다. 파일 이름의 __는 폴더 구분이다.
+- 결정한 것: D-027 게임 철학과 비주얼 방향(사용자 확정).
+- 다음 할 일:
+  - [ ] Unity 편집기를 닫고 tools/build-and-play.cmd 실행 → 실패 시 artifacts/unity 로그로 수정
+  - [ ] 실제 화면에서 색, 흐림, 글자 크기, 습격 카메라를 사용자와 조정
+  - [ ] 검증 통과 후 19 현재상태·HANDOFF_LOG 갱신, 관련 파일만 커밋
+  - [ ] 배치형 전투, 여러 성과 전부 상실 패배, 외교 통합 승리 설계
+
+## 2026-12-28 [Claude] VISUAL-R28 수정 1
+- 한 일: 사용자가 PC에서 build-and-play를 실행했다. Compile 통과, EditMode 79/79 통과, PlayMode 14개 중 11개 실패(artifacts/unity/20261228-213528-57e9139d-PlayMode). 11개 모두 PrototypeHud.Dispose가 Resources의 글꼴 에셋을 Destroy하려다 난 같은 오류였다. 실행 중 만든 글꼴만 지우도록 고치고 글꼴 가져오기 설정을 정식 형식으로 채웠다. **수정 후 재검사는 아직 하지 않았다.**
+- 바꾼 파일: Presentation/PrototypeHud.cs, Resources/RealmSerif.otf.meta
+- 다음 할 일:
+  - [ ] tools/build-and-play.cmd 재실행 → PlayMode와 Windows 빌드 확인
+
+
+## 2026-12-28 [Antigravity] — R30 엘든링×옥토패스 50° 쿼터뷰 3D 디오라마 전면 리메이크 및 다중 AI 아트 품질 시스템 구축
+
+- **한 일**:
+  - 사용자 확정 결정([D-028](docs/06_결정기록_DEC-000.md))에 따라 컨셉아트 수준의 **50° 쿼터뷰 HD-2D 3D 디오라마**를 실제 Unity 프로젝트 전반에 구현·적용하고, 여러 AI가 동일 품질을 유지하도록 자동화 파이프라인과 품질 표준 시스템을 구축했다(`Resources/*.json` 콘텐츠 해시 및 저장 호환성 보존).
+  - **1. 다중 AI 비주얼 품질 시스템 (`ART-002`)**: 기준 컨셉아트 3종(`docs/art/concept-references/`), 정본 표준 문서([45_HD2D_아트품질_시스템표준_ART-002.md](docs/45_HD2D_아트품질_시스템표준_ART-002.md)), 통합 에셋 빌더(`tools/art-pipeline.mjs`), 자동 품질 게이트(`tools/check-art-quality.ps1`)를 구축하고 `AGENTS.md`/`CLAUDE.md`에 동일 반영.
+  - **2. 3D 픽셀 디오라마 & 엘든링풍 오브젝트 연결**: `tools/diorama-kit.mjs`에 `grace_shrine`(황금 축복 성소), `ruin_arch`(이끼 고딕 폐허 아치), `gold_vein`(금광맥), `stone_bridge`(아치 석교), `brazier`(성문 화로) 5종을 추가(총 68종, 74,167 tris)하고, `DioramaKit.cs` + `DioramaSolid.shader`(URP 알파 컷아웃·그림자·점광원·HDR 화로/축복/창문 글로우·Bayer 가림 디더 페이드)로 본국·이웃 7개국·설산·자원·유적·성소·용 제단·전선 병영·국경 석교에 전면 연결.
+  - **3. 정밀 JRPG 앞/뒤 도트 & 50° 쿼터뷰 시점/조명**: `CrownArt.cs`가 `RealmActors`/`RealmHeroes`/`RealmDragon`(48×64 앞/뒤 20프레임)을 이동 벡터 기준 앞/뒤 자동 전환. `CameraRig.cs` 기본 탑뷰를 `Yaw 45° · Pitch 47°~52°(50° 중심) · 줌 3.2~11.5`로 변경, `FieldLens.cs`/`DioramaStage.cs`/`HighlandField.shader`에 림그레이브풍 조명·약한 틸트시프트·본성 석판 광장 및 십자 도로 적용.
+  - **4. UI·아이콘 리메이크**: `CrownFrame.png`, `CrownCommands.png`, `CrownSkin.uss`, `PrototypeHud.cs`, `DirectorHudPanel.cs`를 흑요석 슬레이트 & 고풍 황금 톤으로 전면 통일.
+  - **5. 순차 검증 및 라이브 캡처 육안 검수**: `check-art-quality.ps1` 통과, `check_workspace.ps1` 통과, Core **116/116** (`0.0036ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261228-230642-075a14c0-Compile/summary.json), [EditMode 84/84](artifacts/unity/20261228-230700-d067dfb2-EditMode/summary.json), [PlayMode 14/14](artifacts/unity/20261228-230727-78699f7a-PlayMode/summary.json), [Windows Build](artifacts/unity/20261228-230753-821232ee-Build/summary.json), 라이브 1280×720 캡처([main.png](artifacts/visual/r30-final/main.png)·[ember.png](artifacts/visual/r30-final/ember.png)) 확인.
+- **변경/추가 파일**:
+  - `AGENTS.md`, `CLAUDE.md`, `WORKLOG.md`, `coordination/HANDOFF_LOG.md`
+  - `docs/06_결정기록_DEC-000.md`, `docs/10_그래픽_스타일.md`, `docs/19_현재상태.md`, `docs/ASSET_LICENSES.md`, `docs/45_HD2D_아트품질_시스템표준_ART-002.md`, `docs/art/concept-references/*`
+  - `tools/diorama-kit.mjs`, `tools/illuminate.mjs`, `tools/art-pipeline.mjs`, `tools/check-art-quality.ps1`
+  - `game/Assets/Game/Presentation/{DioramaKit.cs,DioramaKit.cs.meta,CrownArt.cs,CameraRig.cs,FieldLens.cs,DioramaStage.cs,PrototypeMapView.cs,PrototypeMapView.Director.cs,PrototypeMapView.Neighbors.cs,PrototypeHud.cs,DirectorHudPanel.cs}`
+  - `game/Assets/Game/Resources/{DioramaSolid.shader,DioramaSolid.shader.meta,DioramaKit.bytes,DioramaKit.bytes.meta,DioramaKit.png,DioramaKit.png.meta,RealmActors.png,RealmActors.png.meta,RealmHeroes.png,RealmHeroes.png.meta,RealmDragon.png,RealmDragon.png.meta,HighlandField.shader,CrownSkin.uss,Crown*.png}`
+  - `game/Assets/Game/Tests/EditMode/CrownAtlasTests.cs`
+- **다음 할 일**:
+  - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe` 직접 실행해 50° 쿼터뷰 구도·3D 성채/유적·UI 톤 체감 평가
+  - [ ] 나머지 모달(외교·교역·영웅·기술 도감)의 세부 카드 배경까지 흑요석 슬레이트 & 고풍 황금 톤으로 2차 통일 및 성채 수동 업그레이드 규칙(R29 #3) 연결

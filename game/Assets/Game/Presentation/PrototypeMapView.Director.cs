@@ -25,12 +25,18 @@ namespace LivingNation.Presentation
             public MeshFilter ShadowFilter;
             public MeshRenderer ShadowRenderer;
             public Vector3 World;
+            public double PreviousCooldown = -1;
+            public float AttackStarted = -10f;
+            public int LastStep;
+            public bool FacingBack;
         }
 
         private sealed class LandmarkView
         {
             public GameObject Root;
             public SpriteRenderer Body;
+            public MeshRenderer Prop3D;
+            public SpriteRenderer RuneRing;
             public SpriteRenderer Ring;
             public SpriteRenderer BarBack;
             public SpriteRenderer BarFill;
@@ -42,6 +48,8 @@ namespace LivingNation.Presentation
         {
             public GameObject Root;
             public SpriteRenderer Banner;
+            public MeshRenderer Shrine3D;
+            public SpriteRenderer GraceRune;
             public SpriteRenderer TerritoryRing;
             public SpriteRenderer BarBack;
             public SpriteRenderer BarFill;
@@ -51,6 +59,7 @@ namespace LivingNation.Presentation
         {
             public GameObject Root;
             public SpriteRenderer Body;
+            public MeshRenderer Mesh3D;
             public SpriteRenderer GlowHalo;
             public SpriteRenderer Ring;
             public SpriteRenderer BarBack;
@@ -104,6 +113,7 @@ namespace LivingNation.Presentation
             SyncChemistryTiles(dir, simTime);
             SyncWeatherParticles(dir.Chemistry.CurrentWeather, dir.Chemistry.CurrentPhase, cameraFocusIso, simTime);
             UpdateCombatBursts(simTime);
+            UpdateMystic(simTime);
         }
 
         private void ApplyForegroundOcclusionCutout(IntegratedWorld world, GameSimulation sim, SelectionState selection)
@@ -150,6 +160,7 @@ namespace LivingNation.Presentation
                 Color c = bv.BaseColor;
                 c.a = (float)minOpacity;
                 bv.Box.color = c;
+                if (bv.Mesh3D != null) diorama.SetStyle(bv.Mesh3D, Color.white, (float)minOpacity);
             }
         }
 
@@ -158,6 +169,7 @@ namespace LivingNation.Presentation
             alive.Clear();
             IList<CombatUnit> units = dir.Tactical.Units;
             int animTick = (int)Mathf.Floor(simTime * 7f);
+            int walkTick = (int)Mathf.Floor(simTime * WalkFramesPerSecond);
 
             for (int i = 0; i < units.Count; i++)
             {
@@ -186,11 +198,30 @@ namespace LivingNation.Presentation
                 bool moving = Mathf.Abs((float)(u.X - u.PreviousX)) > 0.001f || Mathf.Abs((float)(u.Y - u.PreviousY)) > 0.001f;
                 int role = u.Def.Role == CombatUnitRole.Elite ? 3 : u.Def.Role == CombatUnitRole.Ranged ? 2 : 1;
                 int row = CrownArt.Race(u.Def.RaceId) * 6 + role;
-                double sinceShot = u.LastShotCooldownMark - u.AttackCooldown;
-                int attack = u.LastTargetId != 0 && u.LastShotCooldownMark > 0 && sinceShot >= 0 && sinceShot < .56 ? (int)(sinceShot * 14) : -1;
-                Sprite frame = u.Def.RaceId == "neutral" ? CrownArt.Actor(role == 2 ? 27 : 26, animTick + u.Id, moving, attack)
-                    : CrownArt.Actor(row,animTick + u.Id,moving,attack);
-                if (moving) v.Body.flipX = u.X - u.PreviousX < u.Y - u.PreviousY;
+                // Every new reload is one attack, whether it hit a rival squad, a raid monster or a hero.
+                bool ranged = u.EffectiveAttackRangeCells >= 2;
+                if (v.PreviousCooldown >= 0 && u.AttackCooldown > v.PreviousCooldown + 0.15)
+                {
+                    v.AttackStarted = simTime;
+                    double tx, ty;
+                    if (TryAttackTarget(dir, u, playerFaction, out tx, out ty))
+                    {
+                        v.Body.flipX = tx - u.X < ty - u.Y;
+                        if (ranged) LaunchShot(mx, my, (float)tx, (float)ty, ArrowKind(u.Def.RaceId), ArrowColor(u.Def.RaceId), simTime + 0.26f);
+                    }
+                }
+                v.PreviousCooldown = u.AttackCooldown;
+                int attack = AttackFrame(v.AttackStarted, simTime);
+                if (moving)
+                {
+                    double dx = u.X - u.PreviousX, dy = u.Y - u.PreviousY;
+                    if (attack < 0) v.Body.flipX = dx < dy;
+                    if (System.Math.Abs(dx + dy) > 0.0005) v.FacingBack = (dx + dy) > 0.0;
+                    StepDust(ref v.LastStep, walkTick + u.Id, mx, my, simTime);
+                }
+                Sprite frame = u.Def.RaceId == "neutral"
+                    ? CrownArt.Actor(role == 2 ? 27 : 26, (moving ? walkTick : animTick) + u.Id, moving, attack, v.FacingBack)
+                    : CrownArt.Actor(row, (moving ? walkTick : animTick) + u.Id, moving, attack, v.FacingBack);
                 if (v.Body.sprite != frame)
                 {
                     v.Body.sprite = frame;
@@ -265,34 +296,7 @@ namespace LivingNation.Presentation
                 v.SpecCrest.enabled = crest != null;
                 if (crest != null) v.SpecCrest.sprite = crest;
 
-                // Ranged Projectile Volley Streak when firing at a target!
-                bool showShot = false;
-                if (u.EffectiveAttackRangeCells >= 2 && u.LastTargetId != 0 && u.LastShotCooldownMark > 0.1)
-                {
-                    double elapsed = u.LastShotCooldownMark - u.AttackCooldown;
-                    if (elapsed >= 0.0 && elapsed <= 0.26)
-                    {
-                        CombatUnit targetUnit = dir.Tactical.FindUnit(u.LastTargetId);
-                        if (targetUnit != null)
-                        {
-                            float tProg = Mathf.Clamp01((float)(elapsed / 0.26));
-                            Vector3 targetGround = IsoProjection.MapToGround((float)targetUnit.X, (float)targetUnit.Y);
-                            Vector3 delta = targetGround - v.Root.transform.localPosition;
-                            v.Projectile.transform.position = Vector3.Lerp(
-                                v.Root.transform.position + Vector3.up * 0.42f,
-                                v.Root.transform.parent != null
-                                    ? v.Root.transform.parent.TransformPoint(targetGround + Vector3.up * 0.42f)
-                                    : (targetGround + Vector3.up * 0.42f),
-                                tProg);
-                            v.Projectile.color = u.Def.RaceId == "elf" ? new Color(0.45f, 1f, 0.96f)
-                                : u.Def.RaceId == "druid" ? new Color(0.45f, 1f, 0.48f)
-                                : u.Def.RaceId == "zerg" ? new Color(0.68f, 1f, 0.28f)
-                                : new Color(1f, 0.88f, 0.42f);
-                            showShot = delta.sqrMagnitude > 0.01f;
-                        }
-                    }
-                }
-                v.Projectile.enabled = showShot;
+                v.Projectile.enabled = false;   // flying shots live in PrototypeMapView.Mystic
             }
 
             RemoveStale(combatViews, delegate(CombatUnitView v) { UnityEngine.Object.Destroy(v.Root); });
@@ -344,9 +348,32 @@ namespace LivingNation.Presentation
 
                     v.Body = Child(v.Root, "Art", directorArt.Landmark(lm.Def.Kind, lm.Cleared), Color.white, Vector3.zero, Vector3.one * 1.12f, false);
                     v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 1);
-                    Shadow(v.Body, 1.25f);
-                    v.ShadowFilter = CastShadow(v.Body);
-                    if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
+                    if (diorama.Available)
+                    {
+                        Vector3 groundPos = IsoProjection.ToGround(iso);
+                        if (lm.Def.Kind == LandmarkKind.BossLair)
+                        {
+                            // Elden Ring rocky volcanic boss arena behind the 2D Flame Dragon sprite!
+                            v.Prop3D = diorama.Spawn(root, "Lair3D_" + lm.Id, "lair", groundPos, 1.05f, 0f, true);
+                        }
+                        else
+                        {
+                            string lmModel = lm.Def.Kind == LandmarkKind.AncientRuin ? "ruin_arch" : "grace_shrine";
+                            v.Prop3D = diorama.Spawn(root, "Landmark3D_" + lm.Id, lmModel, groundPos, 0.92f, 0f, true);
+                            if (v.Prop3D != null) v.Body.enabled = false;
+                        }
+                    }
+                    if (v.Body.enabled)
+                    {
+                        Shadow(v.Body, 1.25f);
+                        v.ShadowFilter = CastShadow(v.Body);
+                        if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
+                    }
+                    if (lm.Def.Kind != LandmarkKind.BossLair)
+                    {
+                        v.RuneRing = Child(v.Root, "LandmarkRune", CrownArt.Mystic(8), new Color(1f, 0.88f, 0.45f, 0.65f), new Vector3(0f, 0.06f, 0f), Vector3.one * 1.35f, true);
+                        v.RuneRing.sortingOrder = OverlayOrder + 7;
+                    }
 
                     Color ringCol = lm.Def.Kind == LandmarkKind.BossLair
                         ? new Color(1f, 0.36f, 0.22f, 0.82f)
@@ -363,10 +390,20 @@ namespace LivingNation.Presentation
 
                 Sprite desired = lm.Def.Kind == LandmarkKind.BossLair && !lm.Cleared
                     ? CrownArt.Ember((int)(simTime*4)) : directorArt.Landmark(lm.Def.Kind, lm.Cleared);
-                if (v.Body.sprite != desired)
+                if (v.Body.enabled && v.Body.sprite != desired)
                 {
                     v.Body.sprite = desired;
                     if (v.ShadowFilter != null) ShowShadow(v.ShadowFilter, v.ShadowRenderer, desired);
+                }
+                if (lm.Def.Kind == LandmarkKind.BossLair && lm.Cleared) v.Body.enabled = false;
+                if (v.RuneRing != null)
+                {
+                    v.RuneRing.enabled = !lm.Cleared;
+                    if (!lm.Cleared)
+                    {
+                        float rPulse = 1.28f + 0.14f * Mathf.Sin(simTime * 2.8f + lm.Id);
+                        v.RuneRing.transform.localScale = Vector3.one * rPulse;
+                    }
                 }
 
                 float pulse = 1.42f + 0.12f * Mathf.Sin(simTime * 2.6f + lm.Id);
@@ -405,8 +442,19 @@ namespace LivingNation.Presentation
 
                     v.Banner = Child(v.Root, "Banner", directorArt.Banner(0), Color.white, Vector3.zero, Vector3.one, false);
                     v.Banner.sortingOrder = IsoProjection.SortOrder(iso.y, 1);
-                    Shadow(v.Banner, 0.55f);
-                    CastShadow(v.Banner);
+                    if (diorama.Available)
+                    {
+                        // Elden Ring Site of Grace golden capture shrine!
+                        v.Shrine3D = diorama.Spawn(root, "GraceShrine3D_" + z.Id, "grace_shrine", IsoProjection.ToGround(iso), 0.90f, 0f, true);
+                        if (v.Shrine3D != null) v.Banner.enabled = false;
+                    }
+                    if (v.Banner.enabled)
+                    {
+                        Shadow(v.Banner, 0.55f);
+                        CastShadow(v.Banner);
+                    }
+                    v.GraceRune = Child(v.Root, "GraceRune", CrownArt.Mystic(8), new Color(1f, 0.88f, 0.42f, 0.72f), new Vector3(0f, 0.05f, 0f), Vector3.one * 1.45f, true);
+                    v.GraceRune.sortingOrder = OverlayOrder + 6;
 
                     float ringScale = z.Radius * 2 + 0.5f;
                     v.TerritoryRing = Child(v.Root, "ZoneRing", sprites.DashedOutline, Color.white, Vector3.zero, new Vector3(ringScale, ringScale, 1f), true);
@@ -421,6 +469,14 @@ namespace LivingNation.Presentation
 
                 int stateIdx = z.OwnerFaction == playerFaction ? 1 : (z.OwnerFaction >= 0 ? 2 : 0);
                 v.Banner.sprite = directorArt.Banner(stateIdx);
+                if (v.GraceRune != null)
+                {
+                    v.GraceRune.color = stateIdx == 1
+                        ? new Color(1f, 0.88f, 0.42f, 0.82f)
+                        : stateIdx == 2
+                            ? new Color(1f, 0.36f, 0.28f, 0.78f)
+                            : new Color(0.86f, 0.82f, 0.62f, 0.58f);
+                }
                 v.TerritoryRing.color = stateIdx == 1
                     ? new Color(0.38f, 0.78f, 1f, 0.72f)
                     : stateIdx == 2
@@ -476,7 +532,7 @@ namespace LivingNation.Presentation
         {
             bool rain = weather == WeatherKind.Rain;
             bool fireflies = !rain && (weather == WeatherKind.ManaTide || phase == TimeOfDayPhase.Night || phase == TimeOfDayPhase.Dusk || weather == WeatherKind.DryWind);
-            int targetCount = rain ? 26 : (fireflies ? 16 : 0);
+            int targetCount = rain ? 26 : (fireflies ? 18 : 14);
 
             for (int i = 0; i < targetCount; i++)
             {
@@ -498,18 +554,29 @@ namespace LivingNation.Presentation
                     sr.transform.localPosition = IsoProjection.Lift(focusIso, ox, oy);
                     sr.transform.localScale = Vector3.one;
                 }
+                else if (!fireflies)
+                {
+                    // Blossom petals drift through the daylight.
+                    float drift = Mathf.Repeat(time * 0.055f + i * 0.0714f, 1f);
+                    sr.sprite = CrownArt.Mystic(4 + ((int)(time * 3f + i) & 3));
+                    sr.color = new Color(1f, 0.92f, 0.97f, 0.62f * Mathf.Sin(drift * Mathf.PI));
+                    float px = ((i * 31) % 27 - 13) * 0.42f + drift * 2.6f + Mathf.Sin(time * 0.9f + i) * 0.3f;
+                    float py = ((i * 17) % 15 - 7) * 0.38f + 1.4f - drift * 2.8f;
+                    sr.transform.localPosition = IsoProjection.Lift(focusIso, px, py);
+                    sr.transform.localScale = Vector3.one * (0.10f + 0.02f * (i % 3));
+                }
                 else
                 {
-                    sr.sprite = directorArt.ParticleDot;
+                    sr.sprite = CrownArt.Mystic(10);
                     Color moteColor = weather == WeatherKind.ManaTide
                         ? new Color(0.45f, 1f, 0.88f, 0.80f)
-                        : new Color(1f, 0.90f, 0.46f, 0.78f);
+                        : (i & 1) == 0 ? new Color(1f, 0.90f, 0.56f, 0.80f) : new Color(0.80f, 0.74f, 1f, 0.72f);
                     moteColor.a *= 0.55f + 0.45f * Mathf.Sin(time * 3.1f + i * 1.7f);
                     sr.color = moteColor;
                     float ox = ((i * 41) % 25 - 12) * 0.36f + Mathf.Sin(time * 0.8f + i) * 0.45f;
                     float oy = ((i * 23) % 17 - 8) * 0.24f + Mathf.Cos(time * 0.9f + i * 1.3f) * 0.30f;
                     sr.transform.localPosition = IsoProjection.Lift(focusIso, ox, oy);
-                    sr.transform.localScale = Vector3.one * 1.2f;
+                    sr.transform.localScale = Vector3.one * (0.22f + 0.05f * (i % 3));
                 }
             }
 
@@ -605,7 +672,18 @@ namespace LivingNation.Presentation
                 v.Root.transform.localPosition = IsoProjection.MapToGround(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
 
                 // Keep uses the existing rendered castle mesh; only show floating spawn progress bar + selection ring.
-                v.Body.enabled = !isKeep;
+                bool show3D = !isKeep && v.Mesh3D != null;
+                v.Body.enabled = !isKeep && !show3D;
+                if (v.Mesh3D != null)
+                {
+                    v.Mesh3D.enabled = !isKeep;
+                    if (!isKeep)
+                    {
+                        v.Mesh3D.transform.localPosition = IsoProjection.MapToGround(s.Cell.X + 0.5f, s.Cell.Y + 0.5f);
+                        float flash3D = (float)s.LastSpawnFlash;
+                        diorama.SetStyle(v.Mesh3D, flash3D > 0.01f ? Color.Lerp(Color.white, new Color(1.25f, 1.12f, 0.75f), flash3D * 0.65f) : Color.white, 1f);
+                    }
+                }
                 if (v.GlowHalo != null)
                 {
                     v.GlowHalo.enabled = !isKeep;
@@ -679,7 +757,11 @@ namespace LivingNation.Presentation
                 }
             }
 
-            RemoveStale(spawnerViews, delegate(SpawnerView v) { UnityEngine.Object.Destroy(v.Root); });
+            RemoveStale(spawnerViews, delegate(SpawnerView v)
+            {
+                UnityEngine.Object.Destroy(v.Root);
+                if (v.Mesh3D != null) UnityEngine.Object.Destroy(v.Mesh3D.gameObject);
+            });
 
             for (int i = dotIndex; i < rallyPathDotPool.Count; i++)
                 rallyPathDotPool[i].enabled = false;
@@ -714,9 +796,18 @@ namespace LivingNation.Presentation
                 ? directorArt.RangedOutpostSprite
                 : directorArt.ForwardBarracksSprite;
             v.Body = Child(v.Root, "Body", sp, Color.white, Vector3.zero, Vector3.one, false);
-            Shadow(v.Body, 1.05f);
-            v.ShadowFilter = CastShadow(v.Body);
-            if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
+            if (diorama.Available && s.Kind != CombatSpawnerKind.CastleKeep)
+            {
+                string spModel = s.Kind == CombatSpawnerKind.RangedOutpost ? "outpost" : "barracks";
+                v.Mesh3D = diorama.Spawn(root, "Spawner3D_" + s.Id, spModel, IsoProjection.MapToGround(s.Cell.X + 0.5f, s.Cell.Y + 0.5f), s.Kind == CombatSpawnerKind.RangedOutpost ? 0.85f : 0.90f, 0f, true);
+                if (v.Mesh3D != null) v.Body.enabled = false;
+            }
+            if (v.Mesh3D == null)
+            {
+                Shadow(v.Body, 1.05f);
+                v.ShadowFilter = CastShadow(v.Body);
+                if (v.ShadowFilter != null) v.ShadowRenderer = v.ShadowFilter.GetComponent<MeshRenderer>();
+            }
 
             v.GlowHalo = Child(v.Root, "BrazierGlow", directorArt.WarmGlowHalo, new Color(1f, 0.72f, 0.32f, 0.4f), new Vector3(0f, 0.48f, 0f), Vector3.one * 1.8f, true);
             v.GlowHalo.sortingOrder = BarOrder - 4;
@@ -745,6 +836,7 @@ namespace LivingNation.Presentation
             alive.Clear();
             IList<GrailHeroUnit> list = dir.GrailHeroes.Heroes;
             int animTick = (int)Mathf.Floor(simTime * 7f);
+            int walkTick = (int)Mathf.Floor(simTime * WalkFramesPerSecond);
 
             for (int i = 0; i < list.Count; i++)
             {
@@ -778,30 +870,26 @@ namespace LivingNation.Presentation
                 if (HideCharactersInMapView) continue;
 
                 v.Body.color=h.Recovery>0?new Color(.55f,.6f,.75f,.55f):Color.white;
-                v.Projectile.enabled=h.Flash>0 && h.Recovery<=0;
-                if(v.Projectile.enabled)
+                v.Projectile.enabled = false;
+                // Each fresh cast: turn to the target, play the strike and send its own magic.
+                if (h.Recovery <= 0 && h.Flash > v.PreviousCastFlash + 0.05f)
                 {
-                    float phase=1-Mathf.Clamp01((float)h.Flash/.32f);
-                    Vector3 point=IsoProjection.MapToGround((float)h.CastX,(float)h.CastY);
-                    var fx=v.Projectile.transform;
-                    fx.position=root.TransformPoint(Vector3.Lerp(v.Root.transform.localPosition,point,Mathf.Min(1,phase*1.5f)));
-                    fx.localPosition+=Vector3.up*(.44f+Mathf.Sin(phase*Mathf.PI)*.25f);
-                    fx.localRotation=Quaternion.Euler(0,0,45+phase*180);
-                    fx.localScale=Vector3.one*(3+4*Mathf.Sin(phase*Mathf.PI));
-                    v.Projectile.color=h.Healing?new Color(.22f,1,.64f):
-                        h.ArchetypeId=="shadow_blade"?new Color(.85f,.28f,1):
-                        h.ArchetypeId=="storm_sage" || h.ArchetypeId=="moon_archer"?new Color(.35f,.86f,1):
-                        h.ArchetypeId=="sun_paladin" || h.ArchetypeId=="ancient_wyrm"?new Color(1,.34f,.08f):new Color(1,.86f,.38f);
-                    // Trigger an expanding impact ring on each fresh hero cast!
-                    if (h.Flash > v.PreviousCastFlash + 0.05)
-                    {
-                        bool pillar = h.ArchetypeId == "storm_sage" || h.ArchetypeId == "holy_judge" || h.ArchetypeId == "ancient_wyrm";
-                        float radius = (h.ArchetypeId == "storm_sage" || h.ArchetypeId == "ancient_wyrm" || h.ArchetypeId == "tide_keeper") ? 2.4f : 1.45f;
-                        SpawnImpactBurst((float)h.CastX, (float)h.CastY, v.Projectile.color, radius, 0.36f, pillar, simTime);
-                    }
+                    v.AttackStarted = simTime;
+                    float cx = (float)h.CastX, cy = (float)h.CastY;
+                    if (Mathf.Abs((cx - mx) - (cy - my)) > 0.05f) v.Body.flipX = cx - mx < cy - my;
+                    CastHeroMagic(h.ArchetypeId, h.Healing, mx, my, cx, cy, simTime);
                 }
                 v.PreviousCastFlash = (float)h.Flash;
-                v.Body.sprite = CrownArt.Hero(h.ArchetypeId, animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY, h.AttackCooldown);
+                bool heroMoving = h.X != h.PreviousX || h.Y != h.PreviousY;
+                int heroAttack = AttackFrame(v.AttackStarted, simTime);
+                if (heroMoving)
+                {
+                    double dx = h.X - h.PreviousX, dy = h.Y - h.PreviousY;
+                    if (heroAttack < 0) v.Body.flipX = dx < dy;
+                    if (System.Math.Abs(dx + dy) > 0.0005) v.FacingBack = (dx + dy) > 0.0;
+                    StepDust(ref v.LastStep, walkTick + h.Id, mx, my, simTime);
+                }
+                v.Body.sprite = CrownArt.Hero(h.ArchetypeId, (heroMoving ? walkTick : animTick) + h.Id, heroMoving, heroAttack, v.FacingBack);
                 float scale = 0.95f + h.StarGrade * 0.12f;
                 v.Body.transform.localScale = Vector3.one * scale;
                 v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 3);
@@ -822,6 +910,7 @@ namespace LivingNation.Presentation
             alive.Clear();
             IList<TribulationMonster> list = dir.Tribulation.Monsters;
             int animTick = (int)Mathf.Floor(simTime * 7f);
+            int walkTick = (int)Mathf.Floor(simTime * WalkFramesPerSecond);
 
             for (int i = 0; i < list.Count; i++)
             {
@@ -852,7 +941,17 @@ namespace LivingNation.Presentation
                 v.Root.SetActive(!HideCharactersInMapView);
                 if (HideCharactersInMapView) continue;
 
-                v.Body.sprite = CrownArt.Actor(m.IsBoss ? 25 : 24, animTick + m.Id, m.X != m.PreviousX || m.Y != m.PreviousY);
+                bool crawling = m.X != m.PreviousX || m.Y != m.PreviousY;
+                if (v.PreviousCooldown >= 0 && m.AttackCooldown > v.PreviousCooldown + 0.15) v.AttackStarted = simTime;
+                v.PreviousCooldown = m.AttackCooldown;
+                if (crawling)
+                {
+                    double dx = m.X - m.PreviousX, dy = m.Y - m.PreviousY;
+                    v.Body.flipX = dx < dy;
+                    if (System.Math.Abs(dx + dy) > 0.0005) v.FacingBack = (dx + dy) > 0.0;
+                    StepDust(ref v.LastStep, walkTick + m.Id, mx, my, simTime);
+                }
+                v.Body.sprite = CrownArt.Actor(m.IsBoss ? 25 : 24, (crawling ? walkTick : animTick) + m.Id, crawling, AttackFrame(v.AttackStarted, simTime), v.FacingBack);
                 if (v.PreviousHealth > 0 && m.Hp != v.PreviousHealth)
                 {
                     int delta = m.Hp - v.PreviousHealth;

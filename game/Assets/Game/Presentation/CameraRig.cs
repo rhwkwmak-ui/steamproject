@@ -33,7 +33,17 @@ namespace LivingNation.Presentation
         private float shakePhase;
         private Vector3 shakeOffset;
         public PlayCameraMode Mode { get; private set; }
-        public float MaxFreeMapZoom { get { return Mathf.Max(settings.maxZoom, 24f); } }
+        // R30 (D-028): 50-degree quarter-view (Yaw 45°, Pitch 47°..52° centered at 50°) with wide
+        // diorama framing so the castle, village, river, cliffs, and outer ruins read in one frame.
+        public const float NearestZoom = 3.2f;
+        public const float WidestZoom = 11.5f;
+        public float MaxFreeMapZoom { get { return WidestZoom; } }
+        private float MinZoom { get { return Mode == PlayCameraMode.TopView ? NearestZoom : settings.minZoom; } }
+        private float MaxZoom { get { return Mode == PlayCameraMode.TopView ? WidestZoom : 5f; } }
+        private float targetSize;
+        private Vector2 zoomViewport = new Vector2(0.5f, 0.5f);
+        // Last time the player moved the camera; automatic battle framing waits for a quiet moment.
+        public float LastManualTime { get; private set; } = -100f;
         public float PanSpeedMultiplier { get { return panSpeedMultiplier; } set { panSpeedMultiplier = Mathf.Clamp(value, 0.5f, 3.5f); } }
 
         public CameraRig(Transform parent, CameraDto settings, int mapWidth, int mapHeight)
@@ -48,16 +58,16 @@ namespace LivingNation.Presentation
             Camera.allowHDR = true;
             Camera.depthTextureMode |= DepthTextureMode.Depth;
             Camera.clearFlags = CameraClearFlags.SolidColor;
-            Camera.backgroundColor = new Color(0.70f, 0.82f, 0.90f);
+            Camera.backgroundColor = new Color(0.10f, 0.13f, 0.19f);
             Camera.transparencySortMode = TransparencySortMode.Orthographic;
             stage = new DioramaStage(parent);
             SetBounds(mapWidth, mapHeight);
             focusIso = IsoProjection.MapToWorld(mapWidth / 2f - 1.05f, mapHeight / 2f - 1.05f);
-            // HD-2D framing starts closer than the old overview (characters read at ~1/10 of the
-            // screen). Done here, not in PrototypeConfig.json, so the save content hash is unchanged.
-            size = Mathf.Clamp(settings.initialZoom * 0.60f, settings.minZoom, settings.maxZoom);
+            // R30 50-deg quarter-view opening framing (~6.2): frames castle keep, village, and wild frontier.
+            size = Mathf.Clamp(settings.initialZoom * 0.78f, 5.4f, 6.8f);
+            targetSize = size;
             Mode = PlayCameraMode.TopView;
-            lens.Overview = true;
+            lens.Playfield = true;
             topFocus = focusIso;
             topSize = size;
             heroSize = Mathf.Max(settings.minZoom, 2.2f);
@@ -77,7 +87,9 @@ namespace LivingNation.Presentation
             Mode = mode;
             if (mode == PlayCameraMode.TopView) { focusIso = topFocus; size = topSize; }
             else size = heroSize;
-            lens.Overview = mode == PlayCameraMode.TopView;
+            targetSize = size;
+            lens.Overview = false;
+            lens.Playfield = mode == PlayCameraMode.TopView;
             Clamp();
         }
 
@@ -131,6 +143,7 @@ namespace LivingNation.Presentation
             if (direction.sqrMagnitude < 0.0001f) return;
             float zoomFactor = Mathf.Max(0.75f, size / settings.initialZoom);
             Vector2 move = direction.normalized * settings.panSpeed * panSpeedMultiplier * zoomFactor * deltaTime;
+            LastManualTime = Time.unscaledTime;
             focusIso += new Vector3(move.x, move.y, 0f);
             Clamp();
         }
@@ -138,6 +151,7 @@ namespace LivingNation.Presentation
         public void MoveBy(Vector3 isoDelta)
         {
             if (Mode == PlayCameraMode.HeroFollow) return;
+            if (isoDelta.sqrMagnitude > 1e-8f) LastManualTime = Time.unscaledTime;
             focusIso += new Vector3(isoDelta.x, isoDelta.y, 0f);
             Clamp();
         }
@@ -150,21 +164,69 @@ namespace LivingNation.Presentation
 
         public void SetZoom(float halfHeight)
         {
-            float maxZoom = Mode == PlayCameraMode.TopView ? MaxFreeMapZoom : settings.maxZoom;
-            size = Mathf.Clamp(halfHeight, settings.minZoom, maxZoom);
+            size = Mathf.Clamp(halfHeight, MinZoom, MaxZoom);
+            targetSize = size;
             if (Mode == PlayCameraMode.TopView) topSize = size;
             else heroSize = size;
             Clamp();
         }
 
+        // One wheel notch asks for a new distance; TickZoom glides there around the pointer.
         public void ZoomAt(VisualElement root, Vector2 panelPosition, float wheelDelta)
         {
-            Vector3 before = PanelToWorld(root, panelPosition);
-            float maxZoom = Mode == PlayCameraMode.TopView ? MaxFreeMapZoom : settings.maxZoom;
-            size = Mathf.Clamp(size * Mathf.Exp(wheelDelta * 0.08f), settings.minZoom, maxZoom);
+            Rect area = root.worldBound;
+            if (area.width > 0f && area.height > 0f)
+                zoomViewport = new Vector2((panelPosition.x - area.xMin) / area.width, 1f - (panelPosition.y - area.yMin) / area.height);
+            float step = Mathf.Clamp(wheelDelta, -3f, 3f) * 0.055f;
+            targetSize = Mathf.Clamp(targetSize * Mathf.Exp(step), MinZoom, MaxZoom);
+            LastManualTime = Time.unscaledTime;
+        }
+
+        public void TickZoom(float dt)
+        {
+            if (groundOffset != Vector3.zero || Mathf.Abs(targetSize - size) < 0.002f) return;
+            Vector3 before = ViewportToIso(zoomViewport);
+            size = Mathf.Lerp(size, targetSize, 1f - Mathf.Exp(-11f * Mathf.Max(0f, dt)));
+            if (Mathf.Abs(targetSize - size) < 0.004f) size = targetSize;
+            if (Mode == PlayCameraMode.TopView) topSize = size; else heroSize = size;
             Apply();
-            Vector3 after = PanelToWorld(root, panelPosition);
-            MoveBy(before - after);
+            if (Mode == PlayCameraMode.TopView)
+            {
+                Vector3 shift = before - ViewportToIso(zoomViewport);
+                focusIso += new Vector3(shift.x, shift.y, 0f);
+            }
+            Clamp();
+        }
+
+        // Automatic framing: eases toward a picture that holds the whole fight.
+        public void EaseTo(Vector3 iso, float halfHeight, float dt)
+        {
+            if (Mode != PlayCameraMode.TopView || groundOffset != Vector3.zero) return;
+            float blend = 1f - Mathf.Exp(-1.8f * Mathf.Max(0f, dt));
+            focusIso = Vector3.Lerp(focusIso, new Vector3(iso.x, iso.y, 0f), blend);
+            size = Mathf.Lerp(size, Mathf.Clamp(halfHeight, NearestZoom, WidestZoom), blend);
+            targetSize = size;
+            topSize = size;
+            Clamp();
+        }
+
+        private Vector3 ViewportToIso(Vector2 viewport)
+        {
+            Ray ray = Camera.ViewportPointToRay(new Vector3(viewport.x, viewport.y, 0f));
+            if (ray.direction.y > -1e-4f) return focusIso;
+            float t = (groundOffset.y - ray.origin.y) / ray.direction.y;
+            Vector3 iso = IsoProjection.ToIso(ray.origin + ray.direction * t - groundOffset);
+            iso.z = 0f;
+            return iso;
+        }
+
+        // R30 (D-028): 50-degree quarter-view pitch (47° close -> 50° default -> 52° wide) at Yaw 45°.
+        private Quaternion ViewRotation()
+        {
+            if (Mode != PlayCameraMode.TopView) return IsoProjection.Billboard;
+            if (groundOffset != Vector3.zero) return Quaternion.Euler(52f, IsoProjection.Yaw, 0f);
+            float t = Mathf.InverseLerp(NearestZoom, WidestZoom, size);
+            return Quaternion.Euler(Mathf.Lerp(47f, 52f, t), IsoProjection.Yaw, 0f);
         }
 
         // Frames another diorama (the continental atlas) without the city clamp; Restore returns.
@@ -182,7 +244,8 @@ namespace LivingNation.Presentation
             groundOffset = Vector3.zero;
             focusIso = iso;
             size = halfHeight;
-            if (lens != null) lens.Overview = Mode == PlayCameraMode.TopView;
+            targetSize = size;
+            if (lens != null) { lens.Overview = false; lens.Playfield = Mode == PlayCameraMode.TopView; }
             Clamp();
         }
 
@@ -223,8 +286,7 @@ namespace LivingNation.Presentation
             shakePhase += dt * 58f;
             float decay = shakeRemaining / Mathf.Max(0.01f, shakeDuration);
             float amp = shakeIntensity * decay * decay;
-            Quaternion rotation = Mode == PlayCameraMode.TopView
-                ? Quaternion.Euler(55f, IsoProjection.Yaw, 0f) : IsoProjection.Billboard;
+            Quaternion rotation = ViewRotation();
             Vector3 right = rotation * Vector3.right;
             Vector3 up = rotation * Vector3.up;
             shakeOffset = right * (Mathf.Sin(shakePhase * 1.3f) * amp) + up * (Mathf.Cos(shakePhase * 1.9f) * amp * 0.7f);
@@ -235,8 +297,7 @@ namespace LivingNation.Presentation
         {
             float distance = Distance;
             Vector3 focus = IsoProjection.ToGround(focusIso) + groundOffset;
-            Quaternion rotation = Mode == PlayCameraMode.TopView
-                ? Quaternion.Euler(55f, IsoProjection.Yaw, 0f) : IsoProjection.Billboard;
+            Quaternion rotation = ViewRotation();
             Camera.transform.rotation = rotation;
             Camera.transform.position = focus - (rotation * Vector3.forward) * distance + shakeOffset;
             Camera.nearClipPlane = Mathf.Max(0.5f, distance * 0.25f);
