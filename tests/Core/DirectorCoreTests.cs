@@ -29,6 +29,7 @@ internal static class DirectorCoreTests
         Run("stage3_terrain_detour_separation_and_midcombat_restore", TestStage3TerrainDetourAndSeparation);
         Run("stage4_war_front_neutral_ally_safety_and_truce_recall", TestStage4WarFrontAndTruceRecall);
         Run("stage5_three_victories_leader_memory_and_keep_only_defeat", TestStage5VictoriesAndMemory);
+        Run("campaign_victory_requires_exact_thresholds", TestExactVictoryThresholds);
         Run("review_events_passable_warfront_casualties_and_hero_return_detour", TestReviewAuditImprovements);
         Run("fun_update_milestones_racial_apex_incidents_mutators_boons_and_oaths", TestFunUpdateFivePillars);
 
@@ -690,6 +691,66 @@ internal static class DirectorCoreTests
         DirectorWorldSnapshot snap = world.Director.Capture();
         DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
         Expect(restored.Victory.VictoryAcknowledged, "Victory snapshot acknowledgement must roundtrip");
+    }
+
+    private static void TestExactVictoryThresholds()
+    {
+        var world = new IntegratedWorld(DiplomacyFixture.World(), DiplomacyFixture.Definitions(), DiplomacyFixture.Map(), 0);
+        world.StartDirector(5051);
+        int player = world.PlayerIndex;
+        var director = world.Director;
+        var ledger = Ledger(100, 100, 4950, 100);
+        var civic = director.Civic.Capture();
+        civic.EconomyResearchTier = VictoryProgressSystem.PrototypeEconomicResearchGoal;
+        director.Civic.Restore(civic);
+        world.Diplomacy.Pair(player, 1).Treaties |= TreatyFlags.Trade;
+        world.Diplomacy.Pair(player, 2).Treaties |= TreatyFlags.Trade;
+        var events = new List<DirectorEvent>();
+        var economic = new VictoryProgressSystem();
+        var report = economic.Evaluate(player, director, ledger, world.Diplomacy, true, events, 1);
+        Expect(report.Achieved == CampaignVictoryKind.None && report.EconomicPercent < 100 && events.Count == 0,
+            "4,950 gold must not award or display completed economic victory");
+        ledger.Deposit("gold", 49);
+        Expect(economic.Evaluate(player, director, ledger, world.Diplomacy, true, events, 2).Achieved == CampaignVictoryKind.None,
+            "4,999 gold must not award economic victory");
+        ledger.Deposit("gold", 1);
+        Expect(economic.Evaluate(player, director, ledger, world.Diplomacy, false, events, 3).Achieved == CampaignVictoryKind.None
+            && events.Count == 0, "Reading progress must not award victory");
+        Expect(economic.Evaluate(player, director, ledger, world.Diplomacy, true, events, 4).Achieved == CampaignVictoryKind.Economic
+            && events.Count == 1, "5,000 gold with research and treaties must award economic victory once");
+        economic.Evaluate(player, director, ledger, world.Diplomacy, true, events, 5);
+        Expect(events.Count == 1, "Campaign victory must not be emitted twice");
+
+        civic.CivicResearchTier = VictoryProgressSystem.PrototypeCultureResearchGoal;
+        civic.Happiness = VictoryProgressSystem.PrototypeCultureHappinessGoal - 0.1;
+        director.Civic.Restore(civic);
+        foreach (var landmark in director.Hero.Landmarks) landmark.Cleared = true;
+        var culture = new VictoryProgressSystem();
+        report = culture.Evaluate(player, director, null, null, true, null, 6);
+        Expect(report.Achieved == CampaignVictoryKind.None && report.CulturePercent < 100,
+            "Rounded happiness must not award or display completed culture victory");
+        civic.Happiness = VictoryProgressSystem.PrototypeCultureHappinessGoal;
+        director.Civic.Restore(civic);
+        Expect(culture.Evaluate(player, director, null, null, true, null, 7).Achieved == CampaignVictoryKind.Culture,
+            "Exact happiness with research and cleared landmarks must award culture victory");
+
+        civic.Happiness = 72;
+        director.Civic.Restore(civic);
+        var territory = director.Territory.Capture();
+        territory.CurrentTier = TerritoryExpansionSystem.MaxTier;
+        director.Territory.Restore(territory);
+        foreach (var zone in director.Tactical.Zones) zone.OwnerFaction = player;
+        for (int i = 0; i < 100; i++)
+            director.Tactical.AddCaptureZone("Test zone", new GridCoord(1, 1), 1, player);
+        var lastZone = director.Tactical.Zones[director.Tactical.Zones.Count - 1];
+        lastZone.OwnerFaction = -1;
+        var conquest = new VictoryProgressSystem();
+        report = conquest.Evaluate(player, director, null, null, true, null, 8);
+        Expect(report.Achieved == CampaignVictoryKind.None && report.ConquestPercent < 100,
+            "A missing zone must not round up to conquest victory");
+        lastZone.OwnerFaction = player;
+        Expect(conquest.Evaluate(player, director, null, null, true, null, 9).Achieved == CampaignVictoryKind.Conquest,
+            "All zones and maximum territory must award conquest victory");
     }
 
     private static void TestReviewAuditImprovements()

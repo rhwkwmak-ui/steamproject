@@ -57,3 +57,11 @@ Unity+C#은 사용자가 이 공유 폴더에서도 유지한다고 확인했다
 
 ### Google Drive 자동 백업 (2026-12-07)
 이 PC의 프로젝트는 Git 커밋 직후 tools/hooks/post-commit을 실행한다. GitHub 푸시와 함께 Google Drive의 STAEM_MAKER/commits에 커밋별 복구 번들을 보관한다. 유니티 캐시·로컬 빌드 등 Git 제외 파일은 대상에서 제외한다. 실패 시 artifacts/backup의 로컬 사본을 유지하며 연결 복구 후 git hook run post-commit으로 현재 커밋을 재시도한다. 새 복제본에는 git config --local core.hooksPath tools/hooks 및 해당 Google 계정의 rclone 연결이 필요하다.
+
+## 상업 품질 개발 기준 — 2026-12-28
+
+[사용자 원문 SOURCE-006](docs/42_상업품질개발_SOURCE-006.txt)을 적용한다. 프로젝트 정체성은 [04 게임 기획](docs/04_게임전체기획_GDD-000.md), 이후 우선순위는 [07 상업 품질 로드맵](docs/07_개발로드맵_PLAN-000.md), 최신 검증과 미검증은 [19 현재 상태](docs/19_현재상태.md)에서 확인한다. 매 작업에서 [인계 로그](coordination/HANDOFF_LOG.md), [06 결정](docs/06_결정기록_DEC-000.md), GDD·아키텍처, 최근 코드·실행 증거·잠금을 확인하고 문제를 영향 순으로 작은 검증 단위로 처리한다. 첫 30분은 신규 플레이어의 관찰을 우선하며 기존 D-025 시작 모드와 저장 계약을 따른다.
+
+GPT가 총괄·통합을 맡고 Core와 Unity 표현/실행 검증을 담당별로 나눈다. 실제 연결과 파일 소유권을 확인해 분배하며 구현, 자동 검사, Windows 실행, 사람 평가, 출시 승인을 각각 기록한다.
+
+2026-12-28 [GPT] 수정 이력. SOURCE-006의 적용 위치와 최신 우선순위를 두 진입 문서에 연결했다.

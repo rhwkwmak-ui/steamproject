@@ -207,3 +207,6 @@ Codex가 직접 작성한 tools/illuminate.mjs와 Node 내장 기능으로 원�
 
 ## 2026-12-28 [GPT] QA-20261228
 - AI-TEXT-QA28 — 장관 위임·전선·관계·자원 수지 안내와 데모 설명서 한국어 문구. 기존 Crown 자원 아이콘 재사용. 외부 이미지·음악·코드 추가 없음. Notices 40개 포함 확인은 사용권 최종 판정과 별개다.
+
+## 2026-12-28 [GPT] 상업 품질 첫 습격 안내
+- AI-TEXT-COMMERCIAL — 성장 목표의 첫 습격 대기·교전 상태 및 남은 게임초를 나타내는 사전 제작 한국어 문구. 사용처는 Core/Director/KingdomProgressionSystem.cs와 Presentation/PrototypeBootstrap.Progression.cs의 게임 내 성장 목표 카드다.

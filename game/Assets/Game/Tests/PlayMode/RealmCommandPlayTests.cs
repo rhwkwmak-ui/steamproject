@@ -179,6 +179,33 @@ namespace LivingNation.Tests
         }
 
         [UnityTest]
+        public IEnumerator GrowthGuideShowsFirstRaidCountdownAndCombat()
+        {
+            var host = new GameObject("First raid guide verification");
+            try
+            {
+                var game = host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                var root = host.GetComponent<UIDocument>().rootVisualElement;
+                var director = game.World.Director;
+                director.Progression.EvaluateMilestones(true, 0, false, 0, false, director.Hero.CastleCell,
+                    game.World.PlayerDirectorLedger, null, director.TickCount);
+                yield return null;
+                Assert.That(root.Q<Label>("growth-guide-hint").text, Does.Contain("게임초"));
+
+                var map = game.World.Player.City.Map;
+                director.Tribulation.TriggerWaveNow(director.Hero.CastleCell, map.Width, map.Height, director.Rng, null, director.TickCount);
+                yield return null;
+                Assert.That(root.Q<Label>("growth-guide-hint").text, Does.Contain("진행 중"));
+                Press(root, "growth-guide-action");
+                yield return null;
+                Assert.AreEqual(DisplayStyle.Flex, root.Q("grail-modal").style.display.value);
+            }
+            finally { Object.Destroy(host); }
+        }
+
+        [UnityTest]
         public IEnumerator GrowthGuideEnvoyModalRelicBoonAndRacialApexWorkLive()
         {
             var host = new GameObject("Fun update UI verification");

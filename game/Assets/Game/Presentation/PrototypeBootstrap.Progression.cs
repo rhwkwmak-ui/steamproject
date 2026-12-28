@@ -126,7 +126,7 @@ namespace LivingNation.Presentation
 
             growthBody = new VisualElement();
             growthBody.style.marginTop = 4;
-            growthHintLbl = new Label();
+            growthHintLbl = new Label { name = "growth-guide-hint" };
             growthHintLbl.style.fontSize = 12;
             growthHintLbl.style.color = new Color(0.88f, 0.95f, 0.92f);
             growthHintLbl.style.whiteSpace = WhiteSpace.Normal;
@@ -418,6 +418,13 @@ namespace LivingNation.Presentation
                     lastDisplayedMilestone = step;
                     string title, hint, reward, tag;
                     prog.DescribeCurrentMilestone(out title, out hint, out reward, out tag);
+                    if (tag == "wave")
+                    {
+                        var wave = world.Director.Tribulation;
+                        hint = wave.IsWaveActive
+                            ? "첫 습격 진행 중 · 본성을 방어하세요."
+                            : "첫 습격까지 " + System.Math.Ceiling(wave.CountdownSeconds) + "게임초 · 수비를 준비하세요.";
+                    }
                     currentMilestoneActionTag = tag;
                     string progressTag = prog.AllMilestonesCompleted
                         ? "완수 (5/5)"

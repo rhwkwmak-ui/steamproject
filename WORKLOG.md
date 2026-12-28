@@ -679,3 +679,11 @@
 - **다음 할 일**:
   - [ ] 전투 타격음·스킬 효과음·BGM 오디오 연출 보강
   - [ ] 4종족 정점 기술·유물 축복·캠페인 서약 조합의 사람 장기 플레이 밸런스 점검 및 Steam 출시 검수
+
+## 2026-12-28 [GPT]
+- 한 일: 사용자 상업 품질 프롬프트를 원문과 현행 정본에 반영했다. 독립 에이전트의 읽기 전용 초반 흐름 점검을 회수했다. 경제 조기 승리를 테스트로 재현하고 세 승리의 실제 조건과 진행 표시를 분리했다. 성장 목표에 실제 첫 습격 준비·교전 상태를 연결했다.
+- 바꾼/만든 파일: AGENTS.md·CLAUDE.md, docs/03·04·05·06·07·17·19·37·40·42·ASSET_LICENSES, Core/Director/VictoryProgressSystem.cs·KingdomProgressionSystem.cs, Presentation/PrototypeBootstrap.Progression.cs, tests/Core/DirectorCoreTests.cs, game의 RealmCommandPlayTests.cs, WORKLOG.md(배타 Append).
+- 결정한 것: D-026 상업 품질 목표 및 첫 30분 우선. 현행 승리 조건을 정확히 검사하며 첫 습격 시간표는 플레이 관찰 가설로 둔다. Core 116/116, Unity Compile, EditMode 77/77, PlayMode 14/14, Windows Build, 1280×720 시작 화면, 문서 검사 통과. 샌드박스의 Unity 리스너 종료 이후 정상 권한으로 검사를 통과했다. 증거는 docs/19와 artifacts/commercial-phase0-20261228에 있다.
+- 다음 할 일:
+  - [ ] 첫 이용자에게 건설·생산·습격·복구·교역을 수행하게 하고 첫 30분의 조작 실패, 결정이 없는 시간, 첫 습격 준비 시간을 관찰한다.
+  - [ ] 적국 경제·보급과 전선을 연결할 작은 상황을 만들고 현재 고정값과 비교한다.

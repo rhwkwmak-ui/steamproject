@@ -79,8 +79,10 @@ namespace LivingNation.ZeldaDirector
             double conqReach = Math.Max(
                 Math.Min(1.0, (double)terrTier / TerritoryExpansionSystem.MaxTier),
                 Math.Min(1.0, (double)tribCleared / PrototypeConquestTribulationGoal));
-            r.ConquestPercent = Math.Min(100, (int)Math.Round((conqZone * 0.5 + conqReach * 0.5) * 100.0));
-            r.ConquestDetail = "요충지 " + ownedZones + "/" + dir.Tactical.Zones.Count + " · 영토 " + terrTier + "/5 · 고난 " + tribCleared + "/" + PrototypeConquestTribulationGoal;
+            bool conquestMet = ownedZones == totalZones &&
+                (terrTier >= TerritoryExpansionSystem.MaxTier || tribCleared >= PrototypeConquestTribulationGoal);
+            r.ConquestPercent = DisplayPercent(conqZone * 0.5 + conqReach * 0.5, conquestMet);
+            r.ConquestDetail = "요충지 " + ownedZones + "/" + dir.Tactical.Zones.Count + " · 영토 " + terrTier + "/" + TerritoryExpansionSystem.MaxTier + " · 고난 " + tribCleared + "/" + PrototypeConquestTribulationGoal;
 
             // 2) Culture (Experimental): happiness >= 88, civic research >= 2, landmarks cleared
             int totalLandmarks = Math.Max(1, dir.Hero.Landmarks.Count);
@@ -90,8 +92,10 @@ namespace LivingNation.ZeldaDirector
             double cultHappy = Math.Min(1.0, dir.Civic.Happiness / PrototypeCultureHappinessGoal);
             double cultCivic = Math.Min(1.0, (double)dir.Civic.CivicResearchTier / PrototypeCultureResearchGoal);
             double cultLand = (double)clearedLandmarks / totalLandmarks;
-            r.CulturePercent = Math.Min(100, (int)Math.Round((cultHappy * 0.34 + cultCivic * 0.33 + cultLand * 0.33) * 100.0));
-            r.CultureDetail = "민심 " + (int)Math.Round(dir.Civic.Happiness) + "/" + PrototypeCultureHappinessGoal + " · 내정 연구 " + dir.Civic.CivicResearchTier + "/" + PrototypeCultureResearchGoal + " · 유적 " + clearedLandmarks + "/" + dir.Hero.Landmarks.Count;
+            bool cultureMet = dir.Civic.Happiness >= PrototypeCultureHappinessGoal &&
+                dir.Civic.CivicResearchTier >= PrototypeCultureResearchGoal && clearedLandmarks == totalLandmarks;
+            r.CulturePercent = DisplayPercent(cultHappy * 0.34 + cultCivic * 0.33 + cultLand * 0.33, cultureMet);
+            r.CultureDetail = "민심 " + (int)Math.Floor(dir.Civic.Happiness) + "/" + PrototypeCultureHappinessGoal + " · 내정 연구 " + dir.Civic.CivicResearchTier + "/" + PrototypeCultureResearchGoal + " · 유적 " + clearedLandmarks + "/" + dir.Hero.Landmarks.Count;
 
             // 3) Economic (Experimental): gold >= 5000, economy research >= 2, trade treaties >= 2
             int gold = ledger != null ? ledger.Amount("gold") : 0;
@@ -108,14 +112,16 @@ namespace LivingNation.ZeldaDirector
             double econGold = Math.Min(1.0, (double)gold / PrototypeEconomicGoldGoal);
             double econRes = Math.Min(1.0, (double)dir.Civic.EconomyResearchTier / PrototypeEconomicResearchGoal);
             double econTrade = Math.Min(1.0, (double)treaties / PrototypeEconomicTreatyGoal);
-            r.EconomicPercent = Math.Min(100, (int)Math.Round((econGold * 0.4 + econRes * 0.3 + econTrade * 0.3) * 100.0));
+            bool economicMet = gold >= PrototypeEconomicGoldGoal &&
+                dir.Civic.EconomyResearchTier >= PrototypeEconomicResearchGoal && treaties >= PrototypeEconomicTreatyGoal;
+            r.EconomicPercent = DisplayPercent(econGold * 0.4 + econRes * 0.3 + econTrade * 0.3, economicMet);
             r.EconomicDetail = "금화 " + gold + "/" + PrototypeEconomicGoldGoal + " · 경제 연구 " + dir.Civic.EconomyResearchTier + "/" + PrototypeEconomicResearchGoal + " · 무역협정 " + treaties + "/" + PrototypeEconomicTreatyGoal;
 
             if (Achieved == CampaignVictoryKind.None && triggerEventIfNew)
             {
-                if (r.ConquestPercent >= 100) Achieved = CampaignVictoryKind.Conquest;
-                else if (r.CulturePercent >= 100) Achieved = CampaignVictoryKind.Culture;
-                else if (r.EconomicPercent >= 100) Achieved = CampaignVictoryKind.Economic;
+                if (conquestMet) Achieved = CampaignVictoryKind.Conquest;
+                else if (cultureMet) Achieved = CampaignVictoryKind.Culture;
+                else if (economicMet) Achieved = CampaignVictoryKind.Economic;
 
                 if (Achieved != CampaignVictoryKind.None && events != null)
                 {
@@ -131,6 +137,11 @@ namespace LivingNation.ZeldaDirector
 
             r.Achieved = Achieved;
             return r;
+        }
+
+        private static int DisplayPercent(double progress, bool requirementsMet)
+        {
+            return requirementsMet ? 100 : Math.Min(99, (int)Math.Round(progress * 100.0));
         }
 
         public VictorySnapshot Capture()

@@ -403,7 +403,7 @@ namespace LivingNation.ZeldaDirector
                     break;
                 case 1:
                     title = "2장 · 첫 고난의 습격 격퇴";
-                    hint = "곧 들이닥치는 1차 외부 몬스터 습격을 막아내세요.";
+                    hint = "첫 습격에서 본성을 방어하세요.";
                     reward = "금화 +90 · 철 +15";
                     actionTag = "wave";
                     break;
