@@ -121,6 +121,8 @@ namespace LivingNation.Presentation
         {
             ledgerTab=-1;
             economyBody=null;
+            updateMinisters=null;
+            economyScroll=null;
             commandCurtain.style.display = DisplayStyle.None;
             hud.Root.Q("world-input")?.Focus();
             pendingSale = -1;
@@ -130,6 +132,8 @@ namespace LivingNation.Presentation
         {
             ledgerTab=-1;
             economyBody=null;
+            updateMinisters=null;
+            economyScroll=null;
             input.OnFocusLost();
             commandCard.Clear();
             commandCurtain.style.display = DisplayStyle.Flex;

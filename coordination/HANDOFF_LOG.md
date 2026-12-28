@@ -210,3 +210,6 @@
 - `WarFront`/`Victory` 이벤트 버퍼 직결 및 틱당 배열/리스트 GC 제거, 전선 통행 가능 칸 스폰 보정, 전쟁 중 아군 전사자 집계·직렬화(`CountedDeadUnitIds`), 영웅 평시 귀환 지형 우회·겹침 분리, 캠페인 승리 엔딩 헌장 모달(`ShowVictoryEnding`), 장관 위임 즉시 토글 버튼, 외교/교역소 지도자 기억 표시를 완성했다.
 - 최신 통과 기준선: Core **114/114** (`0.0038ms/tick`, 30분 Gen0 `4회`), Unity [Compile](../artifacts/unity/20261223-225930-51ac2d8f-Compile/summary.json), [EditMode 76/76](../artifacts/unity/20261223-225949-e4f19b2d-EditMode/summary.json), [PlayMode 12/12](../artifacts/unity/20261223-230014-fc6d6ef0-PlayMode/summary.json), [Windows Build](../artifacts/unity/20261223-230037-c1791da1-Build/summary.json), 실행 캡처 [main.png](../artifacts/visual/review-polish-final/main.png) 및 누락된 신규 스크립트 `.meta` 10종 Git 추적 반영 완료.
 - 다음 작업은 사람의 실제 3~6시간 완주 플레이 밸런스 점검, 외부 구버전 저장본 이전 대조, Steam 출시 연동 검증이다.
+
+## 2026-12-28 [GPT] QA-20261228
+- 19 및 [41 실행 검증](../docs/41_출시후보_실행검증.md) 참조. 구버전 입력을 직접 저장해 덮어쓰지 말 것. PrepareCampaign은 플레이 세션 경계에서만 호출한다. QA 재현 도구는 tools/check-release-screens.ps1 및 tools/test-demo-package.ps1이다. PlayMode의 경제 탭 버튼 동일성·포커스 회귀를 유지한다.

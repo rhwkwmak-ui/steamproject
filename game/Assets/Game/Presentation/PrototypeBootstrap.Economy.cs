@@ -10,7 +10,9 @@ namespace LivingNation.Presentation
     public sealed partial class PrototypeBootstrap
     {
         private int ledgerTab = -1;
-        private int lastEconomySecond = -1;
+        private long lastEconomySecond = -1;
+        private Action updateMinisters;
+        private ScrollView economyScroll;
         private VisualElement economyBody;
         private VisualElement victoryCurtain;
         private readonly Button[] economyTabButtons = new Button[3];
@@ -118,7 +120,13 @@ namespace LivingNation.Presentation
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var btn = ActionKey(names[i], ids[i], () => { ledgerTab = idx; RefreshEconomy(true); });
+                var btn = ActionKey(names[i], ids[i], () =>
+                {
+                    ledgerTab = idx;
+                    economyScroll.scrollOffset = Vector2.zero;
+                    RefreshEconomy(true);
+                });
+                btn.style.color = new Color(.96f,.93f,.8f);
                 btn.style.marginLeft = 4;
                 btn.style.marginRight = 4;
                 economyTabButtons[i] = btn;
@@ -126,7 +134,7 @@ namespace LivingNation.Presentation
             }
             commandCard.Add(tabs);
 
-            var scroll = new ScrollView();
+            var scroll = economyScroll = new ScrollView();
             scroll.style.maxHeight = 420;
             scroll.style.minWidth = 640;
             economyBody = new VisualElement { name = "economy-body" };
@@ -143,8 +151,8 @@ namespace LivingNation.Presentation
         private void RefreshEconomy(bool force)
         {
             if (economyBody == null || world == null || !world.HasDirector || ledgerTab < 0) return;
-            int sec = world.Ledger != null ? world.Ledger.Seconds : 0;
-            if (!force && sec == lastEconomySecond && Time.frameCount % 20 != 0) return;
+            long sec = (long)(world.TickCount * world.Player.City.TickSeconds);
+            if (!force && sec == lastEconomySecond) return;
             lastEconomySecond = sec;
 
             for (int i = 0; i < 3; i++)
@@ -157,6 +165,12 @@ namespace LivingNation.Presentation
                     : new Color(0.11f, 0.16f, 0.21f, 0.92f);
             }
 
+            if (!force && ledgerTab == 2 && updateMinisters != null)
+            {
+                updateMinisters();
+                return;
+            }
+            updateMinisters = null;
             economyBody.Clear();
             switch (ledgerTab)
             {
@@ -214,7 +228,7 @@ namespace LivingNation.Presentation
             fLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
             summaryBox.Add(fLabel);
 
-            var upkeep = new Label("예정 주기 유지비:  군사 금화 -" + world.ArmyGoldDue + "   ·   건물 금화 -" + world.BuildingGoldDue);
+            var upkeep = new Label("유지비 (" + world.Director.Rules.UpkeepIntervalSeconds + "초마다)   군사 금화 -" + world.ArmyGoldDue + "   ·   건물 금화 -" + world.BuildingGoldDue);
             upkeep.style.fontSize = 13;
             upkeep.style.color = new Color(0.96f, 0.86f, 0.62f);
             upkeep.style.marginTop = 4;
@@ -242,11 +256,16 @@ namespace LivingNation.Presentation
                 row.style.justifyContent = Justify.SpaceBetween;
                 row.style.alignItems = Align.Center;
 
+                var icon = new Image { sprite = CrownArt.Icon(i==0?2:i==1?4:i==2?0:i==3?1:3) };
+                icon.style.width=icon.style.height=24;
+                icon.style.marginRight=8;
+                row.Add(icon);
                 var nameLbl = new Label(labels[i] + "  " + cur + " / " + cap);
                 nameLbl.style.fontSize = 14;
                 nameLbl.style.color = Color.white;
                 nameLbl.style.unityFontStyleAndWeight = FontStyle.Bold;
                 nameLbl.style.minWidth = 175;
+                nameLbl.style.flexGrow = 1;
 
                 string netText = (netPerMin >= 0 ? "+" : "") + netPerMin.ToString("0.0") + "/분";
                 var flowLbl = new Label("최근 " + (ledger != null ? ledger.Seconds : 0) + "초   +" + gained + "  /  -" + spent + "   (" + netText + ")");
@@ -263,7 +282,7 @@ namespace LivingNation.Presentation
             // Happiness factor breakdown
             var moodBox = EconomyRowBox(new Color(0.08f, 0.13f, 0.17f, 0.95f));
             moodBox.style.marginTop = 6;
-            var moodTitle = new Label("민심 요인 분해 · 현재 " + Mathf.RoundToInt((float)civic.Happiness) + " (목표 " + Mathf.RoundToInt((float)civic.HappinessTarget) + ")");
+            var moodTitle = new Label("민심    " + Mathf.RoundToInt((float)civic.Happiness) + " (목표 " + Mathf.RoundToInt((float)civic.HappinessTarget) + ")");
             moodTitle.style.fontSize = 14;
             moodTitle.style.color = new Color(0.99f, 0.88f, 0.56f);
             moodTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -289,7 +308,7 @@ namespace LivingNation.Presentation
                 vBox.style.marginTop = 5;
                 string vHead = vp.Achieved != CampaignVictoryKind.None
                     ? ("승리 달성: " + VictoryProgressSystem.VictoryLabel(vp.Achieved))
-                    : "캠페인 승리 진행도 (프로토타입 실험 기준 · 본성 함락 시에만 패배)";
+                    : "승리까지 남은 목표";
                 var vTitle = new Label(vHead) { name = "economy-victory-header" };
                 vTitle.style.fontSize = 13;
                 vTitle.style.color = vp.Achieved != CampaignVictoryKind.None ? new Color(0.55f, 0.98f, 0.65f) : new Color(0.99f, 0.88f, 0.56f);
@@ -370,114 +389,81 @@ namespace LivingNation.Presentation
             dirBox.Add(dirLbl);
             economyBody.Add(dirBox);
 
-            // Stage 4: Active Nation War Front status summary
-            NationWarFrontSystem wf = world.Director.WarFront;
-            if (wf != null)
+            // Keep the same controls alive across ticks, including during keyboard navigation.
+            for (int i=0;i<4;i++)
             {
-                var wfBox = EconomyRowBox(wf.Active ? new Color(0.24f, 0.10f, 0.10f, 0.94f) : new Color(0.07f, 0.12f, 0.15f, 0.92f));
-                string wfText;
-                if (wf.Active && wf.EnemyNationIndex >= 0 && wf.EnemyNationIndex < world.Nations.Count)
-                {
-                    wfText = "활성 전선: " + world.Nations[wf.EnemyNationIndex].Leader.name
-                        + " (" + wf.FrontCell.X + "," + wf.FrontCell.Y + ")   ·   적 전사 " + wf.EnemyCasualties
-                        + " / 아군 전사 " + wf.PlayerCasualties
-                        + "   ·   누적 전선 보급비 금화 -" + wf.TotalSupplyGoldPaid;
-                }
-                else
-                {
-                    wfText = "전선 현황: 평화 상태 (중립·동맹국 오인 공격 차단됨 · 휴전 시 병력 본성 귀환)";
-                }
-                var wfLbl = new Label(wfText) { name = "economy-warfront-status" };
-                wfLbl.style.fontSize = 13;
-                wfLbl.style.color = wf.Active ? new Color(1f, 0.68f, 0.56f) : new Color(0.76f, 0.90f, 0.96f);
-                wfLbl.style.whiteSpace = WhiteSpace.Normal;
-                wfBox.Add(wfLbl);
-                economyBody.Add(wfBox);
-            }
-
-            // Stage 5: Key foreign leader memories affecting dialogue & trade terms
-            if (world.Diplomacy != null)
-            {
-                var memBox = EconomyRowBox(new Color(0.07f, 0.11f, 0.16f, 0.94f));
-                var mTitle = new Label("외교 기억 요약 (약탈·동맹·배신 → 협상 조건 반영)");
-                mTitle.style.fontSize = 13;
-                mTitle.style.color = new Color(0.99f, 0.88f, 0.56f);
-                mTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
-                memBox.Add(mTitle);
-                var lines = new List<string>();
-                for (int n = 0; n < world.Nations.Count && lines.Count < 4; n++)
-                {
-                    if (n == world.PlayerIndex) continue;
-                    lines.Add("• " + world.Nations[n].Leader.name + ": " + world.LeaderMemorySummary(n));
-                }
-                var mBody = new Label(string.Join("\n", lines.ToArray())) { name = "economy-leader-memories" };
-                mBody.style.fontSize = 12;
-                mBody.style.color = new Color(0.86f, 0.91f, 0.96f);
-                mBody.style.marginTop = 3;
-                mBody.style.whiteSpace = WhiteSpace.Normal;
-                memBox.Add(mBody);
-                economyBody.Add(memBox);
-            }
-
-            for (int i = 0; i < 4; i++)
-            {
-                MinisterDepartment dept = (MinisterDepartment)i;
-                MinisterPolicy p = civic.GetPolicy(dept);
-                MinisterReport rep = civic.GetLastReport(dept);
-
-                var row = EconomyRowBox(p.Enabled ? new Color(0.09f, 0.16f, 0.14f, 0.94f) : new Color(0.07f, 0.10f, 0.13f, 0.92f));
-                var top = new VisualElement();
-                top.style.flexDirection = FlexDirection.Row;
-                top.style.justifyContent = Justify.SpaceBetween;
-
-                var title = new Label(CivicVitalityAndMinisterSystem.DepartmentLabel(dept) + "   [" + (p.Enabled ? "위임 가동" : "직접 관리") + "]");
-                title.style.fontSize = 14;
-                title.style.color = p.Enabled ? new Color(0.56f, 0.95f, 0.68f) : new Color(0.88f, 0.92f, 0.96f);
-                title.style.unityFontStyleAndWeight = FontStyle.Bold;
-
-                var floor = new Label("보존선: 금 " + p.GoldReserveFloor + " · 식량 " + p.FoodReserveFloor + " · 목재 " + p.WoodReserveFloor + " · 철 " + p.UpgradeIronFloor);
-                floor.style.fontSize = 12;
-                floor.style.color = new Color(0.84f, 0.88f, 0.92f);
-
-                var controls = new VisualElement();
-                controls.style.flexDirection = FlexDirection.Row;
-                controls.style.alignItems = Align.Center;
-                controls.Add(floor);
-
-                MinisterDepartment capturedDept = dept;
-                if (dept == MinisterDepartment.Science)
-                {
-                    string mandateLabel = civic.Mandate == ResearchMandate.Harvest ? "방침: 수확"
-                        : (civic.Mandate == ResearchMandate.Welfare ? "방침: 복지" : "방침: 균형");
-                    var mandateBtn = ActionKey(mandateLabel, "economy-minister-mandate", () =>
-                    {
-                        civic.CycleResearchMandate();
-                        RefreshEconomy(true);
-                    });
-                    mandateBtn.style.marginLeft = 8;
-                    controls.Add(mandateBtn);
-                }
-
-                var toggleBtn = ActionKey(p.Enabled ? "위임 중지" : "위임 가동", "economy-minister-toggle-" + i, () =>
-                {
-                    civic.ToggleMinister(capturedDept);
-                    RefreshEconomy(true);
-                });
-                toggleBtn.style.marginLeft = 8;
-                controls.Add(toggleBtn);
-
+                var dept=(MinisterDepartment)i;
+                var row=EconomyRowBox(new Color(.08f,.13f,.17f,.95f));
+                var top=new VisualElement();
+                top.style.flexDirection=FlexDirection.Row;
+                top.style.alignItems=Align.Center;
+                var title=Caption("",15,true);
                 top.Add(title);
-                top.Add(controls);
+                var floor=Caption("",13);
+                floor.style.flexGrow=1;
+                top.Add(floor);
+                Button mandate=null;
+                if(dept==MinisterDepartment.Science)
+                {
+                    mandate=ActionKey("","economy-minister-mandate",()=>{
+                        civic.CycleResearchMandate();
+                        updateMinisters();
+                    });
+                    mandate.style.marginTop=0;
+                    top.Add(mandate);
+                }
+                var toggle=ActionKey("","economy-minister-toggle-"+i,()=>{
+                    civic.ToggleMinister(dept);
+                    updateMinisters();
+                });
+                toggle.style.marginTop=0;
+                toggle.style.marginLeft=6;
+                top.Add(toggle);
                 row.Add(top);
-
-                var msg = new Label("최근 보고: " + (string.IsNullOrEmpty(rep.Summary) ? "대기 중" : rep.Summary));
-                msg.style.fontSize = 13;
-                msg.style.color = rep.Executed ? new Color(0.76f, 0.94f, 0.78f) : new Color(1f, 0.78f, 0.54f);
-                msg.style.whiteSpace = WhiteSpace.Normal;
-                msg.style.marginTop = 3;
+                var msg=new Label();
+                msg.style.fontSize=14;
+                msg.style.whiteSpace=WhiteSpace.Normal;
+                msg.style.marginTop=3;
                 row.Add(msg);
                 economyBody.Add(row);
+                updateMinisters+=()=>{
+                    var p=civic.GetPolicy(dept);
+                    var report=civic.GetLastReport(dept);
+                    title.text=CivicVitalityAndMinisterSystem.DepartmentLabel(dept)+(p.Enabled?" · 위임":" · 직접");
+                    title.style.color=p.Enabled?new Color(.52f,.94f,.72f):new Color(.98f,.85f,.55f);
+                    floor.text="보존선   금 "+p.GoldReserveFloor+"   식량 "+p.FoodReserveFloor+"   목재 "+p.WoodReserveFloor+"   철 "+p.UpgradeIronFloor;
+                    toggle.text=p.Enabled?"위임 중지":"위임 가동";
+                    if(mandate!=null) mandate.text=civic.Mandate==ResearchMandate.Harvest?"수확 우선":
+                        civic.Mandate==ResearchMandate.Welfare?"복지 우선":"균형 연구";
+                    msg.text=!p.Enabled?"직접 관리 중":string.IsNullOrEmpty(report.Summary)?"첫 보고 대기 중":report.Summary;
+                    msg.style.color=report.Executed && p.Enabled ? new Color(.75f,.96f,.85f):new Color(.84f,.88f,.92f);
+                };
             }
+
+            var front=Caption("",14,true);
+            front.name="economy-warfront-status";
+            front.style.whiteSpace=WhiteSpace.Normal;
+            economyBody.Add(front);
+            var memBox=EconomyRowBox(new Color(.07f,.11f,.16f,.94f));
+            memBox.Add(Caption("주변국과의 관계",15,true));
+            var memories=new Label {name="economy-leader-memories"};
+            memories.style.fontSize=14;
+            memories.style.color=new Color(.86f,.92f,.96f);
+            memories.style.whiteSpace=WhiteSpace.Normal;
+            memBox.Add(memories);
+            economyBody.Add(memBox);
+            updateMinisters+=()=>{
+                var wf=world.Director.WarFront;
+                front.text=wf!=null && wf.Active && wf.EnemyNationIndex>=0 && wf.EnemyNationIndex<world.Nations.Count
+                    ? "전선  "+world.Nations[wf.EnemyNationIndex].Leader.name+" ("+wf.FrontCell.X+", "+wf.FrontCell.Y+")   적 전사 "+wf.EnemyCasualties+"   아군 전사 "+wf.PlayerCasualties+"   보급비 "+wf.TotalSupplyGoldPaid+"금"
+                    : "교전 중인 전선이 없습니다.";
+                var lines=new List<string>();
+                if(world.Diplomacy!=null)
+                    for(int n=0;n<world.Nations.Count;n++)
+                        if(n!=world.PlayerIndex) lines.Add(world.Nations[n].Leader.name+"  ·  "+world.LeaderMemorySummary(n));
+                memories.text=string.Join("\n",lines.ToArray());
+            };
+            updateMinisters();
         }
 
         private static VisualElement EconomyRowBox(Color bg)

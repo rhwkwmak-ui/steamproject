@@ -59,6 +59,14 @@ namespace LivingNation.Presentation
             // A hidden player has no readable swap-chain buffer. Render this game's camera and
             // UI into dedicated targets instead; it never reads another application/window.
             var args = Environment.GetCommandLineArgs();
+            int economyIndex=Array.IndexOf(args,"-economyTab");
+            if(economyIndex>=0 && economyIndex+1<args.Length)
+            {
+                var uiRoot=game.GetComponent<UIDocument>().rootVisualElement;
+                var slot=uiRoot.Q("stock-food");
+                using(var click=ClickEvent.GetPooled()){click.target=slot; slot.SendEvent(click);}
+                Submit(uiRoot,"economy-tab-"+args[economyIndex+1]);
+            }
             int panelIndex = Array.IndexOf(args,"-realmPanel");
             if (panelIndex >= 0 && panelIndex+1 < args.Length)
             {

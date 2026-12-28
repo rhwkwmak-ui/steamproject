@@ -649,3 +649,11 @@
 - **다음 할 일**:
   - [ ] 사람의 실제 3~6시간 완주 플레이 밸런스 점검 및 외부 구버전 저장본 이전 대조
   - [ ] 다양한 화면 비율·해상도 수동 조작 점검 및 Steam 연동/에셋 장부 최종 출시 검수
+
+## 2026-12-28 [GPT]
+- 한 일: Antigravity의 2~5단계 및 6단계 리뷰를 이어받아 스키마 2 저장 복원, 화면 비율과 장관 키보드 조작을 개선했다. Core 114, EditMode 77, PlayMode 12, Windows 4개 해상도 및 재포장 ZIP 실행 확인.
+- 바꾼/만든 파일: game/Assets/Game/Presentation/{IntegratedSession,LaunchCapture,PrototypeBootstrap.Commands,PrototypeBootstrap.Economy,PrototypeBootstrap,PrototypeHud}.cs, game/Assets/Game/Tests/{EditMode/CouncilSaveTests,PlayMode/RealmCommandPlayTests}.cs, game/데모_안내.txt, tools/{check-release-screens,test-demo-package}.ps1, docs/{19_현재상태,41_출시후보_실행검증,ASSET_LICENSES}.md, coordination/HANDOFF_LOG.md, coordination/reports/ReleaseQA28, WORKLOG.md
+- 결정한 것: 구버전 플레이 세션에 없는 전투·국정 상태만 초기화한다. 자동 출격은 새 전투 상태에서 켜고 기존 저장 명령은 유지한다.
+- 다음 할 일:
+  - [ ] 사전 지급 없는 장기 완주 및 저해상도 사용자 평가
+  - [ ] Steam 앱 연동 검증, 에셋·AI 공개 장부 최종 대조

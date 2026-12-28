@@ -22,7 +22,18 @@ namespace LivingNation.Presentation
         {
             SimClock restoredClock;
             IntegratedWorld restored = IntegratedPersistence.Load(setup, world.Definition, out restoredClock);
+            // Prepare the detached campaign before replacing the current session.
+            PrepareCampaign(restored);
             ReplaceSession(restored, restoredClock);
+        }
+        public static void PrepareCampaign(IntegratedWorld campaign)
+        {
+            if (!campaign.HasDirector)
+            {
+                campaign.StartDirector(campaign.Definition.seed + campaign.PlayerIndex * 97);
+                campaign.Director.Spawners.GlobalAutoSpawnEnabled = true;
+            }
+            campaign.Player.City.EnsureLeaderHero();
         }
         private void SaveFromMenu()
         {

@@ -145,8 +145,15 @@ namespace LivingNation.Tests
                 Assert.NotNull(root.Q<Label>("economy-leader-memories"));
 
                 var civic = game.World.Director.Civic;
+                var stableButton = root.Q<Button>("economy-minister-toggle-0");
+                stableButton.Focus();
+                for(int i=0;i<20;i++) game.World.Tick();
+                yield return null;
+                Assert.AreSame(stableButton,root.Q<Button>("economy-minister-toggle-0"));
+                Assert.AreSame(stableButton,root.panel.focusController.focusedElement);
                 bool beforeEcon = civic.GetPolicy(LivingNation.ZeldaDirector.MinisterDepartment.Economy).Enabled;
                 Press(root, "economy-minister-toggle-0");
+                Assert.AreSame(stableButton,root.Q<Button>("economy-minister-toggle-0"));
                 Assert.AreNotEqual(beforeEcon, civic.GetPolicy(LivingNation.ZeldaDirector.MinisterDepartment.Economy).Enabled);
 
                 var beforeMandate = civic.Mandate;

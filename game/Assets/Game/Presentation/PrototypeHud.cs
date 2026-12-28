@@ -129,7 +129,8 @@ namespace LivingNation.Presentation
             if (panel.themeStyleSheet == null) throw new InvalidOperationException("PrototypeTheme.tss missing.");
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(1280, 720);
-            panel.match = 0.5f;
+            // Preserve the full 1280 x 720 logical canvas, even on 4:3 or ultrawide displays.
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
             var document = host.AddComponent<UIDocument>();
             document.panelSettings = panel;
             Root = document.rootVisualElement;

@@ -70,7 +70,7 @@ namespace LivingNation.Presentation
                 world = FoundWorld(Mathf.Clamp(seat,0,7));
             }
             sim = world.Player.City;
-            sim.EnsureLeaderHero();
+            PrepareCampaign(world);
             if (clock == null) clock = new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame);
             rig = new CameraRig(transform, setup.Config.camera, sim.Map.Width, sim.Map.Height);
             rig.SetWorldCellExtents(PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMinCell, PrototypeMapView.WorldMaxCell, PrototypeMapView.WorldMaxCell);

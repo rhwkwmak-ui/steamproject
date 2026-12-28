@@ -6,6 +6,44 @@ namespace LivingNation.Tests
 {
     public sealed class CouncilSaveTests
     {
+        [Test] public void CampaignWithoutDirectorCanResumeAndSaveAgain()
+        {
+            var setup=GameDataLoader.LoadFromResources();
+            var rules=IntegratedPersistence.LoadDefinition();
+            var clock=new SimClock(setup.Definitions.Rules.TicksPerSecond,setup.Config.rules.maxTicksPerFrame);
+            bool external=System.Environment.GetEnvironmentVariable("LN_SCHEMA2_QA")=="1";
+            string json=external
+                ? System.IO.File.ReadAllText(System.IO.Path.Combine(UnityEngine.Application.dataPath,"../../artifacts/legacyQA/schema2.json"))
+                : IntegratedPersistence.Encode(new IntegratedWorld(rules,setup.Definitions,setup.Map,0),clock);
+            var w=IntegratedPersistence.Decode(json,setup,rules,out clock);
+            Assert.False(w.HasDirector);
+            int sites=w.Player.City.Buildings.Count;
+            long ticks=w.TickCount;
+            if(external){Assert.AreEqual(1167,ticks);Assert.AreEqual(3,sites);}
+            int food=w.Player.City.Stock.Amount("food");
+            PrototypeBootstrap.PrepareCampaign(w);
+            Assert.NotNull(w.Director.Keep);
+            Assert.NotNull(w.Ledger);
+            Assert.True(w.Director.Spawners.GlobalAutoSpawnEnabled);
+            Assert.AreEqual(food,w.Player.City.Stock.Amount("food"));
+            Assert.AreEqual(sites,w.Player.City.Buildings.Count);
+            Assert.AreEqual(ticks,w.TickCount);
+            var director=w.Director;
+            director.Spawners.GlobalAutoSpawnEnabled=false;
+            PrototypeBootstrap.PrepareCampaign(w);
+            Assert.AreSame(director,w.Director);
+            for(int i=0;i<200;i++)w.Tick();
+            var reloaded=IntegratedPersistence.Decode(IntegratedPersistence.Encode(w,clock),
+                GameDataLoader.LoadFromResources(),rules,out clock);
+            Assert.AreEqual(ticks+200,reloaded.TickCount);
+            Assert.AreEqual(8,reloaded.Nations.Count);
+            Assert.NotNull(reloaded.Player.City.LeaderHero);
+            Assert.False(reloaded.Director.Spawners.GlobalAutoSpawnEnabled);
+            Assert.AreEqual(w.Player.City.Stock.Amount("food"),reloaded.Player.City.Stock.Amount("food"));
+            reloaded.Tick();
+            Assert.AreEqual(ticks+201,reloaded.TickCount);
+        }
+
         [Test] public void CampaignPreservesCourtsAndFutureChoicesThroughUnityJson()
         {
             var setup=GameDataLoader.LoadFromResources();
