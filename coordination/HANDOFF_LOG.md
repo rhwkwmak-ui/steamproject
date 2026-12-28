@@ -213,3 +213,10 @@
 
 ## 2026-12-28 [GPT] QA-20261228
 - 19 및 [41 실행 검증](../docs/41_출시후보_실행검증.md) 참조. 구버전 입력을 직접 저장해 덮어쓰지 말 것. PrepareCampaign은 플레이 세션 경계에서만 호출한다. QA 재현 도구는 tools/check-release-screens.ps1 및 tools/test-demo-package.ps1이다. PlayMode의 경제 탭 버튼 동일성·포커스 회귀를 유지한다.
+
+
+## 2026-12-28 [Antigravity] FUN-UPDATE-20261228 완료 — 5대 재미·완성도 고도화
+- `Core/Director/KingdomProgressionSystem.cs`를 신설(선택 직렬화 `DirectorWorldSnapshot.Progression`으로 기존 저장 호환 및 `Resources/*.json` 해시 무변경 유지)해 초반 5장 성장 마일스톤, 4종족 고유 건물 시너지 및 정점 기술(`racial_apex` Lv.1~2), 지도자 성격별 6종 외교 사건, 4차+ 습격 변이 5종, 보스/승리 3지선다 고대 유물 축복 6종, 반복 플레이 캠페인 서약 4종을 구현했다.
+- `PrototypeMapView.Vfx.cs`, `CameraRig.cs`, `PrototypeBootstrap.Progression.cs`로 스킬/영웅 충격파 버스트 풀, 감쇠 카메라 히트 셰이크, 피격 반동, 풀링 플로팅 데미지 팝업, 우측 상단 접이식 성장 목표 카드(`top: 104px`, 상단 바 비간섭 확인), 왕실 외교 사절 모달, 유물 축복 선택 모달을 연결했다.
+- 최신 통과 기준선: Core **115/115** (`0.0036ms/tick`, 30분 Gen0 `4회`), Unity [Compile](../artifacts/unity/20261228-204207-5732c29b-Compile/summary.json), [EditMode 77/77](../artifacts/unity/20261228-204310-6bd7f885-EditMode/summary.json), [PlayMode 13/13](../artifacts/unity/20261228-204704-fb90a463-PlayMode/summary.json), [Windows Build](../artifacts/unity/20261228-204735-18a089bb-Build/summary.json), 라이브 캡처 [main.png](../artifacts/visual/fun-update-20261228/main.png).
+- 다음 추천 작업: 전투 효과음/BGM 오디오 피드백 연동, 4종족 장기 밸런스 사람 실플레이 테스트, Steam 앱 연동 및 에셋 장부 최종 대조.

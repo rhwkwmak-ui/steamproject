@@ -657,3 +657,25 @@
 - 다음 할 일:
   - [ ] 사전 지급 없는 장기 완주 및 저해상도 사용자 평가
   - [ ] Steam 앱 연동 검증, 에셋·AI 공개 장부 최종 대조
+
+
+## 2026-12-28 [Antigravity] — FUN-UPDATE-20261228 완료 (초반 10분 성장 유도 · 종족별 차별화 · 전투 VFX/타격감 · 외교 사건 · 후반 변이/유물/서약)
+
+- **한 일**:
+  - 게임의 재미와 완성도를 높이는 5대 축 업데이트 구현 및 검증(`Resources/*.json` 콘텐츠 해시·구버전 저장 호환성 유지):
+    1. **초반 10분 몰입감·성장 유도**: `Core/Director/KingdomProgressionSystem.cs`에 실제 플레이 성취 기반 5장 마일스톤(정착 기반→1차 습격 격퇴→문명 기술→성배 영웅→대륙 외교/요충지) 구현, `PrototypeBootstrap.Progression.cs`에 우측 상단 접이식 성장 목표 카드(`growth-guide-card`, `[바로 실행]` 단축 이동) 추가.
+    2. **종족별 고유 건물·군사·기술 차별화**: 4종족 고유 건물 시너지(인간 상단/학당, 엘프 정원/샘 원거리 증폭, 드루이드 영혼수/목욕탕 자연 재생, 저그 영양 점막 출격 가속) 및 4종족 전용 정점 기술(`racial_apex`: `왕실 포병 공학`/`에테르 사격술`/`대자연의 가호`/`아드레날린 분비샘` Lv.1~2)을 `IntegratedWorld.Director.cs`, `TacticalCommandSystem.cs`, `CombatSpawnerSystem.cs`, `TribulationWaveSystem.cs`, `GrailHeroSystem.cs`, `CivilizationCodexPanel.cs`에 통합.
+    3. **전투 스킬 이펙트·타격감 강화**: `PrototypeMapView.Vfx.cs` 충격파/광선 기둥 버스트 풀, `CameraRig.cs` 감쇠 히트 셰이크, `PrototypeMapView.Director.cs` 피격 스쿼시 반동 및 `PrototypeBootstrap.Progression.cs` 풀링 플로팅 데미지/회복 팝업 구현.
+    4. **지도자 성격별 외교 사건 다양화**: 성격별 대사 톤과 3지선다 선택지를 갖춘 6종 외교 사건(`MerchantCaravan`, `BorderSkirmish`, `CulturalEnvoy`, `FamineReliefCall`, `RelicExpedition`, `JointManeuver`) 및 왕실 사절 모달(`diplomatic-incident-modal`) 구현.
+    5. **후반 콘텐츠 & 반복 플레이 강화**: 4차+ 습격 변이 5종(`강철 외피`/`질풍 약탈대`/`재생 군단`/`황금 약탈선단`/`심연의 대군주`), 보스/승리 시 해금되는 3지선다 고대 유물 축복 6종(`kingdom-boon-modal`), 승리 헌장 창에서 선택하는 반복 플레이 캠페인 서약 4종(`표준`/`황금 시대`/`강철 시련`/`마력 폭풍`) 추가.
+    6. `tests/Core/DirectorCoreTests.cs`(`fun_update_milestones_racial_apex_incidents_mutators_boons_and_oaths`) 및 `game/Assets/Game/Tests/PlayMode/RealmCommandPlayTests.cs`(`GrowthGuideEnvoyModalRelicBoonAndRacialApexWorkLive`) 회귀 테스트 추가.
+  - 순차 자동 검증 및 실행 캡처 완료: Core **115/115** (`0.0036ms/tick`, 30분 Gen0 `4회`), Unity [Compile](artifacts/unity/20261228-204207-5732c29b-Compile/summary.json), [EditMode 77/77](artifacts/unity/20261228-204310-6bd7f885-EditMode/summary.json), [PlayMode 13/13](artifacts/unity/20261228-204704-fb90a463-PlayMode/summary.json), [Windows Build](artifacts/unity/20261228-204735-18a089bb-Build/summary.json), 라이브 캡처 [main.png](artifacts/visual/fun-update-20261228/main.png) 확인.
+- **변경/추가 파일**:
+  - `game/Assets/Game/Core/Director/KingdomProgressionSystem.cs`(신규), `DirectorDefinitions.cs`, `DirectorWorldCoordinator.cs`, `CombatSpawnerSystem.cs`, `TribulationWaveSystem.cs`, `GrailHeroSystem.cs`, `TacticalCommandSystem.cs`, `CivicVitalityAndMinisterSystem.cs`
+  - `game/Assets/Game/Core/Sim/IntegratedWorld.Director.cs`
+  - `game/Assets/Game/Presentation/PrototypeMapView.Vfx.cs`(신규), `PrototypeBootstrap.Progression.cs`(신규), `CameraRig.cs`, `PrototypeMapView.Director.cs`, `PrototypeBootstrap.cs`, `PrototypeBootstrap.Director.cs`, `PrototypeBootstrap.Economy.cs`, `CivilizationCodexPanel.cs`, `GrailTribulationModal.cs`, `IntegratedSession.cs`
+  - `tests/Core/DirectorCoreTests.cs`, `game/Assets/Game/Tests/PlayMode/RealmCommandPlayTests.cs`
+  - 신규 스크립트 `.meta` 3종 및 `docs/19_현재상태.md`, `docs/27_시스템목록_SYSTEMS-000.md`, `coordination/HANDOFF_LOG.md`, `WORKLOG.md`
+- **다음 할 일**:
+  - [ ] 전투 타격음·스킬 효과음·BGM 오디오 연출 보강
+  - [ ] 4종족 정점 기술·유물 축복·캠페인 서약 조합의 사람 장기 플레이 밸런스 점검 및 Steam 출시 검수

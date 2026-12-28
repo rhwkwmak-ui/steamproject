@@ -190,6 +190,11 @@ namespace LivingNation.ZeldaDirector
             return lastReports[(int)department];
         }
 
+        internal void AdjustHappiness(double delta)
+        {
+            Happiness = Math.Max(0.0, Math.Min(100.0, Happiness + delta));
+        }
+
         public bool ToggleMinister(MinisterDepartment department)
         {
             MinisterPolicy p = policies[(int)department];

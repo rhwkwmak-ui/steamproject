@@ -30,6 +30,7 @@ internal static class DirectorCoreTests
         Run("stage4_war_front_neutral_ally_safety_and_truce_recall", TestStage4WarFrontAndTruceRecall);
         Run("stage5_three_victories_leader_memory_and_keep_only_defeat", TestStage5VictoriesAndMemory);
         Run("review_events_passable_warfront_casualties_and_hero_return_detour", TestReviewAuditImprovements);
+        Run("fun_update_milestones_racial_apex_incidents_mutators_boons_and_oaths", TestFunUpdateFivePillars);
 
         Console.WriteLine(passed + "/" + total + " director core tests passed.");
         return passed == total ? 0 : 1;
@@ -781,5 +782,81 @@ internal static class DirectorCoreTests
         for (int step = 0; step < 60; step++)
             siegeTrib.Update(0.2, new GridCoord(7, 2), 9, 9, null, new DeterministicRng(7), null, null, step + 1, null, 0, siegeCivic);
         Expect(siegeTrib.KeepDamage > 0, "Monster navigating around corner must reach and damage 3x3 keep perimeter");
+    }
+
+    private static void TestFunUpdateFivePillars()
+    {
+        GameDefinitions defs = DiplomacyFixture.Definitions();
+        WorldDefinition worldDef = DiplomacyFixture.World();
+        MapDef map = DiplomacyFixture.Map();
+        var world = new IntegratedWorld(worldDef, defs, map, 0);
+        world.StartDirector(9090);
+
+        Stockpile stock = world.Player.City.Stock;
+        stock.Deposit("gold", 800);
+        stock.Deposit("wood", 300);
+        stock.Deposit("stone", 300);
+        stock.Deposit("iron", 300);
+        stock.Deposit("food", 300);
+
+        // 1) Pillar 1: Early-game milestone progression earns resources & emits MilestoneCompleted
+        var prog = world.Director.Progression;
+        Expect(prog.MilestoneStep == 0 && !prog.AllMilestonesCompleted, "Milestone should start at step 0");
+        int goldBefore = stock.Amount("gold");
+        var evs = new List<DirectorEvent>();
+        Expect(prog.EvaluateMilestones(true, 0, false, 0, false, world.Director.Hero.CastleCell, world.PlayerDirectorLedger, evs, 10), "Step 1 milestone should complete");
+        Expect(prog.MilestoneStep == 1 && stock.Amount("gold") > goldBefore, "Milestone 1 should advance and reward gold");
+        Expect(evs.Count == 1 && evs[0].Kind == DirectorEventKind.MilestoneCompleted, "MilestoneCompleted event expected");
+
+        // 2) Pillar 2: All 4 races have distinct doctrines & Racial Apex Tech boosts player combat units
+        var hDoc = KingdomProgressionSystem.GetRacialDoctrine("human");
+        var eDoc = KingdomProgressionSystem.GetRacialDoctrine("elf");
+        var dDoc = KingdomProgressionSystem.GetRacialDoctrine("druid");
+        var zDoc = KingdomProgressionSystem.GetRacialDoctrine("zerg");
+        Expect(hDoc.ApexTechName != eDoc.ApexTechName && dDoc.ApexTechName != zDoc.ApexTechName, "All 4 races must have distinct apex technologies");
+
+        string msg;
+        Expect(!world.TryResearchRacialApex(out msg), "Racial apex should require a prerequisite basic tech");
+        Expect(world.TryResearchTechnology("military", out msg), "Military tech research should succeed: " + msg);
+        int baseDef = world.Director.Tactical.Units[0].EffectiveDefense;
+        Expect(world.TryResearchTechnology("racial_apex", out msg), "Racial apex Lv.1 should succeed: " + msg);
+        Expect(prog.RacialApexTier == 1, "RacialApexTier should be 1");
+        world.Tick();
+        Expect(world.Director.Tactical.Units[0].EffectiveDefense >= baseDef + 3, "Human racial apex must raise unit defense by +3");
+
+        // 3) Pillar 4: Diplomatic incident personality encounter & resolution mutates real diplomacy state
+        int foreignIdx = (world.PlayerIndex + 1) % world.Nations.Count;
+        int opBefore = world.Diplomacy.Opinion(foreignIdx, world.PlayerIndex);
+        prog.TriggerIncident(foreignIdx, world.Nations[foreignIdx].Leader.name, "merchant", false, false, false, world.Director.Rng, world.Director.Hero.CastleCell, evs, 25);
+        Expect(prog.HasPendingIncident && prog.ActiveIncident.Kind == (int)DiplomaticIncidentKind.MerchantCaravan, "Merchant leader should trigger MerchantCaravan incident");
+        Expect(world.TryResolveDiplomaticIncident(0, out msg), "Resolving incident choice 0 should succeed: " + msg);
+        Expect(!prog.HasPendingIncident && prog.TotalIncidentsResolved == 1, "Incident should clear and increment resolved count");
+        Expect(world.Diplomacy.Opinion(foreignIdx, world.PlayerIndex) > opBefore, "Friendly caravan choice must raise opinion");
+
+        // 4) Pillar 5: Stage 4+ wave mutators, 3-choice Relic Boons, Campaign Oaths & snapshot determinism
+        var tribSnap = world.Director.Tribulation.Capture();
+        tribSnap.Stage = 6;
+        tribSnap.IsWaveActive = false;
+        world.Director.Tribulation.Restore(tribSnap);
+        world.Director.Tribulation.TriggerWaveNow(world.Director.Hero.CastleCell, 16, 16, world.Director.Rng, evs, 40);
+        Expect(world.Director.Tribulation.ActiveMutator == TribulationMutatorKind.ApexOverlord, "Stage 6 should roll ApexOverlord mutator");
+
+        prog.OfferThreeBoons(world.Director.Rng, world.Director.Hero.CastleCell, evs, 50);
+        Expect(prog.HasPendingBoonOffer && prog.GetOfferedBoon(0) != KingdomBoonKind.None, "Should offer 3 relic boons");
+        Expect(world.TryPickKingdomBoon(0, out msg), "Picking relic boon slot 0 should succeed: " + msg);
+        Expect(!prog.HasPendingBoonOffer && prog.UnlockedBoonCount == 1, "Picked boon must persist");
+
+        world.SetCampaignOath(CampaignOathKind.IronTrial);
+        Expect(prog.WaveRewardMultiplier() >= 1.50 && prog.WaveEnemyStatMultiplier() >= 1.20, "IronTrial oath must scale enemy & reward multipliers");
+
+        DirectorWorldSnapshot snap = world.Director.Capture();
+        DirectorWorldCoordinator restored = DirectorWorldCoordinator.Restore(DirectorRules.CreateDefaultExperimental(), snap);
+        Expect(restored.Progression.MilestoneStep == 1
+            && restored.Progression.RacialApexTier == 1
+            && restored.Progression.UnlockedBoonCount == 1
+            && restored.Progression.Oath == CampaignOathKind.IronTrial
+            && restored.Progression.TotalIncidentsResolved == 1
+            && restored.Tribulation.ActiveMutator == TribulationMutatorKind.ApexOverlord,
+            "Full progression/mutator/oath/boon snapshot must round-trip identically");
     }
 }

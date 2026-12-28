@@ -348,6 +348,7 @@ namespace LivingNation.ZeldaDirector
         }
 
         internal int TrainedTier = 1;
+        internal double CadenceMultiplier = 1.0;
 
         public void Update(
             double dt,
@@ -359,13 +360,14 @@ namespace LivingNation.ZeldaDirector
             long tick)
         {
             if (tactical == null || !DirectorValidation.IsFinitePositive(dt)) return;
+            double speedFactor = CadenceMultiplier > 0.1 ? (1.0 / CadenceMultiplier) : 1.0;
             for (int i = 0; i < spawners.Count; i++)
             {
                 CombatSpawnerBuilding s = spawners[i];
                 if (s.LastSpawnFlash > 0.0) s.LastSpawnFlash = Math.Max(0.0, s.LastSpawnFlash - dt);
                 if (!GlobalAutoSpawnEnabled || !s.AutoSpawnEnabled) continue;
 
-                s.CooldownRemaining -= dt;
+                s.CooldownRemaining -= (s.FactionIndex == playerFaction ? dt * speedFactor : dt);
                 if (s.CooldownRemaining > 0.0) continue;
 
                 int activeFriendly = CountFactionUnits(tactical, s.FactionIndex);

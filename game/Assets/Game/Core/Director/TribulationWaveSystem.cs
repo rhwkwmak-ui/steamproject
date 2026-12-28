@@ -64,6 +64,7 @@ namespace LivingNation.ZeldaDirector
         public int LastKeepDamage;
         public bool HasReport;
         public int TotalMonstersDefeated;
+        public int ActiveMutator;
         public TribulationMonsterSnapshot[] Monsters;
     }
 
@@ -78,6 +79,11 @@ namespace LivingNation.ZeldaDirector
         private readonly ReadOnlyCollection<TribulationMonster> monstersView;
         private readonly TerrainNavigator navigator = new TerrainNavigator();
         private int nextMonsterId = 1;
+        private double mutatorRegenAccum;
+        private double keepMendAccum;
+
+        internal KingdomProgressionSystem Progression;
+        internal string PlayerRaceId = "human";
 
         public void UseCityNavigation(LivingNation.Core.Sim.GridMap map, LivingNation.Core.Sim.Pathfinder paths)
         {
@@ -89,6 +95,7 @@ namespace LivingNation.ZeldaDirector
         public int KeepDamage { get; private set; }
         public int LastKeepDamage { get; private set; }
         public bool HasReport { get; private set; }
+        public TribulationMutatorKind ActiveMutator { get; private set; }
         public int WaveSize { get { return Math.Min(18, 3 + Stage * 2); } }
         public bool BossWave { get { return Stage % 3 == 0; } }
         public int LivingCount
@@ -139,9 +146,12 @@ namespace LivingNation.ZeldaDirector
             CountdownSeconds = 0.0;
 
             KeepDamage=0;
+            mutatorRegenAccum = 0.0;
+            ActiveMutator = RollMutator(Stage, rng);
             int count = WaveSize;
-            double scale = 1.0 + .14 * Math.Sqrt(Stage-1) + .02 * (Stage-1);
-            bool hasBoss = BossWave;
+            double oathEnemyMult = Progression != null ? Progression.WaveEnemyStatMultiplier() : 1.0;
+            double scale = (1.0 + .14 * Math.Sqrt(Stage-1) + .02 * (Stage-1)) * oathEnemyMult;
+            bool hasBoss = BossWave || ActiveMutator == TribulationMutatorKind.ApexOverlord;
 
             for (int i = 0; i < count; i++)
             {
@@ -151,25 +161,42 @@ namespace LivingNation.ZeldaDirector
                 navigator.FindReachableBorderSpawn(sx, sy, villageCenter.X, villageCenter.Y, mapWidth, mapHeight, out sx, out sy);
 
                 bool isBoss = hasBoss && i == count - 1;
-                string mName = isBoss ? ("제" + Stage + "기 고난의 마왕수") : ("고난의 약탈자 Lv." + Stage);
-                int hp = (int)Math.Round((isBoss ? 320 : 85) * scale);
+                string mName = isBoss
+                    ? (ActiveMutator == TribulationMutatorKind.ApexOverlord ? ("제" + Stage + "기 심연의 대군주") : ("제" + Stage + "기 고난의 마왕수"))
+                    : ("고난의 약탈자 Lv." + Stage);
+                double hpMult = (isBoss && ActiveMutator == TribulationMutatorKind.ApexOverlord) ? 1.25 : 1.0;
+                double defMult = ActiveMutator == TribulationMutatorKind.IronHide ? 1.25 : 1.0;
+                double spdMult = ActiveMutator == TribulationMutatorKind.SwiftRaiders ? 1.20 : 1.0;
+
+                int hp = (int)Math.Round((isBoss ? 320 : 85) * scale * hpMult);
                 int atk = (int)Math.Round((isBoss ? 28 : 11) * scale);
-                int def = (int)Math.Round((isBoss ? 8 : 3) * (1.0 + (Stage - 1) * 0.15));
-                double speed = isBoss ? 1.15 : 1.55;
+                int def = (int)Math.Round((isBoss ? 8 : 3) * (1.0 + (Stage - 1) * 0.15) * defMult);
+                double speed = (isBoss ? 1.15 : 1.55) * spdMult;
 
                 monsters.Add(new TribulationMonster(nextMonsterId++, mName, isBoss, hp, atk, def, speed, sx + 0.5, sy + 0.5));
             }
 
             if (events != null)
             {
+                string mutTag = ActiveMutator != TribulationMutatorKind.None
+                    ? (" · 변이: " + KingdomProgressionSystem.MutatorName(ActiveMutator))
+                    : "";
                 events.Add(new DirectorEvent(
                     tick,
                     DirectorEventKind.TribulationStarted,
                     Stage,
                     villageCenter,
                     count,
-                    "[고난의 시기 제" + Stage + "기] 외부 몬스터 " + count + "기가 마을을 습격합니다!"));
+                    "[고난의 시기 제" + Stage + "기" + mutTag + "] 외부 몬스터 " + count + "기가 마을을 습격합니다!"));
             }
+        }
+
+        private static TribulationMutatorKind RollMutator(int stage, DeterministicRng rng)
+        {
+            if (stage < 4) return TribulationMutatorKind.None;
+            if (stage % 6 == 0) return TribulationMutatorKind.ApexOverlord;
+            int roll = rng != null ? rng.NextInt(1, 5) : (1 + (stage % 4));
+            return (TribulationMutatorKind)roll;
         }
 
         public void Update(
@@ -205,12 +232,20 @@ namespace LivingNation.ZeldaDirector
 
             if (monsters.Count == 0)
             {
-                // Stage cleared! Award escalating rewards!
-                int goldReward = 100 + Stage * 65;
-                int woodReward = 35 + Stage * 20;
-                int stoneReward = 20 + Stage * 15;
-                int ironReward = 10 + Stage * 12;
-                int foodReward = 25 + Stage * 15;
+                // Stage cleared! Award escalating rewards (+ Oath / Boon / Mutator bonuses)!
+                double rewardMult = Progression != null ? Progression.WaveRewardMultiplier() : 1.0;
+                double goldBonus = ActiveMutator == TribulationMutatorKind.BountyCaravan ? 2.0
+                    : ActiveMutator == TribulationMutatorKind.SwiftRaiders ? 1.45
+                    : ActiveMutator == TribulationMutatorKind.ApexOverlord ? 1.50 : 1.0;
+                double mineralBonus = ActiveMutator == TribulationMutatorKind.IronHide ? 1.50
+                    : ActiveMutator == TribulationMutatorKind.ApexOverlord ? 1.35 : 1.0;
+                double bioBonus = ActiveMutator == TribulationMutatorKind.RegeneratingHorde ? 1.50 : 1.0;
+
+                int goldReward = (int)Math.Round((100 + Stage * 65) * rewardMult * goldBonus);
+                int woodReward = (int)Math.Round((35 + Stage * 20) * rewardMult * bioBonus);
+                int stoneReward = (int)Math.Round((20 + Stage * 15) * rewardMult * mineralBonus);
+                int ironReward = (int)Math.Round((10 + Stage * 12) * rewardMult * mineralBonus);
+                int foodReward = (int)Math.Round((25 + Stage * 15) * rewardMult * bioBonus);
                 if (playerLedger != null)
                 {
                     playerLedger.Deposit("gold", goldReward);
@@ -228,14 +263,43 @@ namespace LivingNation.ZeldaDirector
                     events.Add(new DirectorEvent(tick, DirectorEventKind.TribulationCleared, Stage, villageCenter, goldReward, msg));
 
                 Stage++;
+                ActiveMutator = TribulationMutatorKind.None;
                 IsWaveActive = false;
-                CountdownSeconds = Math.Min(360,RepeatCountdownSeconds+(Stage-2)*30);
+                double cdMult = Progression != null ? Progression.WaveCountdownMultiplier() : 1.0;
+                CountdownSeconds = Math.Min(360, (RepeatCountdownSeconds + (Stage - 2) * 30) * cdMult);
                 return;
             }
 
             ManagedStructure keep=null;
             if(civic!=null) foreach(var s in civic.Structures)
                 if(s.IsCapitalCastle){keep=s; break;}
+            // Passive keep self-repair from CitadelMasonry boon or Druid Apex doctrine
+            if (keep != null && keep.Durability < keep.MaxDurability && Progression != null)
+            {
+                int mendPower = Progression.BoonCount(KingdomBoonKind.CitadelMasonry) * 2
+                    + (PlayerRaceId == "druid" ? Progression.RacialApexTier : 0);
+                if (mendPower > 0)
+                {
+                    keepMendAccum += dt;
+                    if (keepMendAccum >= 4.0)
+                    {
+                        keepMendAccum -= 4.0;
+                        keep.Durability = Math.Min(keep.MaxDurability, keep.Durability + mendPower);
+                    }
+                }
+            }
+            // RegeneratingHorde mutator gentle HP regen
+            if (ActiveMutator == TribulationMutatorKind.RegeneratingHorde)
+            {
+                mutatorRegenAccum += dt;
+                if (mutatorRegenAccum >= 1.5)
+                {
+                    mutatorRegenAccum -= 1.5;
+                    for (int ri = 0; ri < monsters.Count; ri++)
+                        if (monsters[ri].Hp > 0 && monsters[ri].Hp < monsters[ri].MaxHp)
+                            monsters[ri].Hp = Math.Min(monsters[ri].MaxHp, monsters[ri].Hp + (monsters[ri].IsBoss ? 4 : 2));
+                }
+            }
             volley=Math.Max(0,volley-dt);
             if(keep!=null && volley<=0)
             {
@@ -245,7 +309,8 @@ namespace LivingNation.ZeldaDirector
                     double vx=front.X-villageCenter.X-.5,vy=front.Y-villageCenter.Y-.5;
                     if(vx*vx+vy*vy<=25)
                     {
-                        front.Hp-=18+4*civic.MilitaryResearchTier;
+                        double volleyMult = Progression != null ? Progression.KeepVolleyDamageMultiplier(PlayerRaceId) : 1.0;
+                        front.Hp -= (int)Math.Round((18 + 4 * civic.MilitaryResearchTier) * volleyMult);
                         volley=1;
                     }
                 }
@@ -366,6 +431,7 @@ namespace LivingNation.ZeldaDirector
                 KeepDamage=KeepDamage, LastKeepDamage=LastKeepDamage, HasReport=HasReport,
                 Fallen=Fallen, Volley=volley, NextMonsterId = nextMonsterId,
                 TotalMonstersDefeated = TotalMonstersDefeated,
+                ActiveMutator = (int)ActiveMutator,
                 Monsters = entries
             };
         }
@@ -384,6 +450,9 @@ namespace LivingNation.ZeldaDirector
             CountdownSeconds = Math.Max(0.0, save.CountdownSeconds);
             nextMonsterId = Math.Max(1, save.NextMonsterId);
             TotalMonstersDefeated = Math.Max(0, save.TotalMonstersDefeated);
+            ActiveMutator = Enum.IsDefined(typeof(TribulationMutatorKind), save.ActiveMutator)
+                ? (TribulationMutatorKind)save.ActiveMutator
+                : TribulationMutatorKind.None;
             if (save.Monsters == null) return;
             for (int i = 0; i < save.Monsters.Length; i++)
             {

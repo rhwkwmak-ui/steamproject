@@ -297,7 +297,12 @@ namespace LivingNation.ZeldaDirector
         TerritoryExpanded = 30,
         WarFrontOpened = 31,
         WarFrontClosed = 32,
-        CampaignVictory = 33
+        CampaignVictory = 33,
+        MilestoneCompleted = 34,
+        BoonOffered = 35,
+        BoonSelected = 36,
+        DiplomaticIncidentArrived = 37,
+        DiplomaticIncidentResolved = 38
     }
 
     public enum CombatUnitRole

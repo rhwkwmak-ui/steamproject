@@ -177,5 +177,61 @@ namespace LivingNation.Tests
             }
             finally { Object.Destroy(host); }
         }
+
+        [UnityTest]
+        public IEnumerator GrowthGuideEnvoyModalRelicBoonAndRacialApexWorkLive()
+        {
+            var host = new GameObject("Fun update UI verification");
+            try
+            {
+                var game = host.AddComponent<PrototypeBootstrap>();
+                yield return null;
+                yield return null;
+                var root = host.GetComponent<UIDocument>().rootVisualElement;
+                var d = game.World.Director;
+                var prog = d.Progression;
+
+                // 1) Early-game growth guide card is live and toggles collapse/expand cleanly
+                Assert.NotNull(root.Q("growth-guide-card"));
+                Press(root, "growth-guide-toggle");
+                yield return null;
+                Assert.AreEqual("펼치기", root.Q<Button>("growth-guide-toggle").text);
+                Press(root, "growth-guide-toggle");
+                yield return null;
+
+                // 2) Diplomatic Envoy incident pill appears, opens modal, and resolves choice 0 cleanly
+                int other = (game.World.PlayerIndex + 1) % game.World.Nations.Count;
+                prog.TriggerIncident(other, game.World.Nations[other].Leader.name, "merchant", false, false, false, d.Rng, d.Hero.CastleCell, null, d.TickCount);
+                yield return null;
+                var envoyPill = root.Q<Button>("envoy-alert-pill");
+                Assert.NotNull(envoyPill);
+                Assert.AreEqual(DisplayStyle.Flex, envoyPill.style.display.value);
+                Press(root, "envoy-alert-pill");
+                yield return null;
+                Assert.AreEqual(DisplayStyle.Flex, root.Q("diplomatic-incident-modal").style.display.value);
+                Press(root, "incident-choice-0");
+                yield return null;
+                Assert.IsFalse(prog.HasPendingIncident);
+                Assert.AreEqual(1, prog.TotalIncidentsResolved);
+
+                // 3) Relic Boon 3-choice pill appears, opens modal, and applies chosen boon
+                prog.OfferThreeBoons(d.Rng, d.Hero.CastleCell, null, d.TickCount);
+                yield return null;
+                Press(root, "boon-alert-pill");
+                yield return null;
+                Assert.AreEqual(DisplayStyle.Flex, root.Q("kingdom-boon-modal").style.display.value);
+                Press(root, "boon-choice-0");
+                yield return null;
+                Assert.IsFalse(prog.HasPendingBoonOffer);
+                Assert.AreEqual(1, prog.UnlockedBoonCount);
+
+                // 4) Codex Tech tab exposes the race-exclusive apex technology card
+                Press(root, "realm-tech");
+                yield return null;
+                Assert.NotNull(root.Q<Button>("codex-research-racial_apex"));
+                Press(root, "codex-close");
+            }
+            finally { Object.Destroy(host); }
+        }
     }
 }

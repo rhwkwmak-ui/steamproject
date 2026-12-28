@@ -30,6 +30,7 @@ namespace LivingNation.ZeldaDirector
         public TerritorySnapshot Territory;
         public WarFrontSnapshot WarFront;
         public VictorySnapshot Victory;
+        public KingdomProgressionSnapshot Progression;
     }
 
     public sealed class DirectorWorldCoordinator
@@ -48,6 +49,7 @@ namespace LivingNation.ZeldaDirector
         public readonly TerritoryExpansionSystem Territory;
         public readonly NationWarFrontSystem WarFront;
         public readonly VictoryProgressSystem Victory;
+        public readonly KingdomProgressionSystem Progression;
         public readonly CameraDirectorController CameraDirector;
 
         public ManagedStructure Keep
@@ -95,6 +97,7 @@ namespace LivingNation.ZeldaDirector
             Territory = new TerritoryExpansionSystem();
             WarFront = new NationWarFrontSystem();
             Victory = new VictoryProgressSystem();
+            Progression = new KingdomProgressionSystem();
             CameraDirector = new CameraDirectorController(castleCell.X + 0.5, castleCell.Y + 0.5);
         }
 
@@ -113,18 +116,26 @@ namespace LivingNation.ZeldaDirector
             string raceId = "human")
         {
             if (Tribulation.Fallen || !DirectorValidation.IsFinitePositive(dt)) return;
+            string activeRace = string.IsNullOrEmpty(raceId) ? "human" : raceId;
 
             Chemistry.Update(dt, hourOfDay, Rng, events, TickCount);
             bool hasSanctuary = (Chemistry.FlagsAt(Hero.CastleCell) & CellElementFlags.SanctuaryLit) != 0;
             Civic.Update(dt, PlayerFactionIndex, populationUsed, populationCap, warFatigue, hasSanctuary, playerLedger, events, TickCount);
             Spawners.TrainedTier = SpawnTier;
-            Spawners.Update(dt, PlayerFactionIndex, raceId ?? "human", RaceTechnology >= 2, Tactical, events, TickCount);
+            Spawners.CadenceMultiplier = Progression.SpawnerCadenceMultiplier(activeRace);
+            Spawners.Update(dt, PlayerFactionIndex, activeRace, RaceTechnology >= 2, Tactical, events, TickCount);
+            Tribulation.Progression = Progression;
+            Tribulation.PlayerRaceId = activeRace;
             Tribulation.Update(dt, Hero.CastleCell, Chemistry.Width, Chemistry.Height, playerLedger, Rng, GrailHeroes, events, TickCount,Tactical,PlayerFactionIndex,Civic);
             if(Tribulation.Fallen) return;
+            GrailHeroes.Progression = Progression;
+            GrailHeroes.PlayerRaceId = activeRace;
             GrailHeroes.Update(dt, Hero.CastleCell, Tribulation, events, TickCount,Tactical,PlayerFactionIndex);
             Tactical.Allies=GrailHeroes;
             Tactical.Raid=Tribulation;
             Tactical.ActiveWarFront=WarFront;
+            Tactical.Progression=Progression;
+            Tactical.PlayerRaceId=activeRace;
             Tactical.KeepCell=Hero.CastleCell;
             Tactical.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount, Civic.GetPolicy(MinisterDepartment.Defense));
             Hero.Update(dt, PlayerFactionIndex, playerLedger, events, TickCount);
@@ -161,7 +172,8 @@ namespace LivingNation.ZeldaDirector
                 Tribulation = Tribulation.Capture(),
                 Territory = Territory.Capture(),
                 WarFront = WarFront.Capture(),
-                Victory = Victory.Capture()
+                Victory = Victory.Capture(),
+                Progression = Progression.Capture()
             };
         }
 
@@ -199,6 +211,7 @@ namespace LivingNation.ZeldaDirector
             if (save.Territory != null) coordinator.Territory.Restore(save.Territory);
             if (save.WarFront != null) coordinator.WarFront.Restore(save.WarFront);
             if (save.Victory != null) coordinator.Victory.Restore(save.Victory);
+            if (save.Progression != null) coordinator.Progression.Restore(save.Progression);
             coordinator.Rng.Restore(save.RngState);
             coordinator.Patrons = save.Patrons;
             coordinator.DrillLevel = save.DrillLevel;

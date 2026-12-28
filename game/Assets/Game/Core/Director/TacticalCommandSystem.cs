@@ -76,6 +76,11 @@ namespace LivingNation.ZeldaDirector
         internal int RouteVersion = -1;
         internal GridCoord RouteStart, RouteGoal, NextCell;
         internal bool HasRoute;
+        internal double DoctrineAttackMult = 1.0;
+        internal int DoctrineDefenseBonus = 0;
+        internal double DoctrineMaxHpMult = 1.0;
+        internal double DoctrineMoveSpeedMult = 1.0;
+        internal double PassiveRegenAccum;
 
         internal CombatUnit(int id, int factionIndex, CombatUnitDef def, GridCoord spawn, GridCoord homeBase, RetreatPolicy policy)
         {
@@ -108,7 +113,8 @@ namespace LivingNation.ZeldaDirector
                 int stdTiers = Math.Min(2, Tier - 1);
                 int overTiers = Math.Max(0, Tier - 3);
                 int specBonus = Specialization == CombatSpecialization.BulwarkArmor ? (Tier >= 4 ? 65 : 45) : 0;
-                return Def.MaxHp + stdTiers * 25 + overTiers * 35 + specBonus;
+                int baseHp = Def.MaxHp + stdTiers * 25 + overTiers * 35 + specBonus;
+                return Math.Max(1, (int)Math.Round(baseHp * DoctrineMaxHpMult));
             }
         }
 
@@ -136,7 +142,7 @@ namespace LivingNation.ZeldaDirector
         {
             get
             {
-                double speed = Def.MoveSpeed;
+                double speed = Def.MoveSpeed * DoctrineMoveSpeedMult;
                 if (Def.Trait == CombatUnitTrait.WindstriderShot) speed *= 1.10;
                 if (Specialization == CombatSpecialization.SwiftVanguard) speed += (Tier >= 4 ? 0.90 : 0.65);
                 if (EntangledTicks > 0) speed *= 0.70;
@@ -160,7 +166,7 @@ namespace LivingNation.ZeldaDirector
                 int overTiers = Math.Max(0, Tier - 3);
                 int specBonus = Specialization == CombatSpecialization.DeadeyeWeapons ? (Tier >= 4 ? 11 : 7) : 0;
                 int raw = Def.Attack + stdTiers * 5 + overTiers * 7 + specBonus;
-                return Math.Max(1, (int)Math.Round(raw * moraleFactor * rationFactor * (Trained ? 1.20 : 1.0)));
+                return Math.Max(1, (int)Math.Round(raw * moraleFactor * rationFactor * DoctrineAttackMult * (Trained ? 1.20 : 1.0)));
             }
         }
 
@@ -174,7 +180,7 @@ namespace LivingNation.ZeldaDirector
                 int traitBonus = (Def.Trait == CombatUnitTrait.ShieldWall && ShieldWallActive) ? 3 : 0;
                 int specBonus = Specialization == CombatSpecialization.BulwarkArmor ? (Tier >= 4 ? 6 : 4) : 0;
                 int shredPenalty = CorrodedTicks > 0 ? 3 : 0;
-                return Math.Max(0, Def.Defense + stdTiers * 2 + overTiers * 3 + postBonus + traitBonus + specBonus - shredPenalty);
+                return Math.Max(0, Def.Defense + stdTiers * 2 + overTiers * 3 + postBonus + traitBonus + specBonus + DoctrineDefenseBonus - shredPenalty);
             }
         }
     }
@@ -274,6 +280,19 @@ namespace LivingNation.ZeldaDirector
         private Pathfinder paths;
         private readonly List<Cell> pathScratch = new List<Cell>();
         private readonly Cell[] routeGoal = new Cell[1];
+        internal KingdomProgressionSystem Progression;
+        internal string PlayerRaceId = "human";
+
+        public void BoostFactionMoraleAndHealth(int factionIndex, int moraleDelta, bool healToFull)
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                CombatUnit u = units[i];
+                if (u.FactionIndex != factionIndex || u.Hp <= 0) continue;
+                u.Morale = Math.Max(10, Math.Min(100, u.Morale + moraleDelta));
+                if (healToFull) u.Hp = u.EffectiveMaxHp;
+            }
+        }
 
         internal void UseCityNavigation(GridMap map, Pathfinder pathfinder)
         {
@@ -930,6 +949,36 @@ namespace LivingNation.ZeldaDirector
                 u.PreviousX = u.X;
                 u.PreviousY = u.Y;
                 if (u.Hp <= 0) continue;
+
+                // Refresh racial doctrine, apex tech, and relic boon multipliers for player forces.
+                if (Progression != null && u.FactionIndex == playerFactionIndex)
+                {
+                    int prevMax = u.EffectiveMaxHp;
+                    u.DoctrineAttackMult = Progression.UnitAttackMultiplier(PlayerRaceId, u.Def.Role);
+                    u.DoctrineDefenseBonus = Progression.UnitDefenseBonus(PlayerRaceId);
+                    u.DoctrineMaxHpMult = Progression.UnitMaxHpMultiplier(PlayerRaceId);
+                    u.DoctrineMoveSpeedMult = Progression.UnitMoveSpeedMultiplier(PlayerRaceId);
+                    int nextMax = u.EffectiveMaxHp;
+                    if (nextMax > prevMax) u.Hp = Math.Min(nextMax, u.Hp + (nextMax - prevMax));
+                    double regenRate = Progression.PassiveUnitRegenPerSecond + (PlayerRaceId == "druid" ? Progression.RacialApexTier * 1.2 : 0.0);
+                    if (regenRate > 0.0 && u.Hp < nextMax)
+                    {
+                        u.PassiveRegenAccum += regenRate * dt;
+                        int gain = (int)u.PassiveRegenAccum;
+                        if (gain > 0)
+                        {
+                            u.PassiveRegenAccum -= gain;
+                            u.Hp = Math.Min(nextMax, u.Hp + gain);
+                        }
+                    }
+                }
+                else
+                {
+                    u.DoctrineAttackMult = 1.0;
+                    u.DoctrineDefenseBonus = 0;
+                    u.DoctrineMaxHpMult = 1.0;
+                    u.DoctrineMoveSpeedMult = 1.0;
+                }
 
                 if (u.AttackCooldown > 0.0) u.AttackCooldown = Math.Max(0.0, u.AttackCooldown - dt);
                 if (u.EntangledTicks > 0) u.EntangledTicks--;

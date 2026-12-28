@@ -54,6 +54,7 @@ namespace LivingNation.Presentation
             techIcons["civic"] = CreateTechPixelIcon(0x62d4ff, 0xf6e28a, 3);
             techIcons["military"] = CreateTechPixelIcon(0xe85242, 0xd4e2f0, 4);
             techIcons["elite"] = CreateTechPixelIcon(0xb266ff, 0xffd858, 5);
+            techIcons["racial_apex"] = CreateTechPixelIcon(0x46e6ff, 0xffd452, 5);
 
             backdrop = new VisualElement { name = "civ-codex-modal", focusable = true };
             backdrop.style.position = Position.Absolute;
@@ -191,8 +192,9 @@ namespace LivingNation.Presentation
                 + " · 금화 " + stock.Amount("gold");
 
             var director = world.Director;
+            int apexTier = (director != null && director.Progression != null) ? director.Progression.RacialApexTier : 0;
             int research = director == null ? 0 : director.Civic.CivicResearchTier + director.Civic.MilitaryResearchTier
-                + (director.DrillLevel * 1000) + ((director.DrillLeft + 999) / 1000) * 20 + director.Civic.EconomyResearchTier + (director.HarvestResearched ? 1 : 0) + (director.RaceTechnology >= 2 ? 1 : 0);
+                + (director.DrillLevel * 1000) + ((director.DrillLeft + 999) / 1000) * 20 + director.Civic.EconomyResearchTier + (director.HarvestResearched ? 1 : 0) + (director.RaceTechnology >= 2 ? 1 : 0) + apexTier * 100;
             if (!force && stockSummary == displayedStock && city.Buildings.Count == displayedBuildings && displayedResearch == research)
                 return;
             displayedStock = stockSummary;
@@ -215,6 +217,25 @@ namespace LivingNation.Presentation
 
         private void BuildBuildingsCatalog(GameSimulation city)
         {
+            RacialDoctrineInfo doctrine = KingdomProgressionSystem.GetRacialDoctrine(world.Player.Race.id);
+            int syn = (world.Director != null && world.Director.Progression != null) ? world.Director.Progression.RacialSynergyCount : 0;
+            var banner = CardBox();
+            banner.style.width = Length.Percent(100);
+            banner.style.marginBottom = 8;
+            banner.style.backgroundColor = new Color(0.11f, 0.18f, 0.21f, 0.96f);
+            var bTitle = new Label("[" + world.Player.Race.name + " 고유 건축 교리] " + doctrine.DoctrineTitle + "  (현재 시너지 " + syn + "/3)");
+            bTitle.style.fontSize = 15;
+            bTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+            bTitle.style.color = new Color(1f, 0.88f, 0.48f);
+            var bDesc = new Label(doctrine.BuildingSynergySummary);
+            bDesc.style.fontSize = 13;
+            bDesc.style.color = new Color(0.84f, 0.94f, 0.90f);
+            bDesc.style.whiteSpace = WhiteSpace.Normal;
+            bDesc.style.marginTop = 3;
+            banner.Add(bTitle);
+            banner.Add(bDesc);
+            scrollBody.Add(banner);
+
             var grid = new VisualElement();
             grid.style.flexDirection = FlexDirection.Row;
             grid.style.flexWrap = Wrap.Wrap;
@@ -376,6 +397,15 @@ namespace LivingNation.Presentation
             else if (world.Player.Race.id == "elf" && recipe != null)
                 lines.Add("• 엘프 특성: 숲 인접 +15% · 호수/물 인접 +10% 수확 보너스");
 
+            if (world.Player.Race.id == "human" && (def.Id == "guild_market" || def.Id == "study_hall"))
+                lines.Add("• 인간 교리 시너지: 교역 수익 +8% · 학당 병력 사기 안정화");
+            else if (world.Player.Race.id == "elf" && (def.Id == "sun_garden" || def.Id == "elf_pool"))
+                lines.Add("• 엘프 교리 시너지: 보유마다 아군 원거리·정예 공격력 +8% (최대 +24%)");
+            else if (world.Player.Race.id == "druid" && (def.Id == "druid_tree" || def.Id == "public_bath"))
+                lines.Add("• 드루이드 교리 시너지: 보유마다 아군 전투 부대 자연 회복 +1.2 HP/초");
+            else if (world.Player.Race.id == "zerg" && def.Id == "zerg_nutrient")
+                lines.Add("• 저그 교리 시너지: 보유마다 전투 건물 자동 출격 주기 -8% 가속 (최대 -24%)");
+
             if (lines.Count == 0 && dto != null && !string.IsNullOrEmpty(dto.description))
                 lines.Add("• " + dto.description);
             return string.Join("\n", lines.ToArray());
@@ -456,6 +486,37 @@ namespace LivingNation.Presentation
                 "금화 " + IntegratedWorld.EliteUnlockGoldCost + " · 철 " + IntegratedWorld.EliteUnlockIronCost,
                 eliteDone,
                 !eliteDone && stock.Amount("gold") >= IntegratedWorld.EliteUnlockGoldCost && stock.Amount("iron") >= IntegratedWorld.EliteUnlockIronCost));
+
+            // Tech 6: Race-Exclusive Apex Doctrine (Lv 0..2)
+            if (dir != null && dir.Progression != null)
+            {
+                RacialDoctrineInfo doctrine = KingdomProgressionSystem.GetRacialDoctrine(world.Player.Race.id);
+                int apexLv = dir.Progression.RacialApexTier;
+                bool prereq = dir.RaceTechnology > 0
+                    || dir.Civic.EconomyResearchTier > 0
+                    || dir.Civic.MilitaryResearchTier > 0
+                    || dir.Civic.CivicResearchTier > 0;
+                int aGold, aIron, aSecAmt;
+                string aSecRes;
+                dir.Progression.GetNextRacialApexCost(out aGold, out aIron, out aSecAmt, out aSecRes);
+                string secLabel = aSecRes == "stone" ? "석재" : "목재";
+                string apexCost = apexLv >= KingdomProgressionSystem.MaxRacialApexTier
+                    ? "최고 단계 달성"
+                    : (!prereq ? "선행 조건: 기초 기술 1종 연구 필요" : ("금화 " + aGold + " · 철 " + aIron + " · " + secLabel + " " + aSecAmt));
+                bool apexAfford = apexLv < KingdomProgressionSystem.MaxRacialApexTier
+                    && prereq
+                    && stock.Amount("gold") >= aGold
+                    && stock.Amount("iron") >= aIron
+                    && stock.Amount(aSecRes) >= aSecAmt;
+                grid.Add(CreateTechCard(
+                    "racial_apex",
+                    "[" + world.Player.Race.name + " 고유 정점] " + doctrine.ApexTechName,
+                    "Lv." + apexLv + " / " + KingdomProgressionSystem.MaxRacialApexTier,
+                    doctrine.ApexTechEffectSummary + " (" + doctrine.MilitaryIdentitySummary + ")",
+                    apexCost,
+                    apexLv >= KingdomProgressionSystem.MaxRacialApexTier,
+                    apexAfford));
+            }
 
             scrollBody.Add(grid);
         }

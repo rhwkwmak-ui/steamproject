@@ -233,7 +233,86 @@ namespace LivingNation.Core.Sim
             {
                 return TryUnlockEliteDoctrine(out message);
             }
+            if (techId == "racial_apex")
+            {
+                return TryResearchRacialApex(out message);
+            }
             return director.Civic.TryDirectResearchBranch(techId, PlayerIndex, playerDirectorLedger, out message);
+        }
+
+        public bool TryResearchRacialApex(out string message)
+        {
+            if (!HasDirector || director.Progression == null)
+            {
+                message = "연구 시스템이 초기화되지 않았습니다.";
+                return false;
+            }
+            bool prereq = director.RaceTechnology > 0
+                || director.Civic.EconomyResearchTier > 0
+                || director.Civic.MilitaryResearchTier > 0
+                || director.Civic.CivicResearchTier > 0;
+            return director.Progression.TryResearchRacialApex(
+                Player.Race.id,
+                prereq,
+                director.Hero.CastleCell,
+                playerDirectorLedger,
+                director.EventsBuffer,
+                director.TickCount,
+                out message);
+        }
+
+        public bool TryPickKingdomBoon(int slotIndex, out string message)
+        {
+            if (!HasDirector || director.Progression == null)
+            {
+                message = "축복 시스템이 초기화되지 않았습니다.";
+                return false;
+            }
+            return director.Progression.PickBoon(
+                slotIndex,
+                director.Keep,
+                director.Hero.CastleCell,
+                director.EventsBuffer,
+                director.TickCount,
+                out message);
+        }
+
+        public void SetCampaignOath(CampaignOathKind oath)
+        {
+            if (!HasDirector || director.Progression == null) return;
+            director.Progression.SetCampaignOath(oath);
+        }
+
+        public bool TryResolveDiplomaticIncident(int choiceIndex, out string message)
+        {
+            if (!HasDirector || director.Progression == null || !director.Progression.HasPendingIncident)
+            {
+                message = "처리할 외교 사건이 없습니다.";
+                return false;
+            }
+            DiplomaticIncidentResolution res;
+            bool ok = director.Progression.ResolveActiveIncident(
+                choiceIndex,
+                playerDirectorLedger,
+                director.Hero.CastleCell,
+                director.EventsBuffer,
+                director.TickCount,
+                out res);
+            message = res != null ? res.Summary : "외교 선택을 처리할 수 없습니다.";
+            if (!ok || res == null) return false;
+
+            if (Diplomacy != null && res.NationIndex >= 0 && res.NationIndex < Nations.Count && res.NationIndex != PlayerIndex)
+            {
+                if (res.OpinionDelta != 0) DiplomacyEngine.Opinion(this, res.NationIndex, PlayerIndex, res.OpinionDelta);
+                if (res.TrustDelta != 0) DiplomacyEngine.Trust(this, res.NationIndex, PlayerIndex, res.TrustDelta);
+                if (res.CredibilityDelta != 0) DiplomacyEngine.Credibility(this, PlayerIndex, res.CredibilityDelta);
+                if (res.TensionDelta != 0) DiplomacyEngine.Tension(this, PlayerIndex, res.NationIndex, res.TensionDelta);
+                DiplomacyEngine.Record(this, "RoyalEnvoy", PlayerIndex, res.NationIndex, res.CredibilityDelta, res.Summary, false);
+            }
+            if (res.HappinessDelta != 0) director.Civic.AdjustHappiness(res.HappinessDelta);
+            if (res.MoraleDelta != 0 || res.HealAllUnits)
+                director.Tactical.BoostFactionMoraleAndHealth(PlayerIndex, res.MoraleDelta, res.HealAllUnits);
+            return true;
         }
 
         private static int FindNearPassableRegion(GameSimulation city, GridCoord anchor)
@@ -312,6 +391,11 @@ namespace LivingNation.Core.Sim
                     director.Chemistry.SetFlammable(new GridCoord(node.Cell.X, node.Cell.Y), true);
             }
 
+            int racialSynergy = 0;
+            int nutrientCount = 0;
+            int elfSanctuaryCount = 0;
+            int druidGroveCount = 0;
+            int humanGuildCount = 0;
             for (int i = 0; i < city.Buildings.Count; i++)
             {
                 Building b = city.Buildings[i];
@@ -321,6 +405,49 @@ namespace LivingNation.Core.Sim
                 for (int y = 0; y < b.Def.Size; y++)
                     for (int x = 0; x < b.Def.Size; x++)
                         director.Chemistry.SetFlammable(new GridCoord(b.Origin.X + x, b.Origin.Y + y), !isCastle);
+
+                if (b.Def.Id == "zerg_nutrient") nutrientCount++;
+                else if (b.Def.Id == "sun_garden" || b.Def.Id == "elf_pool") elfSanctuaryCount++;
+                else if (b.Def.Id == "druid_tree" || b.Def.Id == "public_bath") druidGroveCount++;
+                else if (b.Def.Id == "guild_market" || b.Def.Id == "study_hall") humanGuildCount++;
+            }
+
+            if (director.Progression != null)
+            {
+                string rid = Player.Race.id;
+                if (rid == "zerg")
+                {
+                    racialSynergy = Math.Min(3, nutrientCount);
+                    director.Progression.SpawnerCooldownMultiplier = Math.Max(0.76, 1.0 - racialSynergy * 0.08);
+                    director.Progression.PassiveUnitRegenPerSecond = 0.0;
+                    director.Progression.RacialRangedAttackMultiplier = 1.0;
+                    director.Progression.RacialTradeGoldMultiplier = 1.0;
+                }
+                else if (rid == "elf")
+                {
+                    racialSynergy = Math.Min(3, elfSanctuaryCount);
+                    director.Progression.SpawnerCooldownMultiplier = 1.0;
+                    director.Progression.PassiveUnitRegenPerSecond = 0.0;
+                    director.Progression.RacialRangedAttackMultiplier = 1.0 + racialSynergy * 0.08;
+                    director.Progression.RacialTradeGoldMultiplier = 1.0;
+                }
+                else if (rid == "druid")
+                {
+                    racialSynergy = Math.Min(3, druidGroveCount);
+                    director.Progression.SpawnerCooldownMultiplier = 1.0;
+                    director.Progression.PassiveUnitRegenPerSecond = racialSynergy * 1.2;
+                    director.Progression.RacialRangedAttackMultiplier = 1.0;
+                    director.Progression.RacialTradeGoldMultiplier = 1.0;
+                }
+                else
+                {
+                    racialSynergy = Math.Min(3, humanGuildCount);
+                    director.Progression.SpawnerCooldownMultiplier = 1.0;
+                    director.Progression.PassiveUnitRegenPerSecond = 0.0;
+                    director.Progression.RacialRangedAttackMultiplier = 1.0;
+                    director.Progression.RacialTradeGoldMultiplier = 1.0 + racialSynergy * 0.08;
+                }
+                director.Progression.RacialSynergyCount = racialSynergy;
             }
 
             Unit hero = city.LeaderHero;
@@ -360,6 +487,82 @@ namespace LivingNation.Core.Sim
             if (director.Victory != null && TickCount % 25 == 0)
             {
                 director.Victory.Evaluate(PlayerIndex, director, playerDirectorLedger, Diplomacy, true, director.EventsBuffer, director.TickCount);
+            }
+            if (director.Progression != null)
+            {
+                if (TickCount % 10 == 0)
+                {
+                    int completedCount = 0;
+                    for (int i = 0; i < city.Buildings.Count; i++)
+                        if (city.Buildings[i].Completed) completedCount++;
+                    bool hasResearch = director.RaceTechnology > 0
+                        || director.Civic.EconomyResearchTier > 0
+                        || director.Civic.CivicResearchTier > 0
+                        || director.Civic.MilitaryResearchTier > 0
+                        || director.DrillLevel > 0
+                        || director.Progression.RacialApexTier > 0;
+                    bool hasZoneOrTreaty = false;
+                    for (int i = 0; i < director.Tactical.Zones.Count; i++)
+                        if (director.Tactical.Zones[i].OwnerFaction == PlayerIndex) { hasZoneOrTreaty = true; break; }
+                    if (!hasZoneOrTreaty && Diplomacy != null)
+                    {
+                        for (int n = 0; n < Nations.Count; n++)
+                        {
+                            if (n == PlayerIndex) continue;
+                            var pair = Diplomacy.Pair(PlayerIndex, n);
+                            if (pair != null && pair.Treaties != TreatyFlags.None) { hasZoneOrTreaty = true; break; }
+                        }
+                    }
+                    director.Progression.EvaluateMilestones(
+                        HasFrontierFarm() || completedCount >= 2,
+                        director.Tribulation.HighestClearedStage,
+                        hasResearch,
+                        director.GrailHeroes.TotalSummons,
+                        hasZoneOrTreaty,
+                        director.Hero.CastleCell,
+                        playerDirectorLedger,
+                        director.EventsBuffer,
+                        director.TickCount);
+
+                    director.Progression.CheckAndOfferBossBoon(
+                        director.Tribulation.HighestClearedStage,
+                        director.Victory != null && director.Victory.Achieved != CampaignVictoryKind.None,
+                        director.Rng,
+                        director.Hero.CastleCell,
+                        director.EventsBuffer,
+                        director.TickCount);
+                }
+
+                // Diplomatic envoy incidents: calm periodic foreign leader encounters based on personality & world state
+                int candIdx = -1;
+                string candName = null;
+                string candPers = null;
+                bool candWar = false;
+                bool candRebuild = false;
+                bool candAllied = false;
+                if (Diplomacy != null && Nations.Count > 1 && !director.Progression.HasPendingIncident && director.Progression.IncidentCooldownSeconds <= city.TickSeconds * 2.0)
+                {
+                    int pick = director.Rng.NextInt(0, Nations.Count - 1);
+                    if (pick >= PlayerIndex) pick++;
+                    candIdx = pick;
+                    candName = Nations[pick].Leader.name;
+                    candPers = Nations[pick].Leader.personality;
+                    candWar = Diplomacy.WarBetween(PlayerIndex, pick) != null;
+                    candRebuild = Rebuilding(pick);
+                    candAllied = Diplomacy.Allied(PlayerIndex, pick);
+                }
+                director.Progression.TickIncidentTimer(
+                    city.TickSeconds,
+                    candIdx,
+                    candName,
+                    candPers,
+                    candWar,
+                    candRebuild,
+                    candAllied,
+                    director.Rng,
+                    director.Hero.CastleCell,
+                    director.EventsBuffer,
+                    director.TickCount);
             }
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())
@@ -411,7 +614,8 @@ namespace LivingNation.Core.Sim
             if (!HasDirector || nation != Player || building == null) return 1.0;
             double chem = director.Chemistry.GetCropYieldMultiplier(new GridCoord(building.Origin.X, building.Origin.Y), building.Def.Size);
             double civic = director.Civic.ProductivityFactor;
-            return chem * civic * (director.HarvestResearched ? HeritageYield : 1.0);
+            double prog = director.Progression != null ? director.Progression.EconomyYieldMultiplier() : 1.0;
+            return chem * civic * prog * (director.HarvestResearched ? HeritageYield : 1.0);
         }
     }
 }

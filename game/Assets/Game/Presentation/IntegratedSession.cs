@@ -18,6 +18,13 @@ namespace LivingNation.Presentation
             ReplaceSession(FoundWorld(index),
                 new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame));
         }
+        private void NewSessionWithOath(int index, LivingNation.ZeldaDirector.CampaignOathKind oath)
+        {
+            var fresh = FoundWorld(index);
+            fresh.SetCampaignOath(oath);
+            ReplaceSession(fresh,
+                new SimClock(setup.Definitions.Rules.TicksPerSecond, setup.Config.rules.maxTicksPerFrame));
+        }
         private void LoadSession()
         {
             SimClock restoredClock;

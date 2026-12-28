@@ -36,7 +36,7 @@ namespace LivingNation.Presentation
         {
             get
             {
-                return VictoryOpen || CommandOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
+                return VictoryOpen || ProgressionModalOpen || CommandOpen || (grailModal != null && grailModal.IsOpen) || (overlay != null && overlay.IsOpen)
                     || (atlas != null && atlas.IsOpen)
                     || (settingsModal != null && settingsModal.IsOpen)
                     || (codexPanel != null && codexPanel.IsOpen);

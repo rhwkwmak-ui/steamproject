@@ -27,6 +27,11 @@ namespace LivingNation.Presentation
         private Vector3 topFocus;
         private float topSize;
         private float heroSize;
+        private float shakeIntensity;
+        private float shakeDuration;
+        private float shakeRemaining;
+        private float shakePhase;
+        private Vector3 shakeOffset;
         public PlayCameraMode Mode { get; private set; }
         public float MaxFreeMapZoom { get { return Mathf.Max(settings.maxZoom, 24f); } }
         public float PanSpeedMultiplier { get { return panSpeedMultiplier; } set { panSpeedMultiplier = Mathf.Clamp(value, 0.5f, 3.5f); } }
@@ -193,6 +198,39 @@ namespace LivingNation.Presentation
             Apply();
         }
 
+        public void AddShake(float intensity, float duration)
+        {
+            if (intensity <= 0f || duration <= 0f) return;
+            if (intensity >= shakeIntensity || shakeRemaining <= 0f)
+            {
+                shakeIntensity = Mathf.Clamp(intensity, 0.02f, 0.45f);
+                shakeDuration = Mathf.Clamp(duration, 0.05f, 0.65f);
+                shakeRemaining = shakeDuration;
+            }
+        }
+
+        public void TickShake(float dt)
+        {
+            if (shakeRemaining <= 0f) return;
+            shakeRemaining = Mathf.Max(0f, shakeRemaining - Mathf.Max(0f, dt));
+            if (shakeRemaining <= 0f)
+            {
+                shakeIntensity = 0f;
+                shakeOffset = Vector3.zero;
+                Apply();
+                return;
+            }
+            shakePhase += dt * 58f;
+            float decay = shakeRemaining / Mathf.Max(0.01f, shakeDuration);
+            float amp = shakeIntensity * decay * decay;
+            Quaternion rotation = Mode == PlayCameraMode.TopView
+                ? Quaternion.Euler(55f, IsoProjection.Yaw, 0f) : IsoProjection.Billboard;
+            Vector3 right = rotation * Vector3.right;
+            Vector3 up = rotation * Vector3.up;
+            shakeOffset = right * (Mathf.Sin(shakePhase * 1.3f) * amp) + up * (Mathf.Cos(shakePhase * 1.9f) * amp * 0.7f);
+            Apply();
+        }
+
         private void Apply()
         {
             float distance = Distance;
@@ -200,7 +238,7 @@ namespace LivingNation.Presentation
             Quaternion rotation = Mode == PlayCameraMode.TopView
                 ? Quaternion.Euler(55f, IsoProjection.Yaw, 0f) : IsoProjection.Billboard;
             Camera.transform.rotation = rotation;
-            Camera.transform.position = focus - (rotation * Vector3.forward) * distance;
+            Camera.transform.position = focus - (rotation * Vector3.forward) * distance + shakeOffset;
             Camera.nearClipPlane = Mathf.Max(0.5f, distance * 0.25f);
             Camera.farClipPlane = distance * 3f + 60f;
             lens.FocusDistance = distance;

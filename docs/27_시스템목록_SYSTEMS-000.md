@@ -152,3 +152,14 @@ UI·AI는 동일한 명령 경계로 요청한다. 코어가 현재 상태에서
 |---|---|---|
 | 캠페인 승리 엔딩 헌장 & 장관 즉시 위임 | 승리 달성 시 연대기 에필로그·통계·계속 통치/새 왕국 시작 모달(`campaign-victory-modal`), 장관별 위임 ON/OFF 및 방침 즉시 전환 | `Presentation/PrototypeBootstrap.Economy`·`PrototypeBootstrap` |
 | 지형 경로 코너 우회 & 전선 안전 보강 | `Pathfinder` 첫 경유 칸(`routeScratch[0]`) 정렬, 본성 연결 구역(`RegionOf`) 외곽 스폰, `3×3` 본성 외곽 공성 판정, 전선 통행 가능 칸 보정 및 아군 전사 ID 직렬화 | `Core/Director/TerrainNavigator`·`TribulationWaveSystem`·`NationWarFrontSystem`·`TacticalCommandSystem`·`GrailHeroSystem` |
+
+
+## 추가 갱신 — 5대 재미·완성도 고도화 (2026-12-28 [Antigravity])
+
+| 시스템 | 소유하는 것·입출력 | 현재 구현 |
+|---|---|---|
+| 초반 5장 마일스톤 & 성장 안내 | 실제 성취 기반 5단계 목표·보상, 우측 상단 접이식 성장 카드·바로 실행 버튼 | `Core/Director/KingdomProgressionSystem` + `Presentation/PrototypeBootstrap.Progression` (`DirectorWorldSnapshot.Progression` 선택 필드) |
+| 종족 고유 교리 & 정점 기술 | 4종족 건물 시너지(`RacialSynergyCount`) 및 전용 정점 기술(`racial_apex` Lv.1~2), 전투/출격/재생/포병 실시간 배율 | `Core/Director/KingdomProgressionSystem`·`TacticalCommandSystem`·`CombatSpawnerSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/CivilizationCodexPanel` |
+| 전투 스킬 VFX & 타격감 | 스킬 4종·성배 영웅 9종 충격파/광선 버스트 풀, 카메라 히트 셰이크, 피격 스쿼시 반동, 풀링 플로팅 데미지 팝업 | `Presentation/PrototypeMapView.Vfx`·`PrototypeMapView.Director`·`CameraRig`·`PrototypeBootstrap.Progression` |
+| 왕실 외교 사건(지도자 성격) | 6종 성격별 외교 사건·3지선다 선택지 및 실제 외교 수치/자원/사기 반영 | `Core/Director/KingdomProgressionSystem` + `Core/Sim/IntegratedWorld.Director` + `Presentation/PrototypeBootstrap.Progression` |
+| 후반 변이·유물 축복·캠페인 서약 | 4차+ 습격 변이 5종, 보스/승리 3지선다 유물 축복 6종(중첩), 반복 플레이 서약 4종 | `Core/Director/KingdomProgressionSystem`·`TribulationWaveSystem` + `Presentation/GrailTribulationModal`·`PrototypeBootstrap.Economy`·`IntegratedSession` |

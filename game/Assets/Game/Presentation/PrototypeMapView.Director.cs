@@ -18,6 +18,8 @@ namespace LivingNation.Presentation
             public SpriteRenderer RationFill;
             public int PreviousHealth;
             public float FeedbackEnds;
+            public float PreviousCastFlash;
+            public bool LastHitWasDamage;
             public SpriteRenderer SpecCrest;
             public SpriteRenderer Projectile;
             public MeshFilter ShadowFilter;
@@ -101,6 +103,7 @@ namespace LivingNation.Presentation
             SyncNeighborRealms(world, alpha, simTime);
             SyncChemistryTiles(dir, simTime);
             SyncWeatherParticles(dir.Chemistry.CurrentWeather, dir.Chemistry.CurrentPhase, cameraFocusIso, simTime);
+            UpdateCombatBursts(simTime);
         }
 
         private void ApplyForegroundOcclusionCutout(IntegratedWorld world, GameSimulation sim, SelectionState selection)
@@ -194,20 +197,41 @@ namespace LivingNation.Presentation
                     if (v.ShadowFilter != null) ShowShadow(v.ShadowFilter, v.ShadowRenderer, frame);
                 }
 
-                // Scale slightly up by upgrade tier (Tier 1..5) so veterans look imposing!
+                // Scale slightly up by upgrade tier (Tier 1..5) + juicy hit-recoil squash-and-stretch!
                 if (v.PreviousHealth > 0 && u.Hp != v.PreviousHealth)
                 {
-                    v.FeedbackEnds = simTime + .16f;
-                    v.Body.color = u.Hp < v.PreviousHealth ? new Color(1f,.48f,.42f) : new Color(.54f,1f,.72f);
+                    int delta = u.Hp - v.PreviousHealth;
+                    bool damaged = delta < 0;
+                    v.LastHitWasDamage = damaged;
+                    v.FeedbackEnds = simTime + .18f;
+                    v.Body.color = damaged ? new Color(1f, .42f, .36f) : new Color(.48f, 1f, .68f);
+                    if (damaged)
+                        SpawnImpactBurst(mx, my, new Color(1f, 0.62f, 0.30f, 0.85f), 0.95f, 0.22f, false, simTime);
+                    if (OnCombatFeedback != null && Mathf.Abs(delta) >= 2)
+                        OnCombatFeedback(iso, Mathf.Abs(delta), Mathf.Abs(delta) >= 35, !damaged);
                 }
-                if (v.FeedbackEnds > 0 && simTime >= v.FeedbackEnds)
+                float hitPunchX = 1f;
+                float hitPunchY = 1f;
+                float hitHop = 0f;
+                if (v.FeedbackEnds > 0)
                 {
-                    v.Body.color = Color.white;
-                    v.FeedbackEnds = 0;
+                    if (simTime >= v.FeedbackEnds)
+                    {
+                        v.Body.color = Color.white;
+                        v.FeedbackEnds = 0;
+                    }
+                    else if (v.LastHitWasDamage)
+                    {
+                        float p = Mathf.Clamp01((v.FeedbackEnds - simTime) / 0.18f);
+                        hitPunchX = 1f + 0.18f * p;
+                        hitPunchY = 1f - 0.14f * p;
+                        hitHop = 0.08f * p;
+                    }
                 }
                 v.PreviousHealth = u.Hp;
                 float tierScale = 1f + (u.Tier - 1) * 0.08f;
-                v.Body.transform.localScale = new Vector3(tierScale, tierScale, 1f);
+                v.Body.transform.localScale = new Vector3(tierScale * hitPunchX, tierScale * hitPunchY, 1f);
+                v.Body.transform.localPosition = new Vector3(0f, hitHop, 0f);
 
                 int order = IsoProjection.SortOrder(iso.y, 2);
                 v.Body.sortingOrder = order;
@@ -768,7 +792,15 @@ namespace LivingNation.Presentation
                         h.ArchetypeId=="shadow_blade"?new Color(.85f,.28f,1):
                         h.ArchetypeId=="storm_sage" || h.ArchetypeId=="moon_archer"?new Color(.35f,.86f,1):
                         h.ArchetypeId=="sun_paladin" || h.ArchetypeId=="ancient_wyrm"?new Color(1,.34f,.08f):new Color(1,.86f,.38f);
+                    // Trigger an expanding impact ring on each fresh hero cast!
+                    if (h.Flash > v.PreviousCastFlash + 0.05)
+                    {
+                        bool pillar = h.ArchetypeId == "storm_sage" || h.ArchetypeId == "holy_judge" || h.ArchetypeId == "ancient_wyrm";
+                        float radius = (h.ArchetypeId == "storm_sage" || h.ArchetypeId == "ancient_wyrm" || h.ArchetypeId == "tide_keeper") ? 2.4f : 1.45f;
+                        SpawnImpactBurst((float)h.CastX, (float)h.CastY, v.Projectile.color, radius, 0.36f, pillar, simTime);
+                    }
                 }
+                v.PreviousCastFlash = (float)h.Flash;
                 v.Body.sprite = CrownArt.Hero(h.ArchetypeId, animTick + h.Id, h.X != h.PreviousX || h.Y != h.PreviousY, h.AttackCooldown);
                 float scale = 0.95f + h.StarGrade * 0.12f;
                 v.Body.transform.localScale = Vector3.one * scale;
@@ -821,8 +853,33 @@ namespace LivingNation.Presentation
                 if (HideCharactersInMapView) continue;
 
                 v.Body.sprite = CrownArt.Actor(m.IsBoss ? 25 : 24, animTick + m.Id, m.X != m.PreviousX || m.Y != m.PreviousY);
-                v.Body.color = m.IsBoss ? new Color(1f, 0.55f, 0.48f) : Color.white;
-                v.Body.transform.localScale = Vector3.one * (m.IsBoss ? 1.45f : 1.0f);
+                if (v.PreviousHealth > 0 && m.Hp != v.PreviousHealth)
+                {
+                    int delta = m.Hp - v.PreviousHealth;
+                    bool damaged = delta < 0;
+                    v.LastHitWasDamage = damaged;
+                    v.FeedbackEnds = simTime + 0.16f;
+                    if (damaged)
+                        SpawnImpactBurst(mx, my, m.IsBoss ? new Color(1f, 0.42f, 0.20f, 0.92f) : new Color(1f, 0.78f, 0.32f, 0.85f), m.IsBoss ? 1.55f : 1.0f, 0.24f, false, simTime);
+                    if (OnCombatFeedback != null && Mathf.Abs(delta) >= 2)
+                        OnCombatFeedback(iso, Mathf.Abs(delta), Mathf.Abs(delta) >= 40 || m.IsBoss, !damaged);
+                }
+                v.PreviousHealth = m.Hp;
+                float baseScale = m.IsBoss ? 1.45f : 1.0f;
+                if (v.FeedbackEnds > 0 && simTime < v.FeedbackEnds)
+                {
+                    float p = Mathf.Clamp01((v.FeedbackEnds - simTime) / 0.16f);
+                    v.Body.color = v.LastHitWasDamage ? Color.Lerp(Color.white, new Color(1f, 0.28f, 0.22f), p) : new Color(0.55f, 1f, 0.65f);
+                    v.Body.transform.localScale = new Vector3(baseScale * (1f + 0.18f * p), baseScale * (1f - 0.12f * p), 1f);
+                    v.Body.transform.localPosition = new Vector3(0f, 0.08f * p, 0f);
+                }
+                else
+                {
+                    v.FeedbackEnds = 0f;
+                    v.Body.color = m.IsBoss ? new Color(1f, 0.55f, 0.48f) : Color.white;
+                    v.Body.transform.localScale = Vector3.one * baseScale;
+                    v.Body.transform.localPosition = Vector3.zero;
+                }
                 v.Body.sortingOrder = IsoProjection.SortOrder(iso.y, 2);
                 v.Ring.sortingOrder = v.Body.sortingOrder - 1;
                 float hpFrac = Mathf.Clamp01((float)m.Hp / Mathf.Max(1, m.MaxHp));

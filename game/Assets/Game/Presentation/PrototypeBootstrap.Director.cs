@@ -58,10 +58,14 @@ namespace LivingNation.Presentation
 
             // Spawn orders are set on founding only. Restored games keep their saved orders.
             if (sim != null) sim.AutoGatherIdleWorkers = true;
+            InitializeProgressionPresentation();
         }
 
         private void UpdateDirectorPresentation(float now)
         {
+            float simTime = (float)(sim.ElapsedSeconds + clock.Alpha * sim.TickSeconds);
+            if (rig != null) rig.TickShake(Time.unscaledDeltaTime);
+
             if (world != null && world.HasDirector)
             {
                 directorEvents.Clear();
@@ -76,11 +80,36 @@ namespace LivingNation.Presentation
                         || ev.Kind == DirectorEventKind.TribulationStarted;
                     if (!string.IsNullOrEmpty(ev.Message))
                         hud.ShowNotice(ev.Message, warn, now);
+
+                    // Juicy combat skill & celebration VFX + damped camera hit-shake!
+                    if (view != null)
+                    {
+                        if (ev.Kind == DirectorEventKind.HeroSkillCast)
+                        {
+                            HeroSkillKind sk = (HeroSkillKind)ev.EntityId;
+                            view.SpawnSkillBurst(sk, ev.Cell, simTime);
+                            if (rig != null) rig.AddShake(sk == HeroSkillKind.ThunderSeal ? 0.16f : 0.09f, 0.22f);
+                        }
+                        else if (ev.Kind == DirectorEventKind.BossDefeated || ev.Kind == DirectorEventKind.TribulationCleared)
+                        {
+                            view.SpawnCelebrationBurst(ev.Cell, new Color(1f, 0.86f, 0.30f, 0.95f), simTime);
+                            if (rig != null) rig.AddShake(0.14f, 0.24f);
+                        }
+                        else if (ev.Kind == DirectorEventKind.MilestoneCompleted || ev.Kind == DirectorEventKind.BoonSelected || ev.Kind == DirectorEventKind.TerritoryExpanded)
+                        {
+                            view.SpawnCelebrationBurst(ev.Cell, new Color(0.45f, 0.96f, 1f, 0.92f), simTime);
+                        }
+                        else if (ev.Kind == DirectorEventKind.TribulationStarted)
+                        {
+                            if (rig != null) rig.AddShake(0.10f, 0.20f);
+                        }
+                    }
                 }
             }
 
-            float simTime = (float)(sim.ElapsedSeconds + clock.Alpha * sim.TickSeconds);
             view.SyncDirector(world, sim, clock.Alpha, input.Selection, rig.FocusIso, simTime);
+            UpdateCombatPopups(now);
+            RefreshProgressionHud(now);
             UpdateDioramaAtmosphere(now);
 
             if (directorHud != null)
@@ -147,6 +176,7 @@ namespace LivingNation.Presentation
 
         private bool CancelDirectorTools()
         {
+            if (ProgressionModalOpen) { CloseProgressionModals(); return true; }
             if (grailModal != null && grailModal.IsOpen) { grailModal.Close(); return true; }
             if (settingsModal != null && settingsModal.IsOpen) { settingsModal.Close(); return true; }
             if (codexPanel != null && codexPanel.IsOpen) { codexPanel.Close(); return true; }

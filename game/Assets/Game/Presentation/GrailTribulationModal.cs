@@ -241,12 +241,18 @@ namespace LivingNation.Presentation
                         ?"  ·  보수 한 번에 내구도 최대 40 회복":"  ·  다음 습격을 준비하세요.");
             }
             string wave=trib.Stage+"차 "+(trib.BossWave?"보스 습격":"습격");
+            string mutNote = trib.ActiveMutator != TribulationMutatorKind.None
+                ? (" · 변이: " + KingdomProgressionSystem.MutatorName(trib.ActiveMutator))
+                : "";
+            string progNote = dir.Progression != null
+                ? (" · 서약: " + KingdomProgressionSystem.OathName(dir.Progression.Oath) + " · 유물 축복 " + dir.Progression.UnlockedBoonCount + "개")
+                : "";
             string report=trib.HasReport
                 ? trib.HighestClearedStage+"차 격퇴  ·  "+(trib.LastKeepDamage==0?"본성 무피해":"본성 피해 "+trib.LastKeepDamage)
                 : "영웅과 자동 출격 병력이 본성을 방어합니다.";
             tribulationLabel.text=trib.IsWaveActive
-                ? wave+"  ·  남은 적 "+trib.LivingCount+"기\n이번 본성 피해 "+trib.KeepDamage+"  ·  누적 처치 "+trib.TotalMonstersDefeated
-                : wave+"  ·  "+Mathf.CeilToInt((float)trib.CountdownSeconds)+"초 후  ·  적 "+trib.WaveSize+"기\n"+report;
+                ? wave+mutNote+"  ·  남은 적 "+trib.LivingCount+"기\n이번 본성 피해 "+trib.KeepDamage+"  ·  누적 처치 "+trib.TotalMonstersDefeated+progNote
+                : wave+"  ·  "+Mathf.CeilToInt((float)trib.CountdownSeconds)+"초 후  ·  적 "+trib.WaveSize+"기\n"+report+progNote;
             btnTriggerWave.SetEnabled(!trib.IsWaveActive);
             formation.text=dir.GrailHeroes.GuardHome?"본성 사수  ›  동행 전환":"부대 동행  ›  사수 전환";
             var keep=dir.Keep;

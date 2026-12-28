@@ -180,6 +180,9 @@ namespace LivingNation.ZeldaDirector
         private readonly TerrainNavigator navigator = new TerrainNavigator();
         private int nextHeroId = 1;
 
+        internal KingdomProgressionSystem Progression;
+        internal string PlayerRaceId = "human";
+
         public void UseCityNavigation(LivingNation.Core.Sim.GridMap map, LivingNation.Core.Sim.Pathfinder paths)
         {
             navigator.Attach(map, paths);
@@ -461,7 +464,9 @@ namespace LivingNation.ZeldaDirector
                         {
                             Flash(h,tx,ty,false);
                             int armor=enemy==null?target.Defense:enemy.EffectiveDefense;
-                            int dmg = Math.Max(3,h.Attack - (h.ArchetypeId == "holy_judge" ? 0 : armor));
+                            double heroAtkMult = Progression != null ? Progression.HeroAttackMultiplier() : 1.0;
+                            int scaledAtk = (int)Math.Round(h.Attack * heroAtkMult);
+                            int dmg = Math.Max(3, scaledAtk - (h.ArchetypeId == "holy_judge" ? 0 : armor));
                             if (h.ArchetypeId == "shadow_blade" && (enemy==null ? target.Hp*5L<=target.MaxHp*2L : enemy.Hp*5L<=enemy.EffectiveMaxHp*2L)) dmg *= 2;
                             if (h.ArchetypeId == "sun_paladin") h.Hp = Math.Min(h.MaxHp,h.Hp + dmg/5);
                             if (h.ArchetypeId == "storm_sage" || h.ArchetypeId == "ancient_wyrm")
@@ -489,7 +494,9 @@ namespace LivingNation.ZeldaDirector
                             }
                             if(enemy!=null) Hit(enemy,dmg,events,tick);
                             else target.Hp -= dmg;
-                            h.AttackCooldown = h.ArchetypeId == "thunder_dragoon" ? .4 : Math.Max(0.45, 0.95 - h.StarGrade * 0.08);
+                            double baseCd = h.ArchetypeId == "thunder_dragoon" ? .4 : Math.Max(0.45, 0.95 - h.StarGrade * 0.08);
+                            double cdMult = Progression != null ? Progression.HeroCooldownMultiplier(PlayerRaceId) : 1.0;
+                            h.AttackCooldown = Math.Max(0.28, baseCd * cdMult);
                         }
                     }
                     else if (dist > 0.01)

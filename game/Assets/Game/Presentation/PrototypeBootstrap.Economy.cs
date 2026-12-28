@@ -64,8 +64,34 @@ namespace LivingNation.Presentation
                 + "   ·   민심 " + Mathf.RoundToInt((float)world.Director.Civic.Happiness);
             var statLbl = Caption(stats, 14, true);
             statLbl.style.marginTop = 14;
-            statLbl.style.marginBottom = 18;
+            statLbl.style.marginBottom = 10;
             card.Add(statLbl);
+
+            // Replayability: Choose Campaign Oath for the next run!
+            CampaignOathKind selectedOath = world.Director.Progression != null ? world.Director.Progression.Oath : CampaignOathKind.Standard;
+            var oathDesc = Caption("다음 왕국 서약: " + KingdomProgressionSystem.OathName(selectedOath) + " — " + KingdomProgressionSystem.OathDescription(selectedOath), 12, false);
+            oathDesc.style.color = new Color(0.76f, 0.92f, 0.96f);
+            oathDesc.style.marginBottom = 6;
+            oathDesc.style.whiteSpace = WhiteSpace.Normal;
+            card.Add(oathDesc);
+
+            var oathRow = new VisualElement();
+            oathRow.style.flexDirection = FlexDirection.Row;
+            oathRow.style.marginBottom = 14;
+            CampaignOathKind[] oaths = { CampaignOathKind.Standard, CampaignOathKind.GoldenAge, CampaignOathKind.IronTrial, CampaignOathKind.ArcaneStorm };
+            for (int oi = 0; oi < oaths.Length; oi++)
+            {
+                CampaignOathKind o = oaths[oi];
+                var ob = ActionKey(KingdomProgressionSystem.OathName(o), "victory-oath-" + oi, () =>
+                {
+                    selectedOath = o;
+                    oathDesc.text = "다음 왕국 서약: " + KingdomProgressionSystem.OathName(o) + " — " + KingdomProgressionSystem.OathDescription(o);
+                });
+                ob.style.marginRight = 5;
+                ob.style.fontSize = 12;
+                oathRow.Add(ob);
+            }
+            card.Add(oathRow);
 
             var btnRow = new VisualElement();
             btnRow.style.flexDirection = FlexDirection.Row;
@@ -80,7 +106,7 @@ namespace LivingNation.Presentation
             var restartBtn = ActionKey("새 왕국 시작하기", "victory-restart", () =>
             {
                 victoryCurtain.style.display = DisplayStyle.None;
-                NewSession(world.PlayerIndex);
+                NewSessionWithOath(world.PlayerIndex, selectedOath);
             });
             btnRow.Add(contBtn);
             btnRow.Add(restartBtn);
@@ -331,6 +357,36 @@ namespace LivingNation.Presentation
                     vBox.Add(openVic);
                 }
                 economyBody.Add(vBox);
+            }
+
+            if (world.Director.Progression != null)
+            {
+                KingdomProgressionSystem prog = world.Director.Progression;
+                RacialDoctrineInfo doc = KingdomProgressionSystem.GetRacialDoctrine(world.Player.Race.id);
+                var pBox = EconomyRowBox(new Color(0.08f, 0.14f, 0.17f, 0.95f));
+                pBox.style.marginTop = 5;
+                var pTitle = new Label("캠페인 서약 · 종족 교리 · 고대 유물 축복") { name = "economy-progression-header" };
+                pTitle.style.fontSize = 13;
+                pTitle.style.color = new Color(0.70f, 0.94f, 1f);
+                pTitle.style.unityFontStyleAndWeight = FontStyle.Bold;
+                string boonList = prog.UnlockedBoonCount == 0 ? "없음 (보스 격퇴 시 3지선다 해금)" : "";
+                for (int bi = 0; bi < prog.UnlockedBoonsView.Count; bi++)
+                {
+                    if (bi > 0) boonList += ", ";
+                    boonList += KingdomProgressionSystem.BoonName(prog.UnlockedBoonsView[bi]);
+                }
+                var pDetail = new Label(
+                    "서약: " + KingdomProgressionSystem.OathName(prog.Oath) + " (" + KingdomProgressionSystem.OathDescription(prog.Oath) + ")"
+                    + "\n종족 교리: " + doc.DoctrineTitle + " (시너지 " + prog.RacialSynergyCount + "/3 · 정점 기술 Lv." + prog.RacialApexTier + "/" + KingdomProgressionSystem.MaxRacialApexTier + ")"
+                    + "\n획득 유물 축복 (" + prog.UnlockedBoonCount + "개): " + boonList
+                    + "   ·   외교 사건 처리 " + prog.TotalIncidentsResolved + "건");
+                pDetail.style.fontSize = 12;
+                pDetail.style.color = new Color(0.86f, 0.93f, 0.92f);
+                pDetail.style.whiteSpace = WhiteSpace.Normal;
+                pDetail.style.marginTop = 3;
+                pBox.Add(pTitle);
+                pBox.Add(pDetail);
+                economyBody.Add(pBox);
             }
         }
 
