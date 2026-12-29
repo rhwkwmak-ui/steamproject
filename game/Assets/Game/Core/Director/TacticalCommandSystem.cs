@@ -294,6 +294,22 @@ namespace LivingNation.ZeldaDirector
             }
         }
 
+        // Restore() clamps health before the doctrine bonus is known, and the first tick then grants the
+        // bonus as fresh health. Re-apply both here so a wounded soldier loads exactly as wounded as saved.
+        internal void ResumeDoctrine(int faction, string raceId, KingdomProgressionSystem progression, TacticalSnapshot save)
+        {
+            foreach (CombatUnitSnapshot s in save.Units)
+            {
+                CombatUnit u = FindUnit(s.Id);
+                if (u == null || u.FactionIndex != faction) continue;
+                u.DoctrineAttackMult = progression.UnitAttackMultiplier(raceId, u.Def.Role);
+                u.DoctrineDefenseBonus = progression.UnitDefenseBonus(raceId);
+                u.DoctrineMaxHpMult = progression.UnitMaxHpMultiplier(raceId);
+                u.DoctrineMoveSpeedMult = progression.UnitMoveSpeedMultiplier(raceId);
+                u.Hp = Math.Min(s.Hp, u.EffectiveMaxHp);
+            }
+        }
+
         internal void UseCityNavigation(GridMap map, Pathfinder pathfinder)
         {
             navigationMap = map;

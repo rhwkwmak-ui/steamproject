@@ -146,6 +146,7 @@ namespace LivingNation.Presentation
             InitializeDirectorPresentation();
             InitializeFrontierChapter();
             InitializeCommands();
+            InitializeChronicle();
 
             RefreshHud();
         }
@@ -207,6 +208,7 @@ namespace LivingNation.Presentation
             UpdateHeroView();
             UpdateCommands();
             UpdateDirectorPresentation(now);
+            UpdateChronicle(now);
             hud.UpdateNotice(now);
             if (now >= nextHudRefresh)
             {
@@ -267,8 +269,9 @@ namespace LivingNation.Presentation
                         string carry = unit.CarryAmount > 0
                             ? GameText.ResourceName(defs, unit.CarryResourceId) + " " + unit.CarryAmount + "/" + unit.Def.CarryCapacity
                             : "없음";
-                        hud.SetSelection(unit.Def.DisplayName + " #" + unit.Id, null, Color.clear,
-                            "상태: " + GameText.StateText(defs, unit) + "\n운반: " + carry
+                        Resident resident = world.HasLife ? world.Residents.Find(unit.Id) : null;
+                        hud.SetSelection(resident == null ? unit.Def.DisplayName + " #" + unit.Id : resident.name + " · " + unit.Def.DisplayName, null, Color.clear,
+                            (resident == null ? "" : ResidentRoll.TraitName(resident.Trait) + " · 기분 " + MoodWord(resident.mood) + "\n\"" + world.ResidentThought(unit.Id) + "\"\n") + "상태: " + GameText.StateText(defs, unit) + "\n운반: " + carry
                             + "\n이동 " + unit.Def.MoveSpeed + "칸/초 · 채집 " + unit.Def.GatherPerSecond + "/초 · 건설 " + unit.Def.BuildPerSecond + "/초",
                             null, false, true);
                         return;
@@ -402,7 +405,7 @@ namespace LivingNation.Presentation
             if (atlas != null) atlas.Dispose();
             if (overlay != null) overlay.Dispose();
             if (hud != null) hud.Dispose();
-            if (view != null) view.Dispose();
+            if (view != null) { view.DisposeLife(); view.Dispose(); }
         }
     }
 }

@@ -18,6 +18,7 @@ namespace LivingNation.Core.Sim
             var d = w.Diplomacy;
             d.log.Add(new DiplomaticRecord { tick = w.TickCount, kind = kind, actor = actor, target = target, credibility = credibilityDelta, text = text });
             if (d.log.Count > DiplomacyState.LogLimit) d.log.RemoveAt(0);
+            w.RememberDiplomacy(kind, actor, target, text);
             if (headline) w.AddNews(kind, actor >= 0 ? w.Nations[actor].Leader.id : null, text, credibilityDelta, target >= 0 ? w.Nations[target].Leader.id : null);
         }
         private static string Cred(int delta) { return delta == 0 ? "" : " · 대외신인도 " + (delta > 0 ? "+" : "") + delta; }

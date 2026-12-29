@@ -124,13 +124,18 @@ namespace LivingNation.Core.Sim
             if(TickCount%Definition.diplomacy.intervalTicks==0){DiplomacySystem.Update(this);if(AiEnabled)DiplomacyAI.Update(this);}
             if(TickCount%Definition.marketIntervalTicks==0){StockMarketSystem.Update(this);DistributeCharterIncome();}
             TickDirector();
+            TickLife();
             if(Ledger!=null) Ledger.Advance();
         }
         internal void Event(string kind,string nation,string cause,int amount){Event(kind,nation,cause,amount,null);}
         internal void Event(string kind,string nation,string cause,int amount,string target)
         {
             news.Add(new WorldEvent{id=nextEvent++,tick=TickCount,kind=kind,nation=nation,cause=cause,amount=amount,target=target});
-            if(news.Count>64)news.RemoveAt(0);
+            if(news.Count>64)
+            {
+                // Market reports arrive eight at a time and would push every real event out within a minute.
+                int drop=news.FindIndex(e=>e.kind=="CompanyReport");news.RemoveAt(drop<0?0:drop);
+            }
         }
         internal int Noise(){random^=random<<13;random^=random>>17;random^=random<<5;return (int)(random%3)-1;}
         public int AssignedWorkers(NationState n,int building)

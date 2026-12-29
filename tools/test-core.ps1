@@ -19,7 +19,8 @@ $suites=@(
     @{ Name='ControlTests'; Source=@('tests\Core\ControlTests.cs') },
     @{ Name='CourtTests'; Source=@('tests\Core\CourtTests.cs','tests\Core\DiplomacyFixture.cs') },
     @{ Name='DiplomacyTests'; Source=@('tests\Core\DiplomacyTests.cs','tests\Core\DiplomacyFixture.cs') },
-    @{ Name='DirectorCoreTests'; Source=@('tests\Core\DirectorCoreTests.cs','tests\Core\DiplomacyFixture.cs') }
+    @{ Name='DirectorCoreTests'; Source=@('tests\Core\DirectorCoreTests.cs','tests\Core\DiplomacyFixture.cs') },
+    @{ Name='LivingWorldTests'; Source=@('tests\Core\LivingWorldTests.cs','tests\Core\DiplomacyFixture.cs') }
 )
 foreach($suite in $suites){
     $assembly=Join-Path $outputRoot ($suite.Name+'.exe')

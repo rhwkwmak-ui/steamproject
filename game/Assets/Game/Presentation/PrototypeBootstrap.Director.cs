@@ -113,6 +113,7 @@ namespace LivingNation.Presentation
             }
 
             view.SyncDirector(world, sim, clock.Alpha, input.Selection, rig.FocusIso, simTime);
+            view.SyncLife(world, simTime);
             UpdateCombatPopups(now);
             RefreshProgressionHud(now);
             UpdateDioramaAtmosphere(now);
@@ -446,6 +447,7 @@ namespace LivingNation.Presentation
             if (key == KeyCode.F2) { ToggleCodex("buildings"); return true; }
             if (key == KeyCode.F3) { ToggleCodex("tech"); return true; }
             if (key == KeyCode.F5) { if (grailModal != null) grailModal.Toggle(); return true; }
+            if (key == KeyCode.F6) { ToggleChronicle(); return true; }
             if (key == KeyCode.F10) { if (settingsModal != null) settingsModal.Toggle(); return true; }
             if (key == KeyCode.M && ViewMode == PlayCameraMode.TopView) { ToggleCharacterFreeMapOnly(); return true; }
 

@@ -66,6 +66,7 @@ namespace LivingNation.Presentation
             statLbl.style.marginTop = 14;
             statLbl.style.marginBottom = 10;
             card.Add(statLbl);
+            AddStory(card, 5);
 
             // Replayability: Choose Campaign Oath for the next run!
             CampaignOathKind selectedOath = world.Director.Progression != null ? world.Director.Progression.Oath : CampaignOathKind.Standard;
@@ -121,6 +122,7 @@ namespace LivingNation.Presentation
             if (world == null || !world.HasDirector) return;
             input.OnFocusLost();
             ledgerTab = Mathf.Clamp(tab, 0, 2);
+            chronicleTab = -1;
             lastEconomySecond = -1;
 
             commandCard.Clear();

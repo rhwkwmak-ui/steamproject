@@ -63,6 +63,7 @@ namespace LivingNation.Presentation
             var summary=Caption("제"+world.Director.Tribulation.Stage+"차 습격   ·   처치한 몬스터 "+world.Director.Tribulation.TotalMonstersDefeated+"마리",18);
             summary.style.marginTop=summary.style.marginBottom=22;
             defeat.Add(summary);
+            AddStory(defeat, 6);
             defeat.Add(ActionKey("같은 지도자로 다시 시작","joint-restart",()=>NewSession(world.PlayerIndex)));
             var restore=ActionKey("저장한 게임 불러오기","joint-load",()=>{
                 try{ LoadSession(); } catch(Exception){summary.text="불러올 수 있는 저장 파일이 없습니다.";}
@@ -112,7 +113,7 @@ namespace LivingNation.Presentation
             commandCard = new VisualElement { name="command-card" };
             PrototypeHud.ApplyNineSlice(commandCard,Resources.Load<Texture2D>("CrownFrame"),21);
             commandCurtain.Add(commandCard);
-            commandCurtain.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode==KeyCode.Escape) CloseCommand(); e.StopPropagation(); });
+            commandCurtain.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode==KeyCode.Escape || (e.keyCode==KeyCode.F6 && chronicleTab>=0)) CloseCommand(); e.StopPropagation(); });
             commandCurtain.RegisterCallback<ClickEvent>(e=>{if(e.target==commandCurtain)CloseCommand();});
             root.Add(commandCurtain);
         }
@@ -120,6 +121,7 @@ namespace LivingNation.Presentation
         private void CloseCommand()
         {
             ledgerTab=-1;
+            chronicleTab=-1;
             economyBody=null;
             updateMinisters=null;
             economyScroll=null;
@@ -131,6 +133,7 @@ namespace LivingNation.Presentation
         private void OpenCommand(bool blessing)
         {
             ledgerTab=-1;
+            chronicleTab=-1;
             economyBody=null;
             updateMinisters=null;
             economyScroll=null;
@@ -253,6 +256,7 @@ namespace LivingNation.Presentation
         private void UpdateCommands()
         {
             if (CommandOpen && ledgerTab>=0) RefreshEconomy(false);
+            else if (CommandOpen && chronicleTab>=0) RefreshChronicle(false);
             else if (CommandOpen && Time.frameCount % 10 == 0) UpdateWallet();
             bool hidden=IsAnyModalOpen || IsCharacterFreeMapOnly;
             commandStrip.style.display=hidden?DisplayStyle.None:DisplayStyle.Flex;

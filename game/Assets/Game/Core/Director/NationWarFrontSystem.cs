@@ -155,8 +155,8 @@ namespace LivingNation.ZeldaDirector
                 ? nationRaceIds[enemyNation]
                 : "human";
             string defId = enemyRace == "elf" ? "elf_warden"
-                : enemyRace == "druid" ? "druid_treant"
-                : enemyRace == "zerg" ? "zerg_claw"
+                : enemyRace == "druid" ? "druid_guardian"
+                : enemyRace == "zerg" ? "zerg_ravager"
                 : "human_footman";
 
             for (int i = 0; i < InitialFrontEnemyCount; i++)

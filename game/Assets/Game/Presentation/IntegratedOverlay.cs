@@ -141,7 +141,7 @@ namespace LivingNation.Presentation
             }
             else if(tab=="news")
             {
-                var text=new StringBuilder("세계 사건 · 실제 원인/처리 순서\n");int first=Math.Max(0,world.News.Count-15);for(int i=world.News.Count-1;i>=first;i--){var e=world.News[i];text.Append((e.tick*player.City.TickSeconds).ToString("0")).Append("초 · ").Append(e.cause.Replace("food", "식량").Replace("iron", "철").Replace("gold", "금화")).Append('\n');}
+                var text=new StringBuilder("세계 사건 · 실제 원인/처리 순서\n");int shown=0;for(int i=world.News.Count-1;i>=0&&shown<15;i--){var e=world.News[i];if(e.kind=="CompanyReport")continue;shown++;text.Append((e.tick*player.City.TickSeconds).ToString("0")).Append("초 · ").Append(e.cause.Replace("food", "식량").Replace("iron", "철").Replace("gold", "금화")).Append('\n');}
                 if(world.Trades.Count>0){var t=world.Trades[world.Trades.Count-1];text.Append("최근 투자: ").Append(world.Company(t.company).Definition.name).Append(t.buy?" 매수 ":" 매도 ").Append(t.quantity).Append("주 · 수수료 ").Append(t.fee);}
                 detail.text=text.ToString();
             }

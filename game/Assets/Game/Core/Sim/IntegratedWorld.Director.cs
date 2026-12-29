@@ -84,6 +84,7 @@ namespace LivingNation.Core.Sim
             SyncDirectorTopology();
             SeedInitialDirectorWorld(city, castle);
             BeginLedger(null);
+            BeginLife(null);
         }
 
         internal DirectorWorldSnapshot CaptureDirector()

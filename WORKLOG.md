@@ -730,3 +730,16 @@
 - **다음 할 일**:
   - [ ] 사용자가 최신 `builds/windows/LivingNationPrototype.exe` 직접 실행해 50° 쿼터뷰 구도·3D 성채/유적·UI 톤 체감 평가
   - [ ] 나머지 모달(외교·교역·영웅·기술 도감)의 세부 카드 배경까지 흑요석 슬레이트 & 고풍 황금 톤으로 2차 통일 및 성채 수동 업그레이드 규칙(R29 #3) 연결
+
+
+## 2026-12-28 [Claude] LIVING-CHECK 살아있는 세계 PC 실행 확인
+- 한 일: "살아있는 세계" 변경(coordination/reports/2026-12-28_CLAUDE_살아있는세계.md)을 이 PC에서 처음 컴파일·검사·빌드·실행했다. 게임 파일은 수정하지 않았고 커밋·푸시도 하지 않았다.
+- 결과: tools/test-core.ps1 8묶음 통과(살아있는 세계 14/14 포함), Unity Compile 통과(CS 오류 0), EditMode 84/84, PlayMode 14/14, Windows Build 통과. PlayMode에는 연대기·주민·연기 전용 검사가 아직 없다.
+- 증거: artifacts/unity/20261228-235226-61308e6c-Compile, 20261228-235324-32f0f65a-EditMode, 20261228-235357-cc1ec441-PlayMode, 20261228-235423-ea6f0f19-Build. 화면은 artifacts/visual/living-20261228의 day·night·chronicle.png.
+- 화면에서 본 것: 연대기 창(F6), 낮·밤 전환, 주민 혼잣말 표시 확인. 시작 화면에 집이 없어 집 굴뚝 연기와 창문 불빛은 확인하지 못했다. 연대기의 주민·이웃 나라 탭도 열어 보지 않았다.
+- 이전 빌드 사본: artifacts/windows-build-before-20261228-living
+- 다음 할 일:
+  - [ ] 연대기 머리글의 연도·주민 수가 창을 연 순간 값에 멈춤(PrototypeBootstrap.Chronicle.cs의 OpenChronicle에서 한 번만 그림)
+  - [ ] 마나 조류 날씨의 청록 타원이 나무·성 위에 크게 겹쳐 보임
+  - [ ] 오른쪽 "외교 사절" 단추의 긴 지도자 이름이 잘림
+  - [ ] 집을 지은 뒤 밤·저녁 화면에서 연기와 창문 불빛 확인
