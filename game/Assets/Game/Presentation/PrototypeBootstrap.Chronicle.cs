@@ -18,8 +18,9 @@ namespace LivingNation.Presentation
         private long lastChronicleStamp = -1;
         private bool worldStory;
         private VisualElement chronicleBody;
+        private Label chronicleNote;
         private Label thought;
-        private float thoughtStart, nextThought;
+        private float thoughtStart, nextThought, chroniclePress = -9f, chronicleDrawn;
 
         private void InitializeChronicle()
         {
@@ -137,7 +138,11 @@ namespace LivingNation.Presentation
             if (sim.FindUnit(unitId) == null || !view.TryGetUnitWorld(unitId, out iso)) return false;
             point = rig.WorldToPanel(hud.Root, iso + new Vector3(0f, .75f, 0f));
             Rect area = hud.Root.layout;
-            return point.x > 130f && point.x < area.width - 130f && point.y > 130f && point.y < area.height - 170f;
+            // Beside the goal card a bubble must end before the card begins.
+            float right = area.width;
+            VisualElement dock = hud.Root.Q("progression-right-dock");
+            if (dock != null && dock.layout.height > 0f && point.y - 34f < dock.layout.yMax + 8f) right = dock.layout.xMin;
+            return point.x > 130f && point.x < right - 130f && point.y > 130f && point.y < area.height - 170f;
         }
 
         // ---------------------------------------------------------------- panel
@@ -148,6 +153,8 @@ namespace LivingNation.Presentation
             hud.SetMenuOpen(false);
             OpenChronicle(0);
         }
+
+        private string ChronicleDate() { return YearOf(world.TickCount) + "  ·  주민 " + world.Residents.LivingCount + "명"; }
 
         private void OpenChronicle(int tab)
         {
@@ -164,9 +171,9 @@ namespace LivingNation.Presentation
             var header = new VisualElement();
             header.AddToClassList("command-heading");
             header.Add(Caption("왕국 연대기", 22, true));
-            var note = Caption(YearOf(world.TickCount) + "  ·  주민 " + world.Residents.LivingCount + "명", 14);
-            note.style.flexGrow = 1;
-            header.Add(note);
+            chronicleNote = Caption(ChronicleDate(), 14);
+            chronicleNote.style.flexGrow = 1;
+            header.Add(chronicleNote);
             header.Add(ActionKey("닫기  Esc", "chronicle-close", CloseCommand));
             commandCard.Add(header);
 
@@ -190,6 +197,8 @@ namespace LivingNation.Presentation
             var scroll = new ScrollView();
             scroll.style.maxHeight = 420;
             scroll.style.minWidth = 640;
+            DarkScroller(scroll);
+            scroll.RegisterCallback<PointerDownEvent>(e => chroniclePress = Time.unscaledTime, TrickleDown.TrickleDown);
             chronicleBody = new VisualElement { name = "chronicle-body" };
             chronicleBody.style.paddingLeft = chronicleBody.style.paddingRight = 10;
             chronicleBody.style.paddingTop = chronicleBody.style.paddingBottom = 6;
@@ -198,12 +207,45 @@ namespace LivingNation.Presentation
             RefreshChronicle(true);
         }
 
+        // The default scroller is bright grey; tint it to match the slate and gold window.
+        private static void DarkScroller(ScrollView scroll)
+        {
+            var slate = new Color(.09f, .13f, .18f, .95f);
+            var gold = new Color(.62f, .50f, .28f, 1f);
+            Scroller bar = scroll.verticalScroller;
+            bar.style.backgroundColor = slate;
+            bar.style.borderLeftWidth = bar.style.borderRightWidth = 0f;
+            foreach (VisualElement end in new VisualElement[] { bar.lowButton, bar.highButton })
+            {
+                end.style.backgroundColor = slate;
+                end.style.unityBackgroundImageTintColor = gold;
+                end.style.borderLeftWidth = end.style.borderRightWidth = end.style.borderTopWidth = end.style.borderBottomWidth = 0f;
+            }
+            VisualElement track = bar.slider.Q(className: "unity-base-slider__tracker"), grip = bar.slider.Q(className: "unity-base-slider__dragger");
+            if (track != null)
+            {
+                track.style.backgroundColor = slate;
+                track.style.borderLeftWidth = track.style.borderRightWidth = track.style.borderTopWidth = track.style.borderBottomWidth = 0f;
+            }
+            if (grip != null)
+            {
+                grip.style.backgroundColor = gold;
+                grip.style.borderLeftWidth = grip.style.borderRightWidth = grip.style.borderTopWidth = grip.style.borderBottomWidth = 0f;
+            }
+        }
+
         private void RefreshChronicle(bool force)
         {
-            // The story changes only with a new entry; people and neighbours are re-read every two game seconds.
+            string date = ChronicleDate();
+            if (chronicleNote.text != date) chronicleNote.text = date;
+            // The story changes only with a new entry; people and neighbours are re-read every two seconds.
+            // Rows are rebuilt, so never between a press and its release: the button would vanish under the pointer.
+            float now = Time.unscaledTime;
+            if (!force && (now - chroniclePress < .8f || (chronicleTab != 0 && now - chronicleDrawn < 2f))) return;
             long stamp = chronicleTab == 0 ? NewestEntry() : world.TickCount / 20;
             if (!force && stamp == lastChronicleStamp) return;
             lastChronicleStamp = stamp;
+            chronicleDrawn = now;
             chronicleBody.Clear();
             if (chronicleTab == 0) DrawStory();
             else if (chronicleTab == 1) DrawResidents();

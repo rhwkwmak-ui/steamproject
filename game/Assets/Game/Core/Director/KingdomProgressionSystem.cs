@@ -702,14 +702,16 @@ namespace LivingNation.ZeldaDirector
                 kind = (rng != null && rng.NextInt(0, 2) == 0) ? DiplomaticIncidentKind.JointManeuver : DiplomaticIncidentKind.CulturalEnvoy;
             else if (personality == "merchant")
                 kind = DiplomaticIncidentKind.MerchantCaravan;
-            else if (personality == "aggressive" || personality == "opportunistic")
+            else if (personality == "aggressive" || personality == "opportunistic" || personality == "military")
                 kind = (rng != null && rng.NextInt(0, 2) == 0) ? DiplomaticIncidentKind.BorderSkirmish : DiplomaticIncidentKind.RelicExpedition;
-            else if (personality == "honorable")
-                kind = (rng != null && rng.NextInt(0, 2) == 0) ? DiplomaticIncidentKind.CulturalEnvoy : DiplomaticIncidentKind.FamineReliefCall;
+            else if (personality == "honorable" || personality == "peaceful")
+                kind = (rng != null && rng.NextInt(0, 2) == 0) ? DiplomaticIncidentKind.CulturalEnvoy : DiplomaticIncidentKind.JointManeuver;
             else
             {
                 int roll = rng != null ? rng.NextInt(1, 7) : 1;
                 kind = (DiplomaticIncidentKind)roll;
+                // Only a realm that is really in need asks for relief (see `rebuilding`).
+                if (kind == DiplomaticIncidentKind.FamineReliefCall) kind = DiplomaticIncidentKind.CulturalEnvoy;
             }
 
             ActiveIncident = new DiplomaticIncidentSnapshot
@@ -754,6 +756,9 @@ namespace LivingNation.ZeldaDirector
             switch (personality)
             {
                 case "honorable": return "명예 중시";
+                case "peaceful": return "평화 우호";
+                case "military": return "군사 강경";
+                case "pragmatic": return "실용 균형";
                 case "merchant": return "통상 실리";
                 case "aggressive": return "패권 강경";
                 case "opportunistic": return "기회주의";
@@ -764,13 +769,13 @@ namespace LivingNation.ZeldaDirector
 
         private static string BuildPersonalityDialogue(DiplomaticIncidentKind kind, string leader, string personality)
         {
-            string tone = personality == "aggressive"
+            string tone = personality == "aggressive" || personality == "military"
                 ? "\"힘으로 증명하는 것이 대륙의 이치요. "
                 : personality == "merchant"
                     ? "\"서로 금화가 돌면 국경도 평온해지는 법이지. "
-                    : personality == "honorable"
+                    : personality == "honorable" || personality == "peaceful"
                         ? "\"신의와 명예를 지키는 군주께 경의를 표하오. "
-                        : personality == "opportunistic"
+                        : personality == "opportunistic" || personality == "pragmatic"
                             ? "\"지금이야말로 양국 모두 실익을 챙길 절호의 순간이오. "
                             : "\"신중한 합의가 오래가는 평화를 만듭니다. ";
 

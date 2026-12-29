@@ -519,6 +519,8 @@ namespace LivingNation.Presentation
                 bool groundOverlay = (cell.Flags & (CellElementFlags.Burning | CellElementFlags.Shocked | CellElementFlags.Steam)) == 0;
                 Dress(fx, groundOverlay);
                 fx.sprite = directorArt.ChemistryEffect(cell.Flags, frame + i);
+                // Ground overlays ignore depth, so a mana tide must stay faint over trees and the keep.
+                fx.color = cell.Flags == CellElementFlags.ManaCharged ? new Color(1f, 1f, 1f, .28f) : Color.white;
                 Vector3 iso = IsoProjection.MapToWorld(cell.Cell.X + 0.5f, cell.Cell.Y + 0.5f);
                 fx.transform.localPosition = IsoProjection.ToGround(iso);
                 fx.sortingOrder = groundOverlay ? (OverlayOrder + 14) : IsoProjection.SortOrder(iso.y, 6);

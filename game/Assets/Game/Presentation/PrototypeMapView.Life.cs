@@ -14,6 +14,7 @@ namespace LivingNation.Presentation
         private const float LifePuffSeconds = 4.2f;
         private readonly List<SpriteRenderer> hearthPuffs = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> hearthWindows = new List<SpriteRenderer>();
+        private static readonly Vector2[] CastleWindows = { new Vector2(-.27f, .38f), new Vector2(.31f, .40f), new Vector2(.83f, 1.20f) };
         private Texture2D lifeDotTexture;
         private Sprite lifeDotSprite;
 
@@ -85,12 +86,18 @@ namespace LivingNation.Presentation
                     }
                     if (home && dark && lit < MaxLifeHearths)
                     {
-                        SpriteRenderer glow = LifeMark(hearthWindows, lit++, "WindowGlow_", BarOrder);
-                        glow.enabled = true;
-                        IsoProjection.Float(glow.transform, anchor, anchor + new Vector3(0f, .16f + half * .22f, 0f));
-                        float size = .55f + half * .45f;
-                        glow.transform.localScale = new Vector3(size, size * .7f, 1f);
-                        glow.color = new Color(1f, .74f, .36f, .26f + .05f * Mathf.Sin(simTime * 2.3f + b.Id));
+                        // A keep gets a few small lights where its windows are, a cottage just one.
+                        int windows = b.Def.Size >= 3 ? CastleWindows.Length : 1;
+                        for (int w = 0; w < windows && lit < MaxLifeHearths; w++)
+                        {
+                            SpriteRenderer glow = LifeMark(hearthWindows, lit++, "WindowGlow_", BarOrder);
+                            glow.enabled = true;
+                            Vector2 at = windows == 1 ? new Vector2(0f, .16f + half * .22f) : CastleWindows[w];
+                            IsoProjection.Float(glow.transform, anchor, anchor + new Vector3(at.x, at.y, 0f));
+                            float size = windows == 1 ? .80f : .62f;
+                            glow.transform.localScale = new Vector3(size, size * .85f, 1f);
+                            glow.color = new Color(1f, .78f, .38f, .58f + .07f * Mathf.Sin(simTime * 2.3f + b.Id + w * 1.7f));
+                        }
                     }
                 }
             }

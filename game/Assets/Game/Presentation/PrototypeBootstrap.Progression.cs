@@ -150,7 +150,12 @@ namespace LivingNation.Presentation
             envoyAlertBtn = ActionKey("외교 사절 도착! (클릭)", "envoy-alert-pill", OpenDiplomaticIncidentModal);
             envoyAlertBtn.style.marginTop = 6;
             envoyAlertBtn.style.width = 220;
+            // Long leader names wrap onto a second line instead of being cut off.
+            envoyAlertBtn.style.whiteSpace = WhiteSpace.Normal;
+            envoyAlertBtn.style.height = StyleKeyword.Auto;
+            envoyAlertBtn.style.minHeight = 44;
             envoyAlertBtn.style.backgroundColor = new Color(0.38f, 0.25f, 0.08f, 0.96f);
+            envoyAlertBtn.style.color = new Color(.96f, .93f, .8f);
             envoyAlertBtn.style.display = DisplayStyle.None;
             rightDock.Add(envoyAlertBtn);
 
@@ -158,6 +163,7 @@ namespace LivingNation.Presentation
             boonAlertBtn.style.marginTop = 6;
             boonAlertBtn.style.width = 220;
             boonAlertBtn.style.backgroundColor = new Color(0.10f, 0.30f, 0.38f, 0.96f);
+            boonAlertBtn.style.color = new Color(.96f, .93f, .8f);
             boonAlertBtn.style.display = DisplayStyle.None;
             rightDock.Add(boonAlertBtn);
 

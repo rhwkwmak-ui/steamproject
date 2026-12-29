@@ -99,6 +99,7 @@ namespace LivingNation.Core.Sim
             playerDirectorLedger = new StockpileLedgerAdapter(Player.City.Stock);
             director = DirectorWorldCoordinator.Restore(directorRules, snapshot);
             ApplyPatrons();
+            if (director.Progression != null) director.Tactical.ResumeDoctrine(PlayerIndex, Player.Race.id, director.Progression, snapshot.Tactical);
             director.Tactical.UseCityNavigation(Player.City.Map, Player.City.Paths);
             director.GrailHeroes.UseCityNavigation(Player.City.Map, Player.City.Paths);
             director.Tribulation.UseCityNavigation(Player.City.Map, Player.City.Paths);
@@ -291,6 +292,7 @@ namespace LivingNation.Core.Sim
                 message = "처리할 외교 사건이 없습니다.";
                 return false;
             }
+            DiplomaticIncidentKind asked = (DiplomaticIncidentKind)director.Progression.ActiveIncident.Kind;
             DiplomaticIncidentResolution res;
             bool ok = director.Progression.ResolveActiveIncident(
                 choiceIndex,
@@ -301,6 +303,9 @@ namespace LivingNation.Core.Sim
                 out res);
             message = res != null ? res.Summary : "외교 선택을 처리할 수 없습니다.";
             if (!ok || res == null) return false;
+            // Relief really arrives: the food leaves our granary and reaches theirs.
+            if (asked == DiplomaticIncidentKind.FamineReliefCall && choiceIndex < 2 && res.NationIndex >= 0 && res.NationIndex < Nations.Count && res.NationIndex != PlayerIndex)
+                Nations[res.NationIndex].City.Stock.Deposit("food", choiceIndex == 0 ? 45 : 35);
 
             if (Diplomacy != null && res.NationIndex >= 0 && res.NationIndex < Nations.Count && res.NationIndex != PlayerIndex)
             {
@@ -545,11 +550,14 @@ namespace LivingNation.Core.Sim
                 {
                     int pick = director.Rng.NextInt(0, Nations.Count - 1);
                     if (pick >= PlayerIndex) pick++;
+                    // A neighbour struck by a real calamity comes first.
+                    int suffering = NeighborInNeed();
+                    if (suffering >= 0) pick = suffering;
                     candIdx = pick;
                     candName = Nations[pick].Leader.name;
                     candPers = Nations[pick].Leader.personality;
                     candWar = Diplomacy.WarBetween(PlayerIndex, pick) != null;
-                    candRebuild = Rebuilding(pick);
+                    candRebuild = suffering == pick || Rebuilding(pick);
                     candAllied = Diplomacy.Allied(PlayerIndex, pick);
                 }
                 director.Progression.TickIncidentTimer(
@@ -564,6 +572,8 @@ namespace LivingNation.Core.Sim
                     director.Hero.CastleCell,
                     director.EventsBuffer,
                     director.TickCount);
+                if (candIdx >= 0 && director.Progression.HasPendingIncident && director.Progression.ActiveIncident.Kind == (int)DiplomaticIncidentKind.FamineReliefCall)
+                    director.Progression.ActiveIncident.Dialogue = ReliefPlea(candIdx);
             }
             if (director.Direction != RealmDirection.Manual && TickCount % 50 == 0) RunRealmDirection();
             if (director.Ending == FrontierEnding.None && HasFrontierFarm())

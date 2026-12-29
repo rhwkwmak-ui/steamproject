@@ -18,11 +18,14 @@ internal static class LivingWorldTests
         Run("residents_keep_name_trait_and_friend", TestResidentsAreStable);
         Run("departed_resident_is_remembered", TestDeparture);
         Run("chronicle_links_war_to_peace", TestCauseChain);
+        Run("peace_offers_and_refusals_are_remembered", TestPeaceOffer);
         Run("chronicle_keeps_important_entries_when_full", TestChronicleLimit);
         Run("homecoming_reports_what_happened_meanwhile", TestHomecoming);
         Run("war_front_opens_against_every_race", TestWarFrontEveryRace);
         Run("market_reports_do_not_push_real_news_out", TestNewsRetention);
         Run("living_state_continues_identically_after_restore", TestRestoreContinues);
+        Run("loading_never_heals_wounded_soldiers", TestLoadKeepsWounds);
+        Run("relief_envoy_comes_from_a_real_calamity_and_food_arrives", TestReliefEnvoy);
         Run("old_save_without_living_state_starts_a_chronicle", TestOldSave);
         Run("corrupt_living_state_is_rejected", TestCorruptSave);
         Console.WriteLine(passed + "/" + total + " living world tests passed.");
@@ -145,6 +148,21 @@ internal static class LivingWorldTests
         Expect(chain.Count >= 2 && chain[0] == peace && chain[1] == war, "Peace must lead back to its war.");
     }
 
+    private static void TestPeaceOffer()
+    {
+        var world = Found(); world.AiEnabled = false; string message;
+        var war = DiplomacyEngine.DeclareWar(world, 3, 0, WarCause.Unprovoked);
+        war.PeaceOfferFrom = 3; DiplomacyEngine.Record(world, "PeaceOffered", 3, 0, 0, "offer", true);
+        Expect(Last(world, "PeaceOffered").cause == Last(world, "WarDeclared").id, "The offer must point at its war.");
+        Expect(world.AnswerPeaceOffer(false, out message), message);
+        Expect(Last(world, "PeaceRejected").cause == Last(world, "PeaceOffered").id, "The refusal must point at the offer.");
+        Ticks(world, 3100);
+        war.PeaceOfferFrom = 3; DiplomacyEngine.Record(world, "PeaceOffered", 3, 0, 0, "offer", true);
+        int second = Last(world, "PeaceOffered").id;
+        Expect(world.AnswerPeaceOffer(true, out message), message);
+        Expect(Last(world, "PeaceMade").cause == second, "Peace must point at the accepted offer.");
+    }
+
     private static void TestChronicleLimit()
     {
         var world = Found(); var founding = Last(world, "Founding");
@@ -216,6 +234,50 @@ internal static class LivingWorldTests
             Expect(Print(a) == Print(b), "Restore changed the living state at " + at);
             Ticks(a, 2500); Ticks(b, 2500);
             Expect(Print(a) == Print(b), "Worlds diverged after restoring at " + at);
+        }
+    }
+
+    private static void TestLoadKeepsWounds()
+    {
+        // Druid soldiers have a doctrine health bonus; loading used to hand it out again as healing.
+        var a = new IntegratedWorld(DiplomacyFixture.World(), Definitions(), DiplomacyFixture.Map(), 4);
+        a.StartCouncil(7031); a.StartDirector(7031); Ticks(a, 20);
+        foreach (int hp in new[] { 40, 1000 })
+        {
+            foreach (var u in a.Director.Tactical.Units) if (u.FactionIndex == 4) u.Hp = Math.Min(hp, u.EffectiveMaxHp);
+            var b = IntegratedWorld.Restore(DiplomacyFixture.World(), Definitions(), DiplomacyFixture.Map(), a.Capture());
+            int seen = 0;
+            for (int step = 0; step < 2; step++)
+            {
+                foreach (var u in a.Director.Tactical.Units)
+                {
+                    if (u.FactionIndex != 4) continue;
+                    seen++; Expect(b.Director.Tactical.FindUnit(u.Id).Hp == u.Hp, "Health " + u.Hp + " loaded as " + b.Director.Tactical.FindUnit(u.Id).Hp);
+                }
+                a.Tick(); b.Tick();
+            }
+            Expect(seen >= 2, "Setup: no soldiers.");
+        }
+    }
+
+    private static void TestReliefEnvoy()
+    {
+        var world = Found(); world.AiEnabled = false; Ticks(world, 5);
+        world.RecordHappening(5, "NeighborDrought", "test drought"); var drought = Last(world, "NeighborDrought");
+        var progress = world.Director.Progression;
+        for (int i = 0; i < 1500 && !progress.HasPendingIncident; i++) Step(world);
+        Expect(progress.HasPendingIncident && progress.ActiveIncident.NationIndex == 5 && progress.ActiveIncident.Kind == (int)DiplomaticIncidentKind.FamineReliefCall, "The stricken realm must be the one that asks.");
+        Expect(progress.ActiveIncident.Dialogue.Contains("가뭄"), "The envoy must name the real reason: " + progress.ActiveIncident.Dialogue);
+        world.Player.City.Stock.Deposit("food", 100);
+        int ours = world.Player.City.Stock.Amount("food"), theirs = world.Nations[5].City.Stock.Amount("food"); string message;
+        Expect(world.TryResolveDiplomaticIncident(0, out message), message);
+        Expect(world.Player.City.Stock.Amount("food") == ours - 45 && world.Nations[5].City.Stock.Amount("food") == theirs + 45, "Relief food must reach the neighbour.");
+        Expect(Last(world, "RoyalEnvoy").cause == drought.id, "The chronicle must link relief to the drought.");
+        Expect(world.NeighborInNeed() != 5, "One calamity asks once.");
+        for (int i = 0; i < 40; i++)
+        {
+            progress.TriggerIncident(5, "x", new[] { "pragmatic", "merchant", "peaceful", "military" }[i % 4], false, false, false, world.Director.Rng, world.Director.Hero.CastleCell, null, 0);
+            Expect(progress.ActiveIncident.Kind != (int)DiplomaticIncidentKind.FamineReliefCall, "A realm without need must not beg.");
         }
     }
 

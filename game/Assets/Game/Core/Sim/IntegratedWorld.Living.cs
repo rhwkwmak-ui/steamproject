@@ -149,6 +149,34 @@ namespace LivingNation.Core.Sim
                 Chronicle.Latest(0, n, -1, "WarDeclared", "WarJoined"));
         }
 
+        private const int NeedTicks = 4800;
+        private ChronicleEntry Calamity(int n) { return Chronicle.Latest(TickCount - NeedTicks, n, -1, "NeighborDrought", "NeighborPlague", "NeighborLeft"); }
+
+        // The realm whose calamity is newest and has not brought an envoy to us yet, or -1.
+        internal int NeighborInNeed()
+        {
+            if (!HasLife) return -1;
+            int found = -1; ChronicleEntry worst = null;
+            for (int n = 0; n < Nations.Count; n++)
+            {
+                if (n == PlayerIndex || Diplomacy.WarBetween(n, PlayerIndex) != null) continue;
+                var why = Calamity(n);
+                if (why == null || (worst != null && worst.id > why.id) || Chronicle.Latest(why.tick, n, PlayerIndex, "RoyalEnvoy") != null) continue;
+                worst = why; found = n;
+            }
+            return found;
+        }
+
+        internal string ReliefPlea(int n)
+        {
+            var why = HasLife ? Calamity(n) : null; string leader = Nations[n].Leader.name;
+            string story = why == null ? "전쟁이 할퀴고 간 땅을 다시 일으키는 중이오."
+                : why.kind == "NeighborDrought" ? "가뭄에 곳간의 절반이 비었소."
+                : why.kind == "NeighborPlague" ? "돌림병이 돌아 밭을 돌볼 손이 모자라오."
+                : "살길을 찾아 백성들이 고향을 떠나고 있소.";
+            return "\"" + story + " 남는 식량이 있다면 나눠 주실 수 있겠소? 이 은혜는 잊지 않겠소.\" — " + leader;
+        }
+
         internal void RecordHappening(int n, string kind, string text) { Chronicle.Add(TickCount, kind, text, 1, n, -1, null); }
 
         // Called by DiplomacyEngine.Record, the single door every diplomatic event passes through.
@@ -167,7 +195,18 @@ namespace LivingNation.Core.Sim
                     weight = ours ? 3 : 1; cause = Chronicle.Latest(0, target, -1, "WarDeclared"); break;
                 case "PeaceMade":
                 case "SeparatePeace":
-                    weight = ours ? 3 : 2; cause = Chronicle.Latest(0, actor, target, "WarDeclared") ?? Chronicle.Latest(0, actor, -1, "WarJoined", "WarDeclared"); break;
+                    weight = ours ? 3 : 2; cause = Chronicle.Latest(0, actor, target, "WarDeclared", "PeaceOffered", "PeaceRejected");
+                    // An offer that was turned down did not bring this peace.
+                    if (cause != null && cause.kind == "PeaceRejected") cause = null;
+                    cause = cause ?? Chronicle.Latest(0, actor, target, "WarDeclared") ?? Chronicle.Latest(0, actor, -1, "WarJoined", "WarDeclared"); break;
+                case "PeaceOffered":
+                    if (!ours || Chronicle.Latest(TickCount - 3000, actor, target, "PeaceOffered") != null) return;
+                    text = NationLabel(actor) + "에서 전쟁을 끝내자는 사절을 보냈습니다. 우리의 답을 기다립니다.";
+                    weight = 2; cause = Chronicle.Latest(0, actor, target, "WarDeclared"); break;
+                case "PeaceRejected":
+                    if (!ours) return;
+                    text = NationLabel(target) + "의 평화 제안을 물리쳤습니다. 전쟁이 이어집니다.";
+                    weight = 2; cause = Chronicle.Latest(0, actor, target, "PeaceOffered"); break;
                 case "MediationRefused":
                     weight = ours ? 2 : 1; cause = Chronicle.Latest(0, actor, target, "MediationStarted"); break;
                 case "SanctionCoalition":
@@ -185,9 +224,9 @@ namespace LivingNation.Core.Sim
                     weight = 2; cause = Chronicle.Latest(0, actor, target, "TreatySigned"); break;
                 case "AidSent":
                     if (Chronicle.Latest(TickCount - 3000, actor, target, "AidSent") != null) return;
-                    weight = ours ? 2 : 1; cause = Chronicle.Latest(TickCount - 12000, target, -1, "WarDeclared", "NeighborLeft", "NeighborDrought", "NeighborPlague"); break;
+                    weight = ours ? 2 : 1; cause = Chronicle.Latest(TickCount - 12000, target, -1, "WarDeclared", "NeighborLeft", "NeighborDrought", "NeighborPlague", "FamineBegan"); break;
                 case "RoyalEnvoy":
-                    weight = 2; cause = Chronicle.Latest(TickCount - 12000, actor, target, "RoyalEnvoy", "WarDeclared", "TreatySigned"); break;
+                    weight = 1; cause = (target >= 0 ? Calamity(target) : null) ?? Chronicle.Latest(TickCount - 12000, actor, target, "RoyalEnvoy", "WarDeclared", "TreatySigned"); break;
                 default: return;
             }
             var entry = Chronicle.Add(TickCount, kind, text, weight, actor, target, cause);
@@ -232,7 +271,7 @@ namespace LivingNation.Core.Sim
             }
 
             if (raid.IsWaveActive && !watch.raid)
-                Ours("RaidBegan", "제" + raid.Stage + "차 습격. 몬스터 " + raid.LivingCount + "마리가 왕국으로 몰려왔습니다.", 0, OurLatest(6000, "RaidEnded"));
+                Ours("RaidBegan", "제" + raid.Stage + "차 습격. 몬스터 " + raid.LivingCount + "마리가 왕국으로 몰려왔습니다.", 0, null);
             else if (!raid.IsWaveActive && watch.raid && raid.HighestClearedStage > watch.clearedStage)
                 Ours("RaidEnded", "제" + raid.HighestClearedStage + "차 습격을 막아냈습니다." + (raid.LastKeepDamage > 0 ? " 본성은 " + raid.LastKeepDamage + "의 피해를 입었습니다." : " 본성은 무사합니다."),
                     raid.HighestClearedStage == 1 || raid.HighestClearedStage % 5 == 0 ? 2 : 1, OurLatest(6000, "RaidBegan"));
@@ -249,7 +288,7 @@ namespace LivingNation.Core.Sim
 
             int hunger = (int)director.Civic.CurrentFamineStage;
             bool starving = hunger >= (int)FamineStage.Rationing, starved = watch.famine >= (int)FamineStage.Rationing;
-            if (starving && !starved) Ours("FamineBegan", "곳간이 비어 배급이 시작되었습니다.", 2, OurLatest(3000, "WarDeclared", "WarJoined", "RaidBegan", "PeopleMilestone"));
+            if (starving && !starved) Ours("FamineBegan", "곳간이 비어 배급이 시작되었습니다.", 2, OurLatest(3000, "WarDeclared", "WarJoined", "PeopleMilestone"));
             else if (!starving && starved) Ours("FamineEnded", "배급이 끝나고 다시 밥 짓는 연기가 오릅니다.", 2, OurLatest(TickCount, "FamineBegan"));
             watch.famine = hunger;
 
@@ -275,7 +314,7 @@ namespace LivingNation.Core.Sim
                 int bit = 1 << (zone.Id & 31); bool mine = zone.OwnerFaction == PlayerIndex, was = (watch.zones & bit) != 0;
                 if (mine == was) continue;
                 watch.zones ^= bit;
-                Ours(mine ? "ZoneTaken" : "ZoneLost", zone.Name + JosaEul(zone.Name) + (mine ? " 왕국의 땅으로 삼았습니다." : " 빼앗겼습니다."), 2, mine ? null : OurLatest(6000, "WarDeclared", "WarJoined", "RaidBegan"));
+                Ours(mine ? "ZoneTaken" : "ZoneLost", zone.Name + JosaEul(zone.Name) + (mine ? " 왕국의 땅으로 삼았습니다." : " 빼앗겼습니다."), 2, mine ? null : OurLatest(6000, "WarDeclared", "WarJoined"));
             }
             int won = (int)director.Victory.Achieved;
             if (won != 0 && watch.victory == 0) Ours("Victory", VictoryProgressSystem.VictoryLabel(director.Victory.Achieved).Replace(" (프로토타입)", "") + "를 이루었습니다.", 3, OurLatest(TickCount, "Discovery", "ZoneTaken", "PeaceMade"));
@@ -301,7 +340,7 @@ namespace LivingNation.Core.Sim
                 foreach (var e in Chronicle.Entries) if (e.id >= watch.leftEntry && e.weight >= 1 && (chief == null || e.weight >= chief.weight)) chief = e;
                 string text = "지도자가 여정을 마치고 돌아왔습니다. 그사이 식량 " + Signed(stock.Amount("food") - watch.leftFood) + ", 금화 " + Signed(stock.Amount("gold") - watch.leftGold)
                     + (people == watch.leftPeople ? "" : ", 주민 " + Signed(people - watch.leftPeople)) + "." + (chief == null ? " 별다른 일은 없었습니다." : " 가장 큰 소식: " + chief.text);
-                Ours("Homecoming", text, 1, chief);
+                Ours("Homecoming", text, chief != null && chief.weight >= 2 ? 1 : 0, chief);
             }
         }
 
