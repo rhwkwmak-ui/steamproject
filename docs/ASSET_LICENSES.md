@@ -221,3 +221,7 @@ Codex가 직접 작성한 tools/illuminate.mjs와 Node 내장 기능으로 원�
 
 - **AI-CONCEPT-R30 (내부 개발 참고용, 게임 빌드 미포함)**: `docs/art/concept-references/{quarterview_50deg_reference,orthogonal_topview_reference,elden_ring_hd2d_limgrave}.jpg`. Antigravity(`image-generator`)로 생성한 내부 미술 방향 참고 시안. 게임 런타임 리소스(`game/Assets`)에 포함되지 않음.
 - **AI-VIS-R30 (런타임 포함, 자체 절차 생성)**: `tools/art-pipeline.mjs`(`diorama-kit.mjs`, `actors.mjs`, `illuminate.mjs`)로 생성한 자체 원본 3D 메시·도트 아틀라스(`DioramaKit.bytes`, `DioramaKit.png`, `RealmActors.png`, `RealmHeroes.png`, `RealmDragon.png`, 리메이크된 `CrownFrame.png`·`CrownCommands.png`) 및 URP 셰이더(`DioramaSolid.shader`, `HighlandField.shader`). 타 게임 에셋 추출·외부 유료 모델·실시간 생성 AI 호출 없음. AI 보조 제작 그래픽으로 출시 전 Steam 공개 목록에 포함.
+
+
+## 2026-12-29 [Claude] AUDIO-20261229
+- AI-AUDIO-1229 — game/Assets/Game/Resources/Sound의 WAV 17개(효과음 14, 배경음 3). Claude가 작성한 tools/soundsmith.mjs가 사인파와 잡음을 계산해 만든 자체 합성음이며 선율도 이 코드에 직접 썼다. 외부 음원, 샘플, 음악 생성 서비스 사용 없음. 게임 내 효과음과 배경음으로 쓰이므로 AI 보조 제작 콘텐츠로 출시 공개 목록에 포함한다.

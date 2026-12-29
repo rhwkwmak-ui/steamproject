@@ -743,3 +743,17 @@
   - [ ] 마나 조류 날씨의 청록 타원이 나무·성 위에 크게 겹쳐 보임
   - [ ] 오른쪽 "외교 사절" 단추의 긴 지도자 이름이 잘림
   - [ ] 집을 지은 뒤 밤·저녁 화면에서 연기와 창문 불빛 확인
+
+
+## 2026-12-29 [Claude] AUDIO-20261229 첫 효과음·배경음과 생산 막대 색
+- 한 일: 게임에 처음으로 소리를 넣었다. 효과음 14개와 배경음 3곡(낮, 밤, 습격)을 tools/soundsmith.mjs로 합성했다. 건설, 타격, 회복, 기술, 습격, 승리, 함락, 소환, 보상, 사절, 경고, 버튼에 연결했다. 설정 창(F10) 제목 줄에서 배경음과 효과음을 각각 꺼짐·작게·보통·크게로 바꾼다. 성 위의 병력 생산 막대를 빨간색에서 흰색으로 바꿔 체력 막대로 보이지 않게 했다.
+- 결과: Core 8묶음, EditMode 84/84, PlayMode 15/15(소리 검사 1개 추가), Windows 빌드 통과. 음량·직류 치우침·반복 이음새는 생성기에서 자동 검사했다. **사람이 들어 본 적은 없다.** 듣기 좋은지, 크기 균형, 오래 들을 때의 피로는 미검증이다. UI 130%에서의 설정 창도 직접 확인하지 않았다.
+- 검사 조건: 다른 Claude 세션의 미커밋 2차 수정 7개 파일이 작업 폴더에 함께 있는 상태로 검사했다. 소리 커밋만 따로 떼어 낸 상태로는 Unity 검사를 하지 않았다.
+- 증거: artifacts/unity/20261229-203105-a1e7b348-Compile, 20261229-203131-b42eefa8-EditMode, 20261229-203207-01d03448-PlayMode, 20261229-203240-4a3af5fd-Build, 화면은 artifacts/visual/audio-20261229.
+- 만든 파일: tools/soundsmith.mjs, game/Assets/Game/Resources/Sound, Presentation/RealmAudio.cs, Presentation/PrototypeBootstrap.Audio.cs, Tests/PlayMode/RealmAudioPlayTests.cs
+- 바꾼 파일: PrototypeMapView.Director.cs(막대 색 한 줄), LaunchCapture.cs(-settingsView), game/Packages/manifest.json과 packages-lock.json(Unity 내장 audio 모듈)
+- 백업: 살아있는 세계 1차를 커밋 8095ae9로 GitHub main에 올렸다. 이 PC에 rclone의 steamproject-drive 연결이 없어 Google Drive 업로드는 실패했고, 사본은 artifacts/backup에 있다.
+- 다음 할 일:
+  - [ ] 사용자가 직접 듣고 배경음과 효과음 평가
+  - [ ] Google Drive 연결 복구 후 git hook run post-commit
+  - [ ] 첫 습격 시점 조정과 배치에 따라 승패가 갈리는 전투 실험

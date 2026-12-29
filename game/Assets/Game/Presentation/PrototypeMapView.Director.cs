@@ -732,7 +732,7 @@ namespace LivingNation.Presentation
                     ? new Color(0.55f, 0.58f, 0.65f)
                     : (s.SpawnRole == CombatUnitRole.Elite ? new Color(0.98f, 0.80f, 0.25f)
                         : s.SpawnRole == CombatUnitRole.Ranged ? new Color(0.32f, 0.82f, 1f)
-                        : new Color(1f, 0.42f, 0.30f));
+                        : new Color(0.86f, 0.90f, 0.97f));   // training progress: never red, which reads as lost health
 
                 // Animated dashed march path from spawner to target Attack Zone (when visible & friendly)
                 if (s.FactionIndex == playerFaction && s.AutoSpawnEnabled && dir.Spawners.GlobalAutoSpawnEnabled)

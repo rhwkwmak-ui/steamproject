@@ -98,6 +98,7 @@ namespace LivingNation.Presentation
                 Submit(root, "open-realm-direction");
                 if (Array.IndexOf(args, "-previewTrade") >= 0) Submit(root, "policy-prosperity");
             }
+            if (Array.IndexOf(args, "-settingsView") >= 0) Submit(game.GetComponent<UIDocument>().rootVisualElement, "settings-button");
             if (Array.IndexOf(args, "-techView") >= 0) game.ToggleCodex("tech");
             Camera camera = game.GetComponentInChildren<Camera>();
             var settings = game.GetComponent<UIDocument>().panelSettings;

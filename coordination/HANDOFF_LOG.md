@@ -228,3 +228,8 @@
 - 다중 AI 공통 품질 시스템([45 ART-002](../docs/45_HD2D_아트품질_시스템표준_ART-002.md), 기준 컨셉아트 `docs/art/concept-references/`, `node tools/art-pipeline.mjs`, `tools/check-art-quality.ps1`)을 구축하고 `AGENTS.md`/`CLAUDE.md`에 동일 연결했다.
 - 최신 통과 기준선: `check-art-quality.ps1` 통과, Core **116/116** (`0.0036ms/tick`), Unity Compile, EditMode **84/84**, PlayMode **14/14**, Windows Build 및 1280×720 라이브 캡처([main.png](../artifacts/visual/r30-final/main.png)·[ember.png](../artifacts/visual/r30-final/ember.png)) 육안 검수 완료.
 - **다음 AI 작업 주의**: 시각 에셋 수정 시 반드시 `node tools/art-pipeline.mjs`로 일괄 생성 후 `tools/check-art-quality.ps1`을 통과하고 실제 Windows 캡처를 육안 대조할 것.
+
+
+## 2026-12-29 [Claude] AUDIO-20261229
+- 소리를 바꿀 때는 WAV를 직접 고치지 말고 tools/soundsmith.mjs를 고친 뒤 `node tools/soundsmith.mjs game/Assets/Game/Resources/Sound`로 다시 만든다. 재생 연결은 PrototypeBootstrap.Audio.cs에 있고 이벤트를 읽기만 한다.
+- 기준선: Core 8묶음, EditMode 84/84, PlayMode 15/15, Windows 빌드 통과. 상세와 미검증 범위는 WORKLOG 참조.
