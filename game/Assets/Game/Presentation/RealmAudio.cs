@@ -33,6 +33,8 @@ namespace LivingNation.Presentation
             root.transform.SetParent(host.transform, false);
             // Every sound is 2D, so one listener anywhere is enough for both camera views.
             root.AddComponent<AudioListener>();
+            // Screenshot runs open the game unattended; they must not make noise on the desktop.
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-capture") >= 0) AudioListener.volume = 0f;
             for (int i = 0; i < Voices; i++) voices[i] = Source(root, false);
             for (int i = 0; i < decks.Length; i++) decks[i] = Source(root, true);
         }
