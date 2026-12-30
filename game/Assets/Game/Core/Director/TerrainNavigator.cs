@@ -94,6 +94,23 @@ namespace LivingNation.ZeldaDirector
             return false;
         }
 
+        public int MapVersion { get { return map != null ? map.Version : 0; } }
+
+        // The cells a walker crosses from (fromX, fromY) to the wall of the target, in marching order.
+        public void CollectRoute(int fromX, int fromY, int toX, int toY, List<GridCoord> into)
+        {
+            into.Clear();
+            if (!HasMap) return;
+            var start = new Cell(fromX, fromY);
+            var goal = new Cell(toX, toY);
+            if (!map.IsPassable(goal) && !TryFindAdjacentGoalCell(goal, start, out goal)) return;
+            goalScratch[0] = goal;
+            routeScratch.Clear();
+            if (!paths.FindPath(start, goalScratch, routeScratch)) return;
+            into.Add(new GridCoord(fromX, fromY));
+            for (int i = 0; i < routeScratch.Count; i++) into.Add(new GridCoord(routeScratch[i].X, routeScratch[i].Y));
+        }
+
         // Steps (x, y) toward (targetX, targetY) respecting walls/water/buildings.
         // Returns true if the unit actually moved.
         public bool StepToward(ref double x, ref double y, double targetX, double targetY, double speed, double dt)

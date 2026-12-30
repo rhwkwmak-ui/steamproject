@@ -82,7 +82,8 @@ namespace LivingNation.Presentation
                         || ev.Kind == DirectorEventKind.SquadAutoRetreated
                         || ev.Kind == DirectorEventKind.HeroRetreated
                         || ev.Kind == DirectorEventKind.BuildingDamagedByNeglect
-                        || ev.Kind == DirectorEventKind.TribulationStarted;
+                        || ev.Kind == DirectorEventKind.TribulationStarted
+                        || ev.Kind == DirectorEventKind.TribulationLost;
                     if (!string.IsNullOrEmpty(ev.Message))
                         hud.ShowNotice(ev.Message, warn, now);
 

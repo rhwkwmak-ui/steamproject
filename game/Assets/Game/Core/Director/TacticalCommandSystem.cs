@@ -101,6 +101,12 @@ namespace LivingNation.ZeldaDirector
             Policy = policy;
         }
 
+        // Dug in: the player posted this soldier here by hand and it is standing on that post.
+        public bool HoldsPost
+        {
+            get { return DirectOrder && Order == TacticalOrderKind.DefendPost && Cell.DistanceSquared(OrderCell) <= 2; }
+        }
+
         public GridCoord Cell
         {
             get { return new GridCoord((int)Math.Floor(X), (int)Math.Floor(Y)); }
@@ -1145,7 +1151,7 @@ namespace LivingNation.ZeldaDirector
                     {
                         if(u.AttackCooldown<=0)
                         {
-                            m.Hp-=Math.Max(1,u.EffectiveAttack-m.Defense);
+                            m.Hp-=Math.Max(1,(int)Math.Round((u.EffectiveAttack-m.Defense)*Raid.StrikeMultiplier(u)));
                             u.AttackCooldown=1;
                             u.LastShotCooldownMark=1;
                             u.LastTargetId=0;

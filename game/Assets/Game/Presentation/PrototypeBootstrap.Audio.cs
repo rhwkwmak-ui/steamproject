@@ -72,6 +72,7 @@ namespace LivingNation.Presentation
                 case DirectorEventKind.FamineStageChanged:
                 case DirectorEventKind.BuildingDamagedByNeglect:
                 case DirectorEventKind.SquadAutoRetreated:
+                case DirectorEventKind.TribulationLost:
                     realmAudio.Play("alert", now, .6f, 4f); break;
             }
         }

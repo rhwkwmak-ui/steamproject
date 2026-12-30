@@ -95,8 +95,10 @@ internal static class LivingWorldTests
     private static void TestStarvingNeighbour()
     {
         var world = Found(); Ticks(world, 9000);
-        var city = world.Nations[4].City; int before = city.PopulationUsed;
-        Expect(before > 3, "Setup: neighbour 4 should have grown.");
+        // Which realms prosper shifts with diplomacy, so take any grown one that is at peace.
+        int n = 1; while (n < world.Nations.Count && (world.Nations[n].City.PopulationUsed <= 6 || world.Diplomacy.ActiveWars(n) > 0)) n++;
+        Expect(n < world.Nations.Count, "Setup: a peaceful neighbour should have grown.");
+        var city = world.Nations[n].City; int before = city.PopulationUsed;
         string missing;
         // A failed harvest: nobody works the farms and the granary stays empty.
         for (int i = 0; i < 24000; i++)
@@ -106,7 +108,7 @@ internal static class LivingWorldTests
             Step(world);
         }
         Expect(city.PopulationUsed < before && city.PopulationUsed >= 3, "People " + before + " -> " + city.PopulationUsed);
-        Expect(world.NeighborLosses(4) > 0, "Losses must be counted.");
+        Expect(world.NeighborLosses(n) > 0, "Losses must be counted.");
     }
 
     private static void TestResidentsAreStable()

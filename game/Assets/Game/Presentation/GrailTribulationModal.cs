@@ -232,7 +232,7 @@ namespace LivingNation.Presentation
 
             // Tribulation status
             TribulationWaveSystem trib = dir.Tribulation;
-            if(trib.HasReport && reportedStage!=trib.HighestClearedStage)
+            if(trib.HasReport && !trib.LastRaidLost && reportedStage!=trib.HighestClearedStage)
             {
                 reportedStage=trib.HighestClearedStage;
                 statusLabel.text=reportedStage+"차 습격 격퇴  ·  "+
@@ -247,9 +247,11 @@ namespace LivingNation.Presentation
             string progNote = dir.Progression != null
                 ? (" · 서약: " + KingdomProgressionSystem.OathName(dir.Progression.Oath) + " · 유물 축복 " + dir.Progression.UnlockedBoonCount + "개")
                 : "";
-            string report=trib.HasReport
+            string report=trib.LastRaidLost
+                ? (trib.Stage-1)+"차 패배  ·  창고를 약탈당했습니다. 습격로에 진지를 세우세요."
+                : trib.HasReport
                 ? trib.HighestClearedStage+"차 격퇴  ·  "+(trib.LastKeepDamage==0?"본성 무피해":"본성 피해 "+trib.LastKeepDamage)
-                : "영웅과 자동 출격 병력이 본성을 방어합니다.";
+                : "붉은 습격로에 병사를 [진지 방어]로 세우세요. 그냥 두면 적이 뚫고 지나갑니다.";
             tribulationLabel.text=trib.IsWaveActive
                 ? wave+mutNote+"  ·  남은 적 "+trib.LivingCount+"기\n이번 본성 피해 "+trib.KeepDamage+"  ·  누적 처치 "+trib.TotalMonstersDefeated+progNote
                 : wave+"  ·  "+Mathf.CeilToInt((float)trib.CountdownSeconds)+"초 후  ·  적 "+trib.WaveSize+"기\n"+report+progNote;

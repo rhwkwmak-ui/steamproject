@@ -424,13 +424,17 @@ namespace LivingNation.Presentation
                     lastDisplayedMilestone = step;
                     string title, hint, reward, tag;
                     prog.DescribeCurrentMilestone(out title, out hint, out reward, out tag);
+                    var wave = world.Director.Tribulation;
                     if (tag == "wave")
                     {
-                        var wave = world.Director.Tribulation;
+                        string raidName = wave.Stage == 1 ? "첫 습격" : "다음 습격";
                         hint = wave.IsWaveActive
-                            ? "첫 습격 진행 중 · 본성을 방어하세요."
-                            : "첫 습격까지 " + System.Math.Ceiling(wave.CountdownSeconds) + "게임초 · 수비를 준비하세요.";
+                            ? raidName + " 진행 중 · 본성을 방어하세요."
+                            : raidName + "까지 " + System.Math.Ceiling(wave.CountdownSeconds) + "게임초 · 수비를 준비하세요.";
                     }
+                    // The first raid shows its road early, whatever the current goal is.
+                    if (wave.Stage == 1 && wave.HasApproach)
+                        hint += "\n붉은 길로 적이 돌격합니다. 병사를 그 길에 [진지 방어]로 세워야 막을 수 있습니다.";
                     currentMilestoneActionTag = tag;
                     string progressTag = prog.AllMilestonesCompleted
                         ? "완수 (5/5)"

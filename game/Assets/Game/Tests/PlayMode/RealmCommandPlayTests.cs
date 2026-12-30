@@ -193,6 +193,8 @@ namespace LivingNation.Tests
                     game.World.PlayerDirectorLedger, null, director.TickCount);
                 yield return null;
                 Assert.That(root.Q<Label>("growth-guide-hint").text, Does.Contain("게임초"));
+                Assert.That(root.Q<Label>("growth-guide-hint").text, Does.Contain("진지 방어"));
+                Assert.True(System.Linq.Enumerable.Any(Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None), r => r.name.StartsWith("RaidRoad_") && r.enabled));
 
                 var map = game.World.Player.City.Map;
                 director.Tribulation.TriggerWaveNow(director.Hero.CastleCell, map.Width, map.Height, director.Rng, null, director.TickCount);

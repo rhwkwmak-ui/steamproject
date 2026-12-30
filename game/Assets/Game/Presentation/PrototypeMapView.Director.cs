@@ -108,6 +108,7 @@ namespace LivingNation.Presentation
             SyncBloodSpawners(dir, world.PlayerIndex, simTime);
             SyncGrailHeroes(dir, alpha, simTime);
             SyncTribulationMonsters(dir, alpha, simTime);
+            SyncRaidRoad(dir, simTime);
             SyncCombatUnits(dir, world.PlayerIndex, alpha, simTime);
             SyncNeighborRealms(world, alpha, simTime);
             SyncChemistryTiles(dir, simTime);
@@ -904,6 +905,26 @@ namespace LivingNation.Presentation
                 v.HpFill.transform.localScale = new Vector3(20f * hpFrac, 2.4f, 1f);
             }
             RemoveStale(grailHeroViews, delegate(CombatUnitView v) { UnityEngine.Object.Destroy(v.Root); });
+        }
+
+        private readonly List<SpriteRenderer> raidRoad = new List<SpriteRenderer>();
+
+        // Red tiles from the raiders' camp to the keep, so the player can choose where to stand.
+        private void SyncRaidRoad(DirectorWorldCoordinator dir, float simTime)
+        {
+            IList<GridCoord> road = dir.Tribulation.ApproachRoute(dir.Hero.CastleCell);
+            while (raidRoad.Count < road.Count)
+                raidRoad.Add(CreateRenderer("RaidRoad_" + raidRoad.Count, sprites.TileOutline, Color.white, OverlayOrder + 5, true));
+            for (int i = 0; i < raidRoad.Count; i++)
+            {
+                bool shown = i < road.Count;
+                raidRoad[i].enabled = shown;
+                if (!shown) continue;
+                raidRoad[i].transform.localPosition = IsoProjection.MapToGround(road[i].X + 0.5f, road[i].Y + 0.5f);
+                // A slow pulse runs toward the keep and shows the marching direction.
+                float pulse = 0.5f + 0.5f * Mathf.Sin(simTime * 3f - i * 0.8f);
+                raidRoad[i].color = new Color(1f, 0.26f, 0.18f, 0.45f + 0.45f * pulse);
+            }
         }
 
         private void SyncTribulationMonsters(DirectorWorldCoordinator dir, float alpha, float simTime)

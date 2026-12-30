@@ -302,7 +302,8 @@ namespace LivingNation.ZeldaDirector
         BoonOffered = 35,
         BoonSelected = 36,
         DiplomaticIncidentArrived = 37,
-        DiplomaticIncidentResolved = 38
+        DiplomaticIncidentResolved = 38,
+        TribulationLost = 39
     }
 
     public enum CombatUnitRole

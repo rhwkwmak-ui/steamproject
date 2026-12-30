@@ -20,14 +20,16 @@ $suites=@(
     @{ Name='CourtTests'; Source=@('tests\Core\CourtTests.cs','tests\Core\DiplomacyFixture.cs') },
     @{ Name='DiplomacyTests'; Source=@('tests\Core\DiplomacyTests.cs','tests\Core\DiplomacyFixture.cs') },
     @{ Name='DirectorCoreTests'; Source=@('tests\Core\DirectorCoreTests.cs','tests\Core\DiplomacyFixture.cs') },
-    @{ Name='LivingWorldTests'; Source=@('tests\Core\LivingWorldTests.cs','tests\Core\DiplomacyFixture.cs') }
+    @{ Name='LivingWorldTests'; Source=@('tests\Core\LivingWorldTests.cs','tests\Core\DiplomacyFixture.cs') },
+    @{ Name='FirstRaidTests'; Source=@('tests\Core\FirstRaidTests.cs','tests\Core\RealMapFixture.cs','game\Assets\Game\Presentation\GameDataLoader.cs'); Arguments=@((Join-Path $taskRoot 'game\Assets\Game\Resources')) }
 )
 foreach($suite in $suites){
     $assembly=Join-Path $outputRoot ($suite.Name+'.exe')
     $sources=$coreSources+@($suite.Source|ForEach-Object { Join-Path $taskRoot $_ })
-    & $CompilerPath /nologo /warnaserror /codepage:65001 /target:exe ('/out:'+$assembly) $sources
+    & $CompilerPath /nologo /warnaserror /codepage:65001 /target:exe /reference:System.Web.Extensions.dll ('/out:'+$assembly) $sources
     if($LASTEXITCODE -ne 0){throw ($suite.Name+': Core compilation failed.')}
-    & $assembly
+    $suiteArguments=@($suite.Arguments|Where-Object { $_ })
+    & $assembly @suiteArguments
     if($LASTEXITCODE -ne 0){throw ($suite.Name+': Core tests failed.')}
 }
 # -Benchmark: optimised build of the Core load scenes; timings saved under artifacts\core-bench.

@@ -275,6 +275,8 @@ namespace LivingNation.Core.Sim
             else if (!raid.IsWaveActive && watch.raid && raid.HighestClearedStage > watch.clearedStage)
                 Ours("RaidEnded", "제" + raid.HighestClearedStage + "차 습격을 막아냈습니다." + (raid.LastKeepDamage > 0 ? " 본성은 " + raid.LastKeepDamage + "의 피해를 입었습니다." : " 본성은 무사합니다."),
                     raid.HighestClearedStage == 1 || raid.HighestClearedStage % 5 == 0 ? 2 : 1, OurLatest(6000, "RaidBegan"));
+            else if (!raid.IsWaveActive && watch.raid && raid.LastRaidLost)
+                Ours("RaidLost", "제" + (raid.Stage - 1) + "차 습격을 막지 못했습니다. 약탈자가 창고를 털어 달아났습니다.", 2, OurLatest(6000, "RaidBegan"));
             watch.raid = raid.IsWaveActive; watch.clearedStage = raid.HighestClearedStage;
 
             var keep = director.Keep;

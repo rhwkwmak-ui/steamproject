@@ -65,6 +65,9 @@ namespace LivingNation.ZeldaDirector
         public bool HasReport;
         public int TotalMonstersDefeated;
         public int ActiveMutator;
+        public bool HasApproach;
+        public GridCoord Approach;
+        public bool LastRaidLost;
         public TribulationMonsterSnapshot[] Monsters;
     }
 
@@ -72,7 +75,14 @@ namespace LivingNation.ZeldaDirector
     // Even if the player stays idle, stronger waves arrive each Stage; defeating a wave pays big rewards.
     public sealed class TribulationWaveSystem
     {
-        public const double FirstCountdownSeconds = 45.0;
+        public const double FirstCountdownSeconds = 180.0;
+
+        // First-raid placement experiment (stage 1 only). The band gathers at one announced spot, charges
+        // down one road, and leaves with loot once the keep has taken PlunderDamage. Only heroes and soldiers
+        // posted by hand stop the charge; it runs straight past everyone else. Values are trial values.
+        public const int PlunderDamage = 60;
+        public const double AssaultHealth = 4.5, AssaultAttack = 2.25, PostStrike = 1.5;
+        public const int LootGoldCap = 120, LootFoodCap = 60;
         public const double RepeatCountdownSeconds = 180.0;
 
         private readonly List<TribulationMonster> monsters = new List<TribulationMonster>();
@@ -88,6 +98,40 @@ namespace LivingNation.ZeldaDirector
         public void UseCityNavigation(LivingNation.Core.Sim.GridMap map, LivingNation.Core.Sim.Pathfinder paths)
         {
             navigator.Attach(map, paths);
+        }
+
+        public bool HasApproach { get; private set; }
+        public GridCoord Approach { get; private set; }
+        public bool LastRaidLost { get; private set; }
+        public bool AssaultActive { get { return IsWaveActive && Stage == 1 && HasApproach; } }
+        private readonly List<GridCoord> route = new List<GridCoord>();
+        private int routeVersion = -1;
+
+        // Road of the announced first raid, from its camp to the keep wall. Empty when nothing is announced.
+        public IList<GridCoord> ApproachRoute(GridCoord keepCell)
+        {
+            if (!HasApproach || Stage != 1) { route.Clear(); routeVersion = -1; return route; }
+            if (routeVersion != navigator.MapVersion)
+            {
+                routeVersion = navigator.MapVersion;
+                navigator.CollectRoute(Approach.X, Approach.Y, keepCell.X, keepCell.Y, route);
+            }
+            return route;
+        }
+
+        internal double StrikeMultiplier(CombatUnit soldier) { return AssaultActive && soldier.HoldsPost ? PostStrike : 1.0; }
+
+        // Peeks at the generator instead of drawing from it, so announcing the road shifts no other roll.
+        private void ChooseApproach(GridCoord keepCell, int mapWidth, int mapHeight, DeterministicRng rng)
+        {
+            var peek = new DeterministicRng(rng != null ? rng.State : 1u);
+            int side = peek.NextInt(0, 4);
+            int x = side == 0 ? 1 : side == 1 ? mapWidth - 2 : peek.NextInt(mapWidth / 4, Math.Max(mapWidth / 4 + 1, mapWidth * 3 / 4));
+            int y = side == 2 ? 1 : side == 3 ? mapHeight - 2 : peek.NextInt(mapHeight / 4, Math.Max(mapHeight / 4 + 1, mapHeight * 3 / 4));
+            navigator.FindReachableBorderSpawn(x, y, keepCell.X, keepCell.Y, mapWidth, mapHeight, out x, out y);
+            Approach = new GridCoord(x, y);
+            HasApproach = true;
+            routeVersion = -1;
         }
 
         public bool Fallen { get; private set; }
@@ -142,8 +186,10 @@ namespace LivingNation.ZeldaDirector
         public void TriggerWaveNow(GridCoord villageCenter, int mapWidth, int mapHeight, DeterministicRng rng, List<DirectorEvent> events, long tick)
         {
             if (IsWaveActive) return;
+            if (Stage == 1 && !HasApproach) ChooseApproach(villageCenter, mapWidth, mapHeight, rng);
             IsWaveActive = true;
             CountdownSeconds = 0.0;
+            bool assault = AssaultActive;
 
             KeepDamage=0;
             mutatorRegenAccum = 0.0;
@@ -158,6 +204,7 @@ namespace LivingNation.ZeldaDirector
                 int side = rng != null ? rng.NextInt(0, 4) : (i % 4);
                 int sx = side == 0 ? 1 : (side == 1 ? mapWidth - 2 : (rng != null ? rng.NextInt(2, Math.Max(3, mapWidth - 2)) : mapWidth / 2));
                 int sy = side == 2 ? 1 : (side == 3 ? mapHeight - 2 : (rng != null ? rng.NextInt(2, Math.Max(3, mapHeight - 2)) : mapHeight / 2));
+                if (assault) { sx = Approach.X + i % 3 - 1; sy = Approach.Y + i / 3 - 1; }
                 navigator.FindReachableBorderSpawn(sx, sy, villageCenter.X, villageCenter.Y, mapWidth, mapHeight, out sx, out sy);
 
                 bool isBoss = hasBoss && i == count - 1;
@@ -172,6 +219,11 @@ namespace LivingNation.ZeldaDirector
                 int atk = (int)Math.Round((isBoss ? 28 : 11) * scale);
                 int def = (int)Math.Round((isBoss ? 8 : 3) * (1.0 + (Stage - 1) * 0.15) * defMult);
                 double speed = (isBoss ? 1.15 : 1.55) * spdMult;
+                if (assault)
+                {
+                    hp = (int)Math.Round(hp * AssaultHealth);
+                    atk = (int)Math.Round(atk * AssaultAttack);
+                }
 
                 monsters.Add(new TribulationMonster(nextMonsterId++, mName, isBoss, hp, atk, def, speed, sx + 0.5, sy + 0.5));
             }
@@ -214,6 +266,7 @@ namespace LivingNation.ZeldaDirector
 
             if (!IsWaveActive)
             {
+                if (Stage == 1 && !HasApproach) ChooseApproach(villageCenter, mapWidth, mapHeight, rng);
                 CountdownSeconds -= dt;
                 if (CountdownSeconds <= 0.0)
                     TriggerWaveNow(villageCenter, mapWidth, mapHeight, rng, events, tick);
@@ -255,6 +308,7 @@ namespace LivingNation.ZeldaDirector
                     playerLedger.Deposit("food", foodReward);
                 }
 
+                LastRaidLost = false;
                 LastKeepDamage=KeepDamage;
                 HasReport=true;
                 HighestClearedStage = Math.Max(HighestClearedStage, Stage);
@@ -262,11 +316,8 @@ namespace LivingNation.ZeldaDirector
                 if (events != null)
                     events.Add(new DirectorEvent(tick, DirectorEventKind.TribulationCleared, Stage, villageCenter, goldReward, msg));
 
-                Stage++;
-                ActiveMutator = TribulationMutatorKind.None;
-                IsWaveActive = false;
-                double cdMult = Progression != null ? Progression.WaveCountdownMultiplier() : 1.0;
-                CountdownSeconds = Math.Min(360, (RepeatCountdownSeconds + (Stage - 2) * 30) * cdMult);
+                if (AssaultActive) StandDown(troops, faction);
+                BeginNextCountdown();
                 return;
             }
 
@@ -349,15 +400,17 @@ namespace LivingNation.ZeldaDirector
                     double distance=Math.Sqrt(dx*dx+dy*dy);
                     if(distance<=1.6 && distance<nearDist){defender=u; nearDist=distance;}
                 }
-                if (nearHero != null || defender!=null)
+                // The charge only stops for heroes and posted soldiers; it runs straight past everyone else.
+                bool charging = AssaultActive && nearHero == null && (defender == null || !defender.HoldsPost);
+                if (charging && defender != null && m.AttackCooldown <= 0)
+                {
+                    double kx = villageCenter.X + .5 - m.X, ky = villageCenter.Y + .5 - m.Y;
+                    if (kx * kx + ky * ky > 2.95 * 2.95) StrikeSoldier(m, defender, events, tick);
+                }
+                if (!charging && (nearHero != null || defender!=null))
                 {
                     if(m.AttackCooldown>0) continue;
-                    if(defender!=null)
-                    {
-                        defender.Hp=Math.Max(0,defender.Hp-Math.Max(2,m.Attack-defender.EffectiveDefense));
-                        if(defender.Hp==0 && events!=null)
-                            events.Add(new DirectorEvent(tick,DirectorEventKind.UnitDefeated,defender.Id,defender.Cell,0,defender.Def.DisplayName+" 전사"));
-                    }
+                    if(defender!=null) StrikeSoldier(m, defender, events, tick);
                     else nearHero.Wound(m.Attack);
                     m.AttackCooldown = 1.25;
                     continue;
@@ -376,6 +429,12 @@ namespace LivingNation.ZeldaDirector
                     keep.Durability=Math.Max(1,keep.Durability-damage);
                     m.AttackCooldown=2;
                     if(Fallen) return;
+                    if (AssaultActive && KeepDamage >= PlunderDamage)
+                    {
+                        StandDown(troops, faction);
+                        LoseToPlunder(villageCenter, playerLedger, events, tick);
+                        return;
+                    }
                 }
                 if (dist > 1.8)
                 {
@@ -400,6 +459,56 @@ namespace LivingNation.ZeldaDirector
                     a.X = ax; a.Y = ay; b.X = bx; b.Y = by;
                 }
             }
+        }
+
+        private void StrikeSoldier(TribulationMonster m, CombatUnit soldier, List<DirectorEvent> events, long tick)
+        {
+            soldier.Hp = Math.Max(0, soldier.Hp - Math.Max(2, m.Attack - soldier.EffectiveDefense));
+            m.AttackCooldown = 1.25;
+            if (soldier.Hp == 0 && events != null)
+                events.Add(new DirectorEvent(tick, DirectorEventKind.UnitDefeated, soldier.Id, soldier.Cell, 0, soldier.Def.DisplayName + " 전사"));
+        }
+
+        private void BeginNextCountdown()
+        {
+            Stage++;
+            ActiveMutator = TribulationMutatorKind.None;
+            IsWaveActive = false;
+            double cdMult = Progression != null ? Progression.WaveCountdownMultiplier() : 1.0;
+            CountdownSeconds = Math.Min(360, (RepeatCountdownSeconds + (Stage - 2) * 30) * cdMult);
+        }
+
+        private static int Loot(IResourceLedger ledger, string resource, int cap)
+        {
+            if (ledger == null) return 0;
+            int taken = Math.Min(cap, ledger.Amount(resource) / 3);
+            string missing;
+            return taken > 0 && ledger.TrySpend(new[] { new LedgerCost(resource, taken) }, out missing) ? taken : 0;
+        }
+
+        // Later raids come from every side. Soldiers left rooted on the empty road would not defend the keep,
+        // so posts taken for the first raid return to automatic defence when it ends.
+        private static void StandDown(TacticalCommandSystem troops, int faction)
+        {
+            if (troops == null) return;
+            for (int i = 0; i < troops.Units.Count; i++)
+            {
+                CombatUnit u = troops.Units[i];
+                if (u.FactionIndex == faction && u.Order == TacticalOrderKind.DefendPost) u.DirectOrder = false;
+            }
+        }
+
+        private void LoseToPlunder(GridCoord keepCell, IResourceLedger ledger, List<DirectorEvent> events, long tick)
+        {
+            int gold = Loot(ledger, "gold", LootGoldCap), food = Loot(ledger, "food", LootFoodCap);
+            monsters.Clear();
+            LastRaidLost = true;
+            LastKeepDamage = KeepDamage;
+            HasReport = true;
+            if (events != null)
+                events.Add(new DirectorEvent(tick, DirectorEventKind.TribulationLost, Stage, keepCell, gold,
+                    "[" + Stage + "차 습격 패배] 약탈자가 금 " + gold + " · 식량 " + food + "을 빼앗아 달아났습니다."));
+            BeginNextCountdown();
         }
 
         public TribulationSnapshot Capture()
@@ -432,6 +541,7 @@ namespace LivingNation.ZeldaDirector
                 Fallen=Fallen, Volley=volley, NextMonsterId = nextMonsterId,
                 TotalMonstersDefeated = TotalMonstersDefeated,
                 ActiveMutator = (int)ActiveMutator,
+                HasApproach = HasApproach, Approach = Approach, LastRaidLost = LastRaidLost,
                 Monsters = entries
             };
         }
@@ -453,6 +563,13 @@ namespace LivingNation.ZeldaDirector
             ActiveMutator = Enum.IsDefined(typeof(TribulationMutatorKind), save.ActiveMutator)
                 ? (TribulationMutatorKind)save.ActiveMutator
                 : TribulationMutatorKind.None;
+            HasApproach = save.HasApproach;
+            Approach = save.Approach;
+            LastRaidLost = save.LastRaidLost;
+            routeVersion = -1;
+            // Saves from before the announced first raid get the full time to prepare for it.
+            if (Stage == 1 && !IsWaveActive && !HasApproach)
+                CountdownSeconds = Math.Max(CountdownSeconds, FirstCountdownSeconds);
             if (save.Monsters == null) return;
             for (int i = 0; i < save.Monsters.Length; i++)
             {

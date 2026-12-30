@@ -765,3 +765,16 @@
 - 다음 할 일:
   - [ ] 사용자의 소리 평가와 Google Drive 연결 복구
   - [ ] 첫 습격 시점 조정과 배치에 따라 승패가 갈리는 전투 실험
+
+## 2026-12-30 [Claude] FIRST-RAID-20261230 첫 습격 3분과 배치 전투 실험
+- 한 일: 첫 습격을 45초에서 180초(게임 시간)로 늦췄다. 변경 전 실제 지도에서 재 보니 무조작으로도 항상 이겼고, 시간만 늦추면 자동 출격 병사가 5기에서 15기로 늘 뿐이었다. 그래서 1차 습격에만 실험 규칙을 넣었다. 적이 모이는 곳과 습격로를 처음부터 붉은 칸으로 보여 준다. 적은 한 무리로 돌격하며 영웅과 직접 [진지 방어]로 세운 병사만 멈춰 세울 수 있다. 본성이 60 피해를 입으면 금 최대 120, 식량 최대 60을 빼앗고 물러나는 패배가 된다. 게임오버는 아니다. 1차가 끝나면 진지 병력은 자동 방어로 돌아간다. 2차부터는 기존 규칙 그대로다.
+- 결과: 4종족 × 시드 10개 측정에서 무조작 0/40승, 반대편 배치 0/40승, 습격로 배치 40/40승, 병사 절반만 습격로 배치 40/40승, 본성에서 먼 길목 36/40승. 반복 검사는 4종족 × 시드 3개로 tests/Core/FirstRaidTests.cs에 넣었다.
+- 검사: Core 9묶음 통과(첫 습격 8/8 추가), Unity Compile, EditMode 84/84, PlayMode 15/15, Windows 빌드 통과. EditMode는 병력 복귀 수정까지 든 코드로 실행했다. 시작 화면에서 습격로·카운트다운·안내 문구를 확인했다. **사람이 직접 해 본 적은 없다.** 습격 중 화면, 패배 알림, 영웅 창의 새 문구는 눈으로 확인하지 않았다.
+- 함께 고친 검사: LivingWorldTests의 굶주림 검사는 4번 이웃이 자란다고 고정해 두었다. 첫 습격 보상이 늦어지면 외교 판도가 바뀌어 그 이웃이 전쟁에 들어간다(이전 코드에서도 시간만 바꾸면 재현됨). 평화 상태로 자란 이웃을 고르게 바꿨다.
+- 저장: TribulationSnapshot에 HasApproach, Approach, LastRaidLost를 추가했다. 이전 저장본이 1차 습격 전이면 준비 시간을 180초로 다시 준다. 콘텐츠 JSON은 바꾸지 않았다.
+- 바꾼/만든 파일: Core/Director의 TribulationWaveSystem·TacticalCommandSystem·TerrainNavigator·DirectorDefinitions, Core/Sim/IntegratedWorld.Living.cs, Presentation의 GrailTribulationModal·PrototypeBootstrap.Audio·Director·Progression·PrototypeMapView.Director, RealmCommandPlayTests.cs, tests/Core의 FirstRaidTests·RealMapFixture(신규)·LivingWorldTests, tools/test-core.ps1
+- 증거: artifacts/unity/20261230-200940-c5d463ab-Compile, 20261230-201223-4442a65e-EditMode, 20261230-201318-9dc660b2-PlayMode, 20261230-201402-8dd1c4ba-Build, artifacts/visual/first-raid-20261230/start.png
+- 결정한 것: 없음. 규칙과 수치(체력 4.5배, 공격 2.25배, 진지 반격 1.5배, 약탈 기준 60)는 실험값이며 사용자 확정이 아니다. 커밋·푸시하지 않았다.
+- 다음 할 일:
+  - [ ] 사용자가 직접 해 보고 3분이 적당한지, 습격로와 [진지 방어]를 스스로 이해하는지 확인
+  - [ ] 재미가 확인되면 2차 이후 습격, 근접·원거리 배치 차이, 지형 길목으로 넓힐지 결정

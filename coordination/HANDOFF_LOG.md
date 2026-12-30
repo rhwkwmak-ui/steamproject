@@ -233,3 +233,7 @@
 ## 2026-12-29 [Claude] AUDIO-20261229
 - 소리를 바꿀 때는 WAV를 직접 고치지 말고 tools/soundsmith.mjs를 고친 뒤 `node tools/soundsmith.mjs game/Assets/Game/Resources/Sound`로 다시 만든다. 재생 연결은 PrototypeBootstrap.Audio.cs에 있고 이벤트를 읽기만 한다.
 - 기준선: Core 8묶음, EditMode 84/84, PlayMode 15/15, Windows 빌드 통과. 상세와 미검증 범위는 WORKLOG 참조.
+
+## 2026-12-30 [Claude] FIRST-RAID-20261230
+- 1차 습격 규칙은 TribulationWaveSystem.AssaultActive로만 켜진다. 2차 이후는 기존 규칙이다. 수치를 바꾸면 tests/Core/FirstRaidTests.cs가 무조작 패배와 배치 승리를 다시 확인한다.
+- tests/Core/RealMapFixture.cs로 Unity 없이 실제 지도와 데이터의 전투를 몇 초 안에 측정할 수 있다. 상세와 미검증 범위는 WORKLOG 참조.
